@@ -1,0 +1,16 @@
+Tool: built-in image_gen
+transparent_background: true
+Output: ho-trung-tam-v1.png
+
+References (paths relative to project root):
+1. art/references/ho-trung-tam.png — detailed pond geometry.
+2. art/references/khuon-vien-tu-tren-cao.jpg — pond footprint.
+3. art/previews/khoi-giang-duong-v1.png — game art style.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D top-down sprite of the real central campus ornamental pond, not a landscape scene.
+Reference image 1: detailed elevated photograph of the real pond and quadrangle. Use its pond geometry as primary architectural reference. Reference image 2: aerial campus photograph, use to clarify the circular pond footprint only; ignore the red annotation. Reference image 3: existing classroom-building sprite, use its clean soft 2D illustrated style, restrained warm shading and upper-left lighting, not its building subject.
+Subject: the distinctive circular campus water feature: pale cream/light gray concrete ring edges; a broad round outer water basin divided into curved sectors by straight radial pedestrian bridges; an inner raised circular island/ring edged with a low green hedge; a compact square blue-water fountain feature and small simple pale centerpiece at the center. Preserve the bridge axes and concentric circular organization recognizable in the photograph. Include the attached shallow curved crescent basin and curved step/edge at the front as visible. The water is calm pale blue-green with restrained reflections. This is an architectural ornamental pond, not a natural lake, not a swimming pool, not an ornate European fountain. Simplify details conservatively rather than inventing statues, giant water jets or extra bridges.
+Camera: elevated top-down orthographic game view, looking slightly from the front, so circular footprint and radial walkways read clearly with a little visible edge height. Full feature centered with generous transparent padding; no crop. Clean soft 2D raster game art matching reference 3, crisp silhouettes, gentle cel shading, non-pixel art.
+Scope of cutout: the pond, its concrete rims, radial bridges, central island and very narrow integral outer paving rim only. Keep central island low planting that is part of the feature. EXCLUDE all surrounding lawns, palm trees, tall trees, flowers, benches, lampposts, people, roads, campus buildings, landscape base, square ground tile, sky and remote scenery. No giant decorative foundation block or floating-island plinth. Genuine transparent PNG alpha outside the circular pond structure. No background, red mark, text, label, border or watermark. Deliver one coherent pond sprite, not a sheet.
+

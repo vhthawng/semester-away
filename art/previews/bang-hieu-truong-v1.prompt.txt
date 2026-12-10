@@ -1,0 +1,20 @@
+Tool: built-in image_gen
+transparent_background: true
+Output: bang-hieu-truong-v1.png
+
+References (paths relative to project root):
+1. art/references/bang-hieu-truong.png — sign and lettering.
+2. art/previews/khoi-giang-duong-v1.png — game art style.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D campus landmark sign sprite for a top-down university game.
+Reference image 1: actual red granite sign at the LEFT of the university entrance. Preserve this specific sign's architecture, lettering hierarchy, red stone color, framing and low attached planter base. Reference image 2: previously generated classroom sprite, use ONLY its clean soft raster illustration style, gentle warm lighting from upper left, crisp edges and elevated frontal game camera.
+Subject: a long horizontal reddish rose/brown granite freestanding monument sign, modestly beveled rectangular frame with projecting narrow cap, recessed flat polished red-stone front, and a long low attached red-stone planter/plinth beneath it. A narrow neat low green hedge in the integral planter as in the reference is allowed; exclude everything beyond this attached sign assembly.
+Text must be accurately lettered as raised gold Vietnamese uppercase with full diacritics, EXACTLY these three centered lines and no other text:
+Line 1, smallest: "ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH"
+Line 2, medium: "TRƯỜNG ĐẠI HỌC"
+Line 3, largest and widely spaced: "KHOA HỌC TỰ NHIÊN"
+Preserve the hierarchy, especially the very large third line. Keep all words readable. Use simple raised serif gold letters like the reference. Do not translate, abbreviate or invent school names.
+View: elevated front-facing orthographic 2D game sprite, enough top/side depth to match the classroom asset but the front lettering remains readable. Entire sign and narrow base centered on a wide landscape canvas, generous transparent padding, no cropping. Warm softly shaded game illustration, not pixel art, not a raw photo cutout, not photorealistic 3D.
+Exclude fence, satellite dish, poles, cables, trees, distant hedges, road, sidewalk, background, people and vehicles. NO street or broad ground tile, no additional props or signpost. Genuine transparent PNG alpha outside the sign and its integral planter. No painted checkerboard, solid backdrop, captions, watermark or border. Deliver one coherent sign sprite.
+

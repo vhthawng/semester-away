@@ -1,0 +1,15 @@
+Tool: built-in image_gen
+transparent_background: true
+Output: cong-truong-v1.png
+
+References (paths relative to project root):
+1. art/references/cong-truong.png — entrance architecture.
+2. art/previews/khoi-giang-duong-v1.png — game art style.
+
+Prompt:
+Use case: stylized-concept. Create ONE isolated 2D top-down game sprite of this university entrance.
+Reference image 1: architecture of the actual campus gate. Reference image 2: existing classroom sprite, use ONLY its clean soft illustrated game-art style, warm restrained shading, elevated frontal camera and upper-left daylight.
+Preserve the real utilitarian entrance: two long silver stainless-steel accordion/scissor retractable gate sections with crossed diagonal bars and small wheels, a compact upright gate motor housing, modest square boundary posts, short fence attachments, and the small rectangular gray-and-white security booth at the RIGHT with glazed windows and a low dark green-gray shallow roof. The booth is substantially smaller than a classroom building. Show the silver gate extended across the opening as in the reference. Keep a realistic campus entrance silhouette, not a grand ornamental arch or a roofed Chinese gate. The red granite university name sign on the LEFT is a separate asset and MUST NOT be included in this gate sprite.
+View: orthographic elevated front-facing top-down game camera, visible top of booth roof and dimensional gate posts, entrance aligned horizontally, full assembly centered on a wide canvas with generous padding. Soft crisp 2D illustration and muted natural colors consistent with reference 2, not pixel art, not a photographic cutout, not a realistic 3D render.
+Only entrance gate structure and security booth. NO trees, hedges, landscaping, cars, motorbikes, people, canopy tents, road, ground plane, overhead cables, utility poles, sky, captions, labels, watermark, street-view graphics or left granite name sign. Genuinely transparent PNG background everywhere outside the objects and THROUGH the open scissor bars. No colored backdrop or painted checkerboard. Produce one assembly, not a sheet.
+
