@@ -1,0 +1,52 @@
+schema: spec-driven
+
+context: |
+  Language: Vietnamese
+  All artifacts must be written in Vietnamese.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Project: Học Kỳ Đầu Tiên, Unity/C#, 2D top-down, single-player PC Windows.
+  Read proposal.md and openspec/README.md for the P0 target baseline.
+  openspec/specs describes intended P0 requirements, not implemented behavior.
+  Read openspec/decisions.md and each spec's proposed-design section before planning.
+  Only Requirements are normative; proposed details remain unapproved.
+  Preserve both hometowns, exactly two main NPCs, four minigames, nine memories,
+  three independent save slots, one reunion ending, and no countdown timers.
+  Preserve stable source IDs (Q, MG, MEM, DIA, AREA, NPC, MEC); do not invent content.
+  Do not add P1/P2 features or decide unresolved behavior without user agreement.
+  No Unity project or game implementation existed when this baseline was imported.
+
+rules:
+  proposal:
+    - State P0 scope, affected capabilities and relevant unresolved decision IDs.
+    - Reference the root proposal instead of repeating the full game description.
+  specs:
+    - Keep approved requirements separate from unapproved source proposals.
+    - Every requirement needs a concrete WHEN/THEN scenario and source traceability.
+  design:
+    - Resolve decisions that affect requirements or architecture before choosing an approach.
+    - Do not silently select a Unity version, input behavior, save format or local content.
+  tasks:
+    - Resolve applicable blocking decisions before producing implementation tasks.
+    - Include observable verification and both hometowns for shared behavior.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
