@@ -7,7 +7,7 @@ namespace HocKyDauTien.Prototype
     {
         public Transform target;
         public Rect worldBounds = new Rect(-25, -17, 50, 35);
-        public float followSize = 7.8f;
+        public float followSize = 6.8f;
         public float overviewSize = 18.5f;
         public bool overview = false;
         Camera view;

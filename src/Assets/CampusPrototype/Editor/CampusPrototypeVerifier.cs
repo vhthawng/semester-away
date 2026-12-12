@@ -244,7 +244,7 @@ namespace HocKyDauTien.Prototype.Editor
                     Advance(15);
                     break;
 
-                case 15: // Verify paused player does not move, then test Reset (R)
+                case 15: // Verify paused player does not move, then test Reset (R) and 4-dir animations
                     if (elapsed < 0.35) return;
                     float pauseMove = Vector2.Distance(savedPosA, player.transform.position);
                     Assert(player.Paused && pauseMove < 0.005f, $"Paused prevents movement (dist={pauseMove:F4})");
@@ -252,6 +252,43 @@ namespace HocKyDauTien.Prototype.Editor
                     player.ResetToEntrance();
                     float distToSpawn = Vector2.Distance(player.transform.position, player.spawn);
                     Assert(!player.Paused && distToSpawn < 0.05f, $"Reset returns to entrance and unpauses (dist={distToSpawn:F4})");
+                    Assert(player.animator != null && player.animator.runtimeAnimatorController != null, "Student AnimatorController is assigned");
+                    // Test Walk Up animation on dark asphalt road
+                    player.Teleport(new Vector2(-12f, -13.2f));
+                    cam.SetOverview(false);
+                    cam.Snap();
+                    player.SetTestInput(Vector2.up);
+                    Advance(16);
+                    break;
+
+                case 16: // Verify Walk Up animation & capture
+                    if (elapsed < 0.22) return;
+                    string upSprite = player.characterRenderer != null && player.characterRenderer.sprite != null ? player.characterRenderer.sprite.name : "";
+                    Assert(player.Facing == 1 && upSprite.StartsWith("student-up"), $"Walk Up animation active (facing={player.Facing}, sprite={upSprite})");
+                    cam.Snap();
+                    Capture("06-walk-up-asphalt.png", 1440, 900);
+                    // Test Walk Right animation on dark asphalt road
+                    player.SetTestInput(Vector2.right);
+                    Advance(17);
+                    break;
+
+                case 17: // Verify Walk Right animation & capture
+                    if (elapsed < 0.22) return;
+                    string rightSprite = player.characterRenderer != null && player.characterRenderer.sprite != null ? player.characterRenderer.sprite.name : "";
+                    Assert(player.Facing == 2 && !player.characterRenderer.flipX && rightSprite.StartsWith("student-side"),
+                        $"Walk Right animation active (facing={player.Facing}, flipX={player.characterRenderer.flipX}, sprite={rightSprite})");
+                    cam.Snap();
+                    Capture("07-walk-side-asphalt.png", 1440, 900);
+                    // Test Walk Left animation (flipX == true)
+                    player.SetTestInput(Vector2.left);
+                    Advance(18);
+                    break;
+
+                case 18: // Verify Walk Left flipX and camera toggle
+                    if (elapsed < 0.18) return;
+                    Assert(player.Facing == 2 && player.characterRenderer.flipX, $"Walk Left flips side sprite (flipX={player.characterRenderer.flipX})");
+                    player.SetTestInput(null);
+                    player.ResetToEntrance();
                     // Test Camera ToggleOverview
                     bool before = cam.overview;
                     cam.ToggleOverview();

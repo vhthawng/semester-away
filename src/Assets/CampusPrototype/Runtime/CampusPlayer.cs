@@ -9,11 +9,15 @@ namespace HocKyDauTien.Prototype
         public Vector2 spawn = new Vector2(0, -9);
         public Transform visual;
         public SpriteRenderer characterRenderer;
+        public Animator animator;
         public bool Paused { get; private set; }
         public Vector2 Movement { get; private set; }
+        public int Facing { get; private set; } // 0 = Down, 1 = Up, 2 = Side
         Rigidbody2D body;
         Vector3 visualHome;
         float gait;
+        static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
+        static readonly int FacingHash = Animator.StringToHash("Facing");
 #if UNITY_EDITOR
         Vector2? testInput;
         public void SetTestInput(Vector2? input) => testInput = input;
@@ -23,6 +27,8 @@ namespace HocKyDauTien.Prototype
         {
             body = GetComponent<Rigidbody2D>();
             if (visual != null) visualHome = visual.localPosition;
+            if (animator == null && visual != null) animator = visual.GetComponent<Animator>();
+            ApplyAnimation(false);
         }
 
         void Update()
@@ -34,24 +40,49 @@ namespace HocKyDauTien.Prototype
             if (testInput.HasValue) input = testInput.Value;
 #endif
             Movement = Paused ? Vector2.zero : Vector2.ClampMagnitude(input, 1);
-            if (visual == null) return;
-            if (Movement.sqrMagnitude > 0.01f)
+            bool moving = Movement.sqrMagnitude > 0.01f;
+            if (moving)
             {
-                gait += Time.deltaTime * 13;
-                visual.localPosition = visualHome + Vector3.up * (Mathf.Abs(Mathf.Sin(gait)) * 0.055f);
-                if (Mathf.Abs(Movement.x) > 0.1f && characterRenderer != null)
-                    characterRenderer.flipX = Movement.x < 0;
+                if (Mathf.Abs(Movement.x) >= Mathf.Abs(Movement.y))
+                {
+                    Facing = 2;
+                    if (characterRenderer != null) characterRenderer.flipX = Movement.x < 0;
+                }
+                else
+                {
+                    Facing = Movement.y > 0 ? 1 : 0;
+                    if (characterRenderer != null) characterRenderer.flipX = false;
+                }
             }
-            else visual.localPosition = Vector3.Lerp(visual.localPosition, visualHome, Time.deltaTime * 18);
+            ApplyAnimation(moving);
+
+            if (visual == null) return;
+            if (moving)
+            {
+                gait += Time.deltaTime * 12f;
+                visual.localPosition = visualHome + Vector3.up * (Mathf.Abs(Mathf.Sin(gait)) * 0.025f);
+            }
+            else
+            {
+                visual.localPosition = Vector3.Lerp(visual.localPosition, visualHome, Time.deltaTime * 18f);
+            }
         }
 
         void FixedUpdate() => body.linearVelocity = Movement * speed;
+
+        void ApplyAnimation(bool moving)
+        {
+            if (animator == null || animator.runtimeAnimatorController == null) return;
+            animator.SetBool(IsMovingHash, moving);
+            animator.SetInteger(FacingHash, Facing);
+        }
 
         public void SetPaused(bool paused)
         {
             Paused = paused;
             Movement = Vector2.zero;
             if (body != null) body.linearVelocity = Vector2.zero;
+            ApplyAnimation(false);
         }
 
         public void Teleport(Vector2 position)
@@ -66,6 +97,8 @@ namespace HocKyDauTien.Prototype
 
         public void ResetToEntrance()
         {
+            Facing = 0;
+            if (characterRenderer != null) characterRenderer.flipX = false;
             SetPaused(false);
             Teleport(spawn);
         }
