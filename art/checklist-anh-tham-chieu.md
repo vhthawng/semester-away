@@ -76,7 +76,7 @@ Có thể lấy tham chiếu từ ảnh toàn cảnh phía trên nếu đồ v�
 - [x] Ghế đá ngoài sân: dùng mẫu ghế đá phổ thông, không cần ảnh riêng của trường. [Sprite xem trước](previews/ghe-da-v1.png).
 - [ ] Bảng thông tin và biển chỉ đường ngoài trời.
 - [ ] Cận cảnh gạch lát sân, đường đi và mép bồn cây.
-- [ ] Cửa, cửa sổ, lan can, cột và mái che có mẫu riêng cần tái sử dụng. Đã có [Sprite mái che bãi giữ xe](previews/mai-che-bai-xe-v1.png).
+- [ ] Cửa, cửa sổ, lan can, cột và mái che có mẫu riêng cần tái sử dụng. Đã có [Sprite mái che bãi giữ xe](previews/mai-che-bai-xe-v1.png) · [Sprite trạm barie bãi xe ngang](previews/tram-barie-bai-xe-v1.png) · [Sprite trạm barie bãi xe dọc](previews/tram-barie-bai-xe-doc-v1.png).
 
 ## Nhánh Bình Định
 

@@ -57,7 +57,7 @@ namespace HocKyDauTien.Prototype.Editor
             var toaB = Place("Toa B", "giang-duong-mai-rang-cua-v1", new Vector2(-30.5f, 0.0f), 8.4f, false);
             Box(toaB, new Vector2(8.0f, 2.0f), new Vector2(0, 1.0f));
             Shadow(new Vector2(-30.5f, 1.1f), new Vector2(8.2f, 2.1f));
-            Place("We Love HCMUS", "bieu-tuong-we-love-hcmus-v1", new Vector2(-30.5f, -2.5f), 3.8f, false);
+            Place("We Love HCMUS", "bieu-tuong-we-love-hcmus-v1", new Vector2(-30.5f, -2.2f), 5.4f, false);
 
             PlaceHorizontalBlock("Toa C", new Vector2(-19.0f, 0.0f), Color.white);
             PlaceHorizontalBlock("Toa D", new Vector2(-7.5f, 0.0f), Color.white);
@@ -98,6 +98,7 @@ namespace HocKyDauTien.Prototype.Editor
             ParkingFence("Rao bai xe 1 Dong", new Vector2(-5.9f, -15.7f), new Vector2(0.25f, 4.1f));
             ParkingFence("Rao bai xe 1 Nam Tay", new Vector2(-28.0f, -17.7f), new Vector2(20.2f, 0.25f));
             ParkingFence("Rao bai xe 1 Nam Dong", new Vector2(-10.0f, -17.7f), new Vector2(8.2f, 0.25f));
+            PlaceParkingGate("Tram barie bai xe 1", "tram-barie-bai-xe-v1", new Vector2(-16.0f, -18.1f), 4.2f, false, new Vector2(1.1f, 0.9f), new Vector2(-1.4f, 0.45f));
 
             foreach (float py in new[] { 20.0f, 23.0f })
                 foreach (float px in new[] { 23.0f, 31.8f })
@@ -107,6 +108,7 @@ namespace HocKyDauTien.Prototype.Editor
             ParkingFence("Rao bai xe 2 Dong", new Vector2(36.6f, 22.7f), new Vector2(0.25f, 6.5f));
             ParkingFence("Rao bai xe 2 Tay Nam", new Vector2(18.4f, 20.25f), new Vector2(0.25f, 1.5f));
             ParkingFence("Rao bai xe 2 Tay Bac", new Vector2(18.4f, 25.25f), new Vector2(0.25f, 1.3f));
+            PlaceParkingGate("Tram barie bai xe 2", "tram-barie-bai-xe-doc-v1", new Vector2(18.1f, 21.1f), 3.8f, true, new Vector2(1.0f, 1.0f), new Vector2(0.0f, 3.0f));
 
             // Central Pond between Vườn Điều and Tòa F
             var pond = Place("Ho trung tam", "ho-trung-tam-v1", new Vector2(24.8f, -1.4f), 6.8f, false, -7000);
@@ -169,7 +171,7 @@ namespace HocKyDauTien.Prototype.Editor
             foreach (var p in new[] {
                 new Vector2(-33.5f, -8.2f), new Vector2(-22.0f, -8.2f), new Vector2(-12.0f, -8.2f), new Vector2(-3.0f, -8.2f),
                 new Vector2(-36.0f, -13.0f), new Vector2(-26.0f, -13.0f), new Vector2(-12.5f, -13.0f),
-                new Vector2(-30.5f, -3.5f), new Vector2(-19.0f, -3.5f), new Vector2(-7.5f, -3.5f), new Vector2(4.0f, -3.5f),
+                new Vector2(-19.0f, -3.5f), new Vector2(-7.5f, -3.5f), new Vector2(4.0f, -3.5f),
                 new Vector2(30.0f, -3.0f), new Vector2(40.0f, -3.0f), new Vector2(17.5f, -12.0f), new Vector2(41.0f, -13.5f)
             })
                 Tree("Cay ven duong", "cay-hoa-do-v1", p, 3.9f, 0.34f);
@@ -252,6 +254,12 @@ namespace HocKyDauTien.Prototype.Editor
             obj.transform.SetParent(scenery, false);
             obj.transform.position = center;
             Box(obj, size, Vector2.zero);
+        }
+
+        static void PlaceParkingGate(string name, string file, Vector2 position, float size, bool sizeIsHeight, Vector2 boothColSize, Vector2 boothColOffset)
+        {
+            var obj = Place(name, file, position, size, sizeIsHeight);
+            Box(obj, boothColSize, boothColOffset);
         }
 
         static void Shadow(Vector2 center, Vector2 size) => Rect("Bong toa nha", center, size, "5A704E", -8995);
@@ -412,6 +420,8 @@ namespace HocKyDauTien.Prototype.Editor
 
             // Walkways & continuous road: Cổng chính -> cuối B4.2 -> rẽ phải vào Bãi giữ xe 2
             Rect("Hien toa giang duong", new Vector2(2.0f, -1.0f), new Vector2(90, 3.2f), "DCCFB4", -9000);
+            Rect("Vien tham co We Love HCMUS", new Vector2(-30.5f, -2.5f), new Vector2(9.2f, 4.6f), "729452", -8998);
+            Rect("Tham co We Love HCMUS", new Vector2(-30.5f, -2.5f), new Vector2(8.8f, 4.2f), "8BC34A", -8997);
             Rect("Duong cong den cuoi B4.2", new Vector2(10.6f, 2.4f), new Vector2(4.6f, 45.2f), "DCCFB4", -9000);
             Rect("Duong nhua cong - cuoi B4.2", new Vector2(10.6f, 1.5f), new Vector2(3.6f, 44.0f), "8C958C", -8999);
             Rect("Loi re phai vao bai xe 2", new Vector2(14.5f, 22.8f), new Vector2(10.0f, 4.4f), "C4C5AE", -9000);

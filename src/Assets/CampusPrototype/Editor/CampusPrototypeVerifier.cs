@@ -272,7 +272,7 @@ namespace HocKyDauTien.Prototype.Editor
 
         static void VerifySceneContents()
         {
-            string[] required = { "Sinh vien", "Toa A", "Toa B", "Toa C", "Toa D", "Toa E", "Toa F", "Toa G", "Cau noi B-C", "Cau noi C-D", "Cau noi D-E", "Can tin", "Toa B4.2", "Nha The Duc", "Nha dieu hanh", "Ho trung tam", "San vuon dieu", "Cong truong", "Bang hieu", "GheTay", "GheDong", "Hoa do tay nam" };
+            string[] required = { "Sinh vien", "Toa A", "Toa B", "Toa C", "Toa D", "Toa E", "Toa F", "Toa G", "Cau noi B-C", "Cau noi C-D", "Cau noi D-E", "Can tin", "Toa B4.2", "Nha The Duc", "Nha dieu hanh", "Ho trung tam", "San vuon dieu", "Tham co We Love HCMUS", "We Love HCMUS", "Tram barie bai xe 1", "Tram barie bai xe 2", "Cong truong", "Bang hieu", "GheTay", "GheDong", "Hoa do tay nam" };
             foreach (var name in required)
                 Assert(GameObject.Find(name) != null, "Scene contains " + name);
             int spriteCount = UnityEngine.Object.FindObjectsByType<SpriteRenderer>().Length;
