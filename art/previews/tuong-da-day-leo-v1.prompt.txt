@@ -1,0 +1,14 @@
+Tool: built-in image_gen + RGBA white-matte cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output)
+Output: tuong-da-day-leo-v1.png
+
+References (paths relative to project root):
+1. art/references/khtn-tuong-da-day-leo.jpg — rough-cut beige/warm-gray stone masonry retaining wall and trailing green vine hedge.
+2. art/references/khtn-giang-duong-mai-rang-cua-nghieng.jpg — dense cascading green curtain creeper vines draping over retaining edge.
+3. art/previews/hang-rao-xanh-v1.png — game art style, olive/green foliage palette, modular horizontal alignment (~4:1) and camera.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE straight horizontal modular segment of a rough-cut stone retaining wall with cascading green vines for a top-down campus game matching reference 3.
+Subject: A ~4:1 horizontal modular retaining wall segment of rough-cut irregular beige/warm-gray stone masonry topped with a dense leafy upper edge and cascading curtain of dark-green hanging vines draping roughly halfway down the wall face.
+Composition: Elevated front-facing top-down orthographic game camera (~50–55 degrees above ground), strictly horizontal left-to-right alignment with flat clean tileable ends (no isometric yaw, no rounded end caps), centered with generous transparent padding on all sides.
+Style & exclusions: Polished 2D raster game illustration, warm natural olive/green foliage with upper-left sunlit top edge, crisp readable stonework, non-pixel art, not photorealistic, not a 3D render. Genuine transparent PNG alpha background. Exclude asphalt road, grass, trees, background shrubs, ground plane, cast shadows, painted checkerboard, or watermarks.

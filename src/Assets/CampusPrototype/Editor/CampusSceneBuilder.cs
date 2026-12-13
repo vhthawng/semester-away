@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace HocKyDauTien.Prototype.Editor
 {
@@ -11,6 +10,8 @@ namespace HocKyDauTien.Prototype.Editor
     {
         public const string ScenePath = "Assets/Scenes/CampusPrototype.unity";
         const string Root = "Assets/CampusPrototype";
+        const float DioramaTilt = 36f;
+        static readonly Rect CampusBounds = new Rect(-50, -24, 102, 54);
         static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
         static readonly Dictionary<string, RectInt> VisibleRects = new Dictionary<string, RectInt>();
         static Mesh quad;
@@ -21,7 +22,7 @@ namespace HocKyDauTien.Prototype.Editor
         public static void RebuildFromMenu()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            if (System.IO.File.Exists(ScenePath) && !EditorUtility.DisplayDialog("Dựng lại bản mẫu", "Tạo lại bố cục CampusPrototype từ mã dựng cảnh?", "Dựng lại", "Hủy")) return;
+            if (System.IO.File.Exists(ScenePath) && !EditorUtility.DisplayDialog("Dựng lại bản mẫu", "Tạo lại bố cục cơ sở Đông Hòa cho CampusPrototype?", "Dựng lại", "Hủy")) return;
             Build();
         }
 
@@ -51,67 +52,173 @@ namespace HocKyDauTien.Prototype.Editor
             BuildGround();
             BuildPlayer();
 
-            var classroom = Place("Giang duong", "khoi-giang-duong-v1", new Vector2(-5, 8), 20, false);
-            Box(classroom, new Vector2(18.8f, 2.4f), new Vector2(0, 1.2f));
-            var administration = Place("Nha dieu hanh", "toa-nha-dieu-hanh-v1", new Vector2(16, 7), 12, false);
-            Box(administration, new Vector2(10.5f, 2.8f), new Vector2(0, 1.4f));
+            // Academic Row: all blocks rotated back horizontal (same orientation & equal width 8.4f as Tòa B)
+            PlaceHorizontalBlock("Toa A", new Vector2(-41.0f, 0.0f), Color.white);
+            var toaB = Place("Toa B", "giang-duong-mai-rang-cua-v1", new Vector2(-30.5f, 0.0f), 8.4f, false);
+            Box(toaB, new Vector2(8.0f, 2.0f), new Vector2(0, 1.0f));
+            Shadow(new Vector2(-30.5f, 1.1f), new Vector2(8.2f, 2.1f));
+            Place("We Love HCMUS", "bieu-tuong-we-love-hcmus-v1", new Vector2(-30.5f, -2.5f), 3.8f, false);
 
-            var pond = Place("Ho trung tam", "ho-trung-tam-v1", new Vector2(0, -3.2f), 8.4f, false, -7000);
+            PlaceHorizontalBlock("Toa C", new Vector2(-19.0f, 0.0f), Color.white);
+            PlaceHorizontalBlock("Toa D", new Vector2(-7.5f, 0.0f), Color.white);
+            PlaceHorizontalBlock("Toa E", new Vector2(4.0f, 0.0f), Color.white);
+            PlaceHorizontalBlock("Toa F", new Vector2(34.5f, 0.0f), Color.white);
+            PlaceHorizontalBlock("Toa G", new Vector2(44.8f, 0.0f), new Color(0.84f, 0.87f, 0.90f, 1f));
+
+            // Built walled + roofed connecting corridors linking B-C, C-D, and D-E (open ground passage underneath)
+            PlaceConnectingBridge("Cau noi B-C", new Vector2(-24.75f, 0.2f));
+            PlaceConnectingBridge("Cau noi C-D", new Vector2(-13.25f, 0.2f));
+            PlaceConnectingBridge("Cau noi D-E", new Vector2(-1.75f, 0.2f));
+
+            // North Row: Căn-tin (behind Tòa D), Tòa B4.2 (behind Tòa E), Nhà Thể Dục (behind Central Pond)
+            var cantin = Place("Can tin", "can-tin-v1", new Vector2(-7.5f, 11.2f), 6.6f, false);
+            Box(cantin, new Vector2(6.1f, 2.1f), new Vector2(0, 1.05f));
+            Shadow(new Vector2(-7.5f, 12.2f), new Vector2(6.4f, 2.2f));
+            var b42 = Place("Toa B4.2", "toa-b42-v1", new Vector2(4.0f, 12.6f), 6.6f, false);
+            Box(b42, new Vector2(6.0f, 2.4f), new Vector2(0, 1.2f));
+            Shadow(new Vector2(4.0f, 13.7f), new Vector2(6.3f, 2.5f));
+            var gym = Place("Nha The Duc", "nha-the-duc-v1", new Vector2(24.8f, 11.2f), 10.2f, false);
+            Box(gym, new Vector2(9.6f, 2.4f), new Vector2(0, 1.2f));
+            Shadow(new Vector2(24.8f, 12.3f), new Vector2(9.9f, 2.5f));
+
+            // Covered Walkways (Mái vòm) over 3-band brick paths
+            Place("Mai vom B4.2", "hanh-lang-vom-xanh-v1", new Vector2(4.0f, 8.6f), 5.8f, false);
+            Place("Mai vom Tay 1", "hanh-lang-vom-xanh-v1", new Vector2(-16.0f, -6.5f), 6.4f, false);
+            Place("Mai vom Tay 2", "hanh-lang-vom-xanh-v1", new Vector2(-9.6f, -6.5f), 6.4f, false);
+            Place("Mai vom Dong 1", "hanh-lang-vom-xanh-v1", new Vector2(18.0f, -6.5f), 6.5f, false);
+            Place("Mai vom Dong 2", "hanh-lang-vom-xanh-v1", new Vector2(24.5f, -6.5f), 6.5f, false);
+            Place("Mai vom Dong 3", "hanh-lang-vom-xanh-v1", new Vector2(31.0f, -6.5f), 6.5f, false);
+            Place("Mai vom Dong 4", "hanh-lang-vom-xanh-v1", new Vector2(37.5f, -6.5f), 6.5f, false);
+
+            // Parking Canopies & Perimeter Fences (with ONLY 1 entrance opening per parking lot)
+            foreach (float px in new[] { -32.2f, -22.0f, -11.8f })
+                Place("Mai che bai xe 1", "mai-che-bai-xe-v1", new Vector2(px, -16.8f), 9.8f, false);
+            ParkingFence("Rao bai xe 1 Bac", new Vector2(-22.0f, -13.7f), new Vector2(32.4f, 0.25f));
+            ParkingFence("Rao bai xe 1 Tay", new Vector2(-38.1f, -15.7f), new Vector2(0.25f, 4.1f));
+            ParkingFence("Rao bai xe 1 Dong", new Vector2(-5.9f, -15.7f), new Vector2(0.25f, 4.1f));
+            ParkingFence("Rao bai xe 1 Nam Tay", new Vector2(-28.0f, -17.7f), new Vector2(20.2f, 0.25f));
+            ParkingFence("Rao bai xe 1 Nam Dong", new Vector2(-10.0f, -17.7f), new Vector2(8.2f, 0.25f));
+
+            foreach (float py in new[] { 20.0f, 23.0f })
+                foreach (float px in new[] { 23.0f, 31.8f })
+                    Place("Mai che bai xe 2", "mai-che-bai-xe-v1", new Vector2(px, py), 8.2f, false);
+            ParkingFence("Rao bai xe 2 Bac", new Vector2(27.5f, 25.9f), new Vector2(18.2f, 0.25f));
+            ParkingFence("Rao bai xe 2 Nam", new Vector2(27.5f, 19.5f), new Vector2(18.2f, 0.25f));
+            ParkingFence("Rao bai xe 2 Dong", new Vector2(36.6f, 22.7f), new Vector2(0.25f, 6.5f));
+            ParkingFence("Rao bai xe 2 Tay Nam", new Vector2(18.4f, 20.25f), new Vector2(0.25f, 1.5f));
+            ParkingFence("Rao bai xe 2 Tay Bac", new Vector2(18.4f, 25.25f), new Vector2(0.25f, 1.3f));
+
+            // Central Pond between Vườn Điều and Tòa F
+            var pond = Place("Ho trung tam", "ho-trung-tam-v1", new Vector2(24.8f, -1.4f), 6.8f, false, -7000);
             var water = pond.AddComponent<PolygonCollider2D>();
             var points = new Vector2[48];
             for (int i = 0; i < points.Length; i++)
             {
                 float a = i * Mathf.PI * 2 / points.Length;
-                points[i] = new Vector2(Mathf.Cos(a) * 3.8f, 3.7f + Mathf.Sin(a) * 3.2f);
+                points[i] = new Vector2(Mathf.Cos(a) * 3.1f, 3.0f + Mathf.Sin(a) * 2.5f);
             }
             water.points = points;
 
-            var gate = Place("Cong truong", "cong-truong-v1", new Vector2(0, -14.5f), 17, false);
-            Box(gate, new Vector2(16.5f, 0.5f), new Vector2(0, 0.25f));
-            var sign = Place("Bang hieu", "bang-hieu-truong-v1", new Vector2(-13.3f, -13.5f), 7.8f, false);
-            Box(sign, new Vector2(7.6f, 0.7f), new Vector2(0, 0.35f));
+            // Vườn Điều Study Courtyard (LEFT of Central Pond, right of Main Gate -> B4.2 Road)
+            Bench("GheTay", new Vector2(15.2f, 0.2f));
+            Bench("GheVuonDieu2", new Vector2(15.2f, 3.0f));
+            Bench("GheVuonDieu3", new Vector2(18.4f, 0.2f));
+            Bench("GheVuonDieu4", new Vector2(18.4f, 3.0f));
+            StudyTable("BanDaVuonDieu1", new Vector2(15.2f, 1.6f));
+            StudyTable("BanDaVuonDieu2", new Vector2(18.4f, 1.6f));
+            Tree("CayVuonDieu1", "cay-tan-rong-v1", new Vector2(14.5f, 4.7f), 4.5f, 0.32f);
+            Tree("CayVuonDieu2", "cay-tan-rong-v1", new Vector2(19.0f, 4.8f), 4.5f, 0.32f);
+            Tree("CayVuonDieu3", "cay-tan-rong-v1", new Vector2(16.8f, -1.9f), 4.3f, 0.30f);
+            Hedge(new Vector2(16.8f, 5.7f), 5.6f);
+            Hedge(new Vector2(16.8f, -2.5f), 5.4f);
 
-            Bench("GheTay", new Vector2(-8.2f, 1.15f));
-            Bench("GheDong", new Vector2(8.2f, 1.15f));
-            Bench("GheNamTay", new Vector2(-5.5f, -6.7f));
-            Bench("GheNamDong", new Vector2(5.5f, -6.7f));
+            // Courtyard Bench East of Pond
+            Bench("GheDong", new Vector2(29.6f, 1.8f));
 
-            Tree("Tan rong tay bac", "cay-tan-rong-v1", new Vector2(-20.5f, 8.5f), 7.8f, 0.42f);
-            Tree("Tan rong tay nam", "cay-tan-rong-v1", new Vector2(-20.2f, -4.3f), 7.2f, 0.42f);
-            Tree("Cay cao dong bac", "cay-than-cao-v1", new Vector2(22.2f, 7.0f), 8.6f, 0.28f);
-            Tree("Cay cao tay", "cay-than-cao-v1", new Vector2(-16.4f, 2.8f), 7.1f, 0.28f);
-            Tree("Hoa do tay nam", "cay-hoa-do-v1", new Vector2(-16.2f, -8.6f), 6.2f, 0.42f);
-            Tree("Hoa do dong nam", "cay-hoa-do-v1", new Vector2(19.4f, -8.2f), 6.4f, 0.42f);
-            foreach (var p in new[] { new Vector2(-6.7f, 4), new Vector2(6.7f, 4), new Vector2(-7.2f, -5), new Vector2(7.2f, -5) })
-                Tree("Cau canh", "cay-cau-canh-v1", p, 4.7f, 0.23f);
-            Hedge(new Vector2(-17.3f, 5.7f), 5.2f);
-            Hedge(new Vector2(17.1f, 4.8f), 7.5f);
-            Hedge(new Vector2(-18.9f, -14.5f), 6.2f);
-            Hedge(new Vector2(16.8f, -14.5f), 9.8f);
-            foreach (var p in new[] { new Vector2(-10.3f, -3.8f), new Vector2(-10.3f, 3.1f), new Vector2(10.3f, -3.8f), new Vector2(10.3f, 3.1f), new Vector2(-3, -11), new Vector2(3, -11) })
-                Place("Bui cay", "bui-cay-tron-v1", p, 1.2f, false).transform.SetParent(plants, true);
+            // South Entrance, School Sign & Nhà Điều Hành
+            var gate = Place("Cong truong", "cong-truong-v1", new Vector2(10.6f, -20.0f), 12.2f, false);
+            Box(gate, new Vector2(11.8f, 0.5f), new Vector2(0, 0.25f));
+            var sign = Place("Bang hieu", "bang-hieu-truong-v1", new Vector2(0.2f, -19.2f), 5.8f, false);
+            Box(sign, new Vector2(5.6f, 0.6f), new Vector2(0, 0.3f));
+            var administration = Place("Nha dieu hanh", "toa-nha-dieu-hanh-v1", new Vector2(28.5f, -18.2f), 11.5f, false);
+            Box(administration, new Vector2(10.4f, 2.6f), new Vector2(0, 1.3f));
+            Shadow(new Vector2(28.5f, -16.9f), new Vector2(10.8f, 2.7f));
+
+            // Median Planters along Tòa E -> Bãi giữ xe 1 Boulevard
+            foreach (float mx in new[] { -33.5f, -24.5f, -15.5f, -6.5f })
+            {
+                Hedge(new Vector2(mx, -10.8f), 5.8f);
+                Tree("CayGiuaduong", "cay-than-cao-v1", new Vector2(mx, -10.7f), 4.6f, 0.24f);
+            }
+
+            // Stone-vine retaining walls & green hedges
+            StoneWall(new Vector2(-34.0f, -18.8f), 7.4f);
+            StoneWall(new Vector2(-26.6f, -18.8f), 7.4f);
+            Hedge(new Vector2(20.0f, -9.4f), 6.8f);
+            Hedge(new Vector2(36.5f, -9.4f), 6.8f);
+            Hedge(new Vector2(39.5f, -19.0f), 6.5f);
+
+            // Palms & Bushes around Central Pond
+            foreach (var p in new[] { new Vector2(21.2f, 4.0f), new Vector2(28.4f, 4.0f), new Vector2(21.2f, -0.8f), new Vector2(28.4f, -0.8f) })
+                Tree("Cau canh", "cay-cau-canh-v1", p, 3.2f, 0.20f);
+            foreach (var p in new[] { new Vector2(22.8f, 5.2f), new Vector2(26.8f, 5.2f), new Vector2(22.8f, -2.0f), new Vector2(26.8f, -2.0f) })
+                Place("Bui cay", "bui-cay-tron-v1", p, 0.9f, false).transform.SetParent(plants, true);
+
+            // Roadside & Campus Trees (including named Hoa do tay nam for verifier canopy-fade & Y-sort)
+            Tree("Hoa do tay nam", "cay-hoa-do-v1", new Vector2(7.6f, -2.4f), 3.9f, 0.34f);
+            foreach (var p in new[] {
+                new Vector2(-33.5f, -8.2f), new Vector2(-22.0f, -8.2f), new Vector2(-12.0f, -8.2f), new Vector2(-3.0f, -8.2f),
+                new Vector2(-36.0f, -13.0f), new Vector2(-26.0f, -13.0f), new Vector2(-12.5f, -13.0f),
+                new Vector2(-30.5f, -3.5f), new Vector2(-19.0f, -3.5f), new Vector2(-7.5f, -3.5f), new Vector2(4.0f, -3.5f),
+                new Vector2(30.0f, -3.0f), new Vector2(40.0f, -3.0f), new Vector2(17.5f, -12.0f), new Vector2(41.0f, -13.5f)
+            })
+                Tree("Cay ven duong", "cay-hoa-do-v1", p, 3.9f, 0.34f);
+
+            foreach (var p in new[] {
+                new Vector2(-46.5f, 4.0f), new Vector2(-46.5f, -4.5f), new Vector2(-46.5f, -13.0f),
+                new Vector2(49.5f, 4.0f), new Vector2(49.5f, -4.5f), new Vector2(49.5f, -13.0f),
+                new Vector2(-29.5f, -18.4f), new Vector2(-20.0f, -18.4f), new Vector2(18.0f, -17.5f)
+            })
+                Tree("Cay tan rong", "cay-tan-rong-v1", p, 4.8f, 0.36f);
+
+            foreach (var p in new[] {
+                new Vector2(0.0f, 9.0f), new Vector2(7.5f, 9.0f), new Vector2(0.0f, 15.0f), new Vector2(7.5f, 15.0f),
+                new Vector2(7.5f, 20.0f), new Vector2(13.8f, 19.0f), new Vector2(13.8f, 13.0f),
+                new Vector2(-13.5f, 12.0f), new Vector2(-24.0f, 8.0f), new Vector2(-35.0f, 8.0f),
+                new Vector2(39.0f, 13.5f), new Vector2(44.5f, 13.5f), new Vector2(6.0f, -15.5f), new Vector2(15.2f, -15.5f)
+            })
+                Tree("Cay than cao", "cay-than-cao-v1", p, 4.8f, 0.25f);
 
             BuildBoundary();
             var cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
             var camera = cameraObject.AddComponent<Camera>();
-            camera.orthographic = true;
+            camera.orthographic = false;
+            camera.fieldOfView = 30f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Hex("DDE6D3");
             camera.nearClipPlane = 0.1f;
-            camera.farClipPlane = 100;
+            camera.farClipPlane = 200f;
             camera.transparencySortMode = TransparencySortMode.CustomAxis;
             camera.transparencySortAxis = Vector3.up;
             var follow = cameraObject.AddComponent<CampusCamera>();
             follow.target = player.transform;
+            follow.worldBounds = CampusBounds;
+            follow.dioramaPerspective = true;
+            follow.tiltAngle = DioramaTilt;
+            follow.fieldOfView = 30f;
+            follow.overviewHalfHeight = 29f;
             follow.Snap();
+            var tiltShift = cameraObject.AddComponent<TiltShiftDiorama>();
+            tiltShift.campusCamera = follow;
+            tiltShift.blurShader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Runtime/TiltShiftDiorama.shader");
             var ui = new GameObject("04 - Huong dan Play Mode").AddComponent<CampusHud>();
             ui.player = player; ui.view = follow;
             Selection.activeGameObject = player.gameObject;
             if (SceneView.lastActiveSceneView != null)
             {
                 SceneView.lastActiveSceneView.in2DMode = true;
-                SceneView.lastActiveSceneView.LookAt(new Vector3(0, 0.5f, 0), Quaternion.identity, 21);
+                SceneView.lastActiveSceneView.LookAt(new Vector3(0, 3.0f, 0), Quaternion.identity, 32);
             }
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -120,12 +227,75 @@ namespace HocKyDauTien.Prototype.Editor
             Debug.Log("CAMPUS_BUILD_OK: " + ScenePath + " | sprites=" + UnityEngine.Object.FindObjectsByType<SpriteRenderer>().Length);
         }
 
+        static void PlaceHorizontalBlock(string name, Vector2 position, Color tint)
+        {
+            var obj = Place(name, "khoi-giang-duong-v1", position, 8.4f, false);
+            var sr = obj.GetComponentInChildren<SpriteRenderer>();
+            if (sr != null) sr.color = tint;
+            Box(obj, new Vector2(8.0f, 2.0f), new Vector2(0, 1.0f));
+            Shadow(new Vector2(position.x, position.y + 1.1f), new Vector2(8.2f, 2.1f));
+        }
+
+        static void PlaceConnectingBridge(string name, Vector2 position)
+        {
+            var obj = Place(name, "cau-noi-toa-nha-v1", position, 3.5f, false);
+            // Side support column colliders only so player can walk cleanly through the center ground passage
+            var c1 = obj.AddComponent<BoxCollider2D>(); c1.size = new Vector2(0.45f, 1.0f); c1.offset = new Vector2(-1.45f, 0.5f);
+            var c2 = obj.AddComponent<BoxCollider2D>(); c2.size = new Vector2(0.45f, 1.0f); c2.offset = new Vector2(1.45f, 0.5f);
+        }
+
+        static void ParkingFence(string name, Vector2 center, Vector2 size)
+        {
+            Rect(name + "_Base", center, size, "64748B", -8992);
+            Rect(name + "_Top", center + new Vector2(0, 0.08f), size, "475569", -8991);
+            var obj = new GameObject(name);
+            obj.transform.SetParent(scenery, false);
+            obj.transform.position = center;
+            Box(obj, size, Vector2.zero);
+        }
+
+        static void Shadow(Vector2 center, Vector2 size) => Rect("Bong toa nha", center, size, "5A704E", -8995);
+
+        static void StudyTable(string name, Vector2 center)
+        {
+            Rect(name + "_Vien", center, new Vector2(1.45f, 0.72f), "A5A39B", -8994);
+            Rect(name, center, new Vector2(1.32f, 0.60f), "D6D4CC", -8993);
+            var obj = new GameObject(name + "_Col");
+            obj.transform.SetParent(scenery, false);
+            obj.transform.position = center;
+            Box(obj, new Vector2(1.35f, 0.62f), Vector2.zero);
+        }
+
+        static void BrickWalkway(string name, Vector2 center, float length, bool horizontal = true)
+        {
+            Vector2 curbSize = horizontal ? new Vector2(length, 2.35f) : new Vector2(2.35f, length);
+            Vector2 outerSize = horizontal ? new Vector2(length, 2.08f) : new Vector2(2.08f, length);
+            Vector2 innerSize = horizontal ? new Vector2(length, 0.86f) : new Vector2(0.86f, length);
+            Rect(name + "_Curb", center, curbSize, "7A827E", -8998);
+            Rect(name + "_Outer", center, outerSize, "B5C0C2", -8997);
+            Rect(name + "_Inner", center, innerSize, "D6CBB4", -8996);
+            int steps = Mathf.Max(2, Mathf.FloorToInt(length / 0.85f));
+            float start = (horizontal ? center.x : center.y) - length * 0.5f + 0.42f;
+            for (int i = 0; i < steps; i++)
+            {
+                float coord = start + i * 0.85f;
+                Vector2 pos = horizontal ? new Vector2(coord, center.y) : new Vector2(center.x, coord);
+                Vector2 sz = horizontal ? new Vector2(0.03f, 2.02f) : new Vector2(2.02f, 0.03f);
+                Rect(name + "_Tile", pos, sz, "9BA39E", -8995);
+            }
+        }
+
         static void BuildPlayer()
         {
-            var avatar = Place("Sinh vien", "student-prototype-v1", new Vector2(0, -9), 1.65f, true);
+            var avatar = Place("Sinh vien", "Student/student-down-0", new Vector2(10.6f, -15.5f), 1.65f, true);
             player = avatar.AddComponent<CampusPlayer>();
+            player.spawn = new Vector2(10.6f, -15.5f);
             player.visual = avatar.transform.Find("Sprite");
             player.characterRenderer = player.visual.GetComponent<SpriteRenderer>();
+            player.downFrames = LoadFrames("Student/student-down-", 4);
+            player.upFrames = LoadFrames("Student/student-up-", 4);
+            player.sideFrames = LoadFrames("Student/student-side-", 4);
+
             var body = avatar.GetComponent<Rigidbody2D>();
             if (body == null) body = avatar.AddComponent<Rigidbody2D>();
             body.gravityScale = 0;
@@ -137,10 +307,21 @@ namespace HocKyDauTien.Prototype.Editor
             avatar.transform.SetParent(Group("00 - Nhan vat"), true);
         }
 
+        static Sprite[] LoadFrames(string prefix, int count)
+        {
+            var frames = new Sprite[count];
+            for (int i = 0; i < count; i++)
+            {
+                string path = $"{Root}/Art/{prefix}{i}.png";
+                frames[i] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            }
+            return frames;
+        }
+
         static void Bench(string name, Vector2 position)
         {
-            var obj = Place(name, "ghe-da-v1", position, 2.5f, false);
-            Box(obj, new Vector2(2.18f, 0.52f), new Vector2(0, 0.26f));
+            var obj = Place(name, "ghe-da-v1", position, 1.8f, false);
+            Box(obj, new Vector2(1.55f, 0.44f), new Vector2(0, 0.22f));
         }
 
         static void Tree(string name, string sprite, Vector2 position, float height, float radius)
@@ -165,7 +346,14 @@ namespace HocKyDauTien.Prototype.Editor
             Box(obj, new Vector2(width * 0.95f, 0.46f), new Vector2(0, 0.23f));
         }
 
-        static GameObject Place(string name, string file, Vector2 position, float size, bool sizeIsHeight, int? fixedOrder = null)
+        static void StoneWall(Vector2 position, float width)
+        {
+            var obj = Place("Tuong da day leo", "tuong-da-day-leo-v1", position, width, false);
+            obj.transform.SetParent(plants, true);
+            Box(obj, new Vector2(width * 0.95f, 0.55f), new Vector2(0, 0.28f));
+        }
+
+        static GameObject Place(string name, string file, Vector2 position, float size, bool sizeIsHeight, int? fixedOrder = null, bool flatOnGround = false)
         {
             string path = Root + "/Art/" + file + ".png";
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
@@ -191,10 +379,23 @@ namespace HocKyDauTien.Prototype.Editor
             float units = sizeIsHeight ? rect.height : rect.width;
             float scale = size * sprite.pixelsPerUnit / units;
             visual.transform.localScale = Vector3.one * scale;
-            visual.transform.localPosition = new Vector3(-(rect.center.x - sprite.pivot.x) / sprite.pixelsPerUnit * scale, -(rect.yMin - sprite.pivot.y) / sprite.pixelsPerUnit * scale, 0);
-            if (fixedOrder.HasValue) image.sortingOrder = fixedOrder.Value;
+            Vector3 rawOffset = new Vector3(-(rect.center.x - sprite.pivot.x) / sprite.pixelsPerUnit * scale, -(rect.yMin - sprite.pivot.y) / sprite.pixelsPerUnit * scale, 0f);
+            if (fixedOrder.HasValue || flatOnGround)
+            {
+                visual.transform.localRotation = Quaternion.identity;
+                visual.transform.localPosition = rawOffset;
+                if (fixedOrder.HasValue) image.sortingOrder = fixedOrder.Value;
+                else
+                {
+                    var depth = root.AddComponent<FootDepth>(); depth.image = image;
+                    image.sortingOrder = Mathf.RoundToInt(-position.y * 100);
+                }
+            }
             else
             {
+                Quaternion tilt = Quaternion.Euler(-DioramaTilt, 0f, 0f);
+                visual.transform.localRotation = tilt;
+                visual.transform.localPosition = tilt * rawOffset;
                 var depth = root.AddComponent<FootDepth>(); depth.image = image;
                 image.sortingOrder = Mathf.RoundToInt(-position.y * 100);
             }
@@ -203,29 +404,79 @@ namespace HocKyDauTien.Prototype.Editor
 
         static void BuildGround()
         {
-            Rect("Duong vien ngoai", new Vector2(0, 0.5f), new Vector2(50, 35), "6C875D", -10010);
-            Rect("Loi dao ngoai", new Vector2(0, 0.5f), new Vector2(48.6f, 33.6f), "C7C5AC", -10005);
-            Rect("Tham co", new Vector2(0, 0.5f), new Vector2(46.6f, 31.6f), "91A979", -10000);
-            Rect("Co tay", new Vector2(-17, -1.5f), new Vector2(8.3f, 18), "8BA572", -9999);
-            Rect("Co dong", new Vector2(17, -1.5f), new Vector2(8.4f, 17), "99AE7F", -9999);
-            Rect("Truc cong", new Vector2(0, -1), new Vector2(4.5f, 27), "DCCFB4", -9000);
-            Rect("Duong ngang ho", new Vector2(0, 0.4f), new Vector2(46.5f, 3.0f), "DCCFB4", -9000);
-            Rect("Hien giang duong", new Vector2(0, 6.9f), new Vector2(46.4f, 2.5f), "DCCFB4", -9000);
-            Rect("Loi tay", new Vector2(-12, 0), new Vector2(2.4f, 22), "DCCFB4", -9000);
-            Rect("Loi dong", new Vector2(12, 0), new Vector2(2.4f, 22), "DCCFB4", -9000);
-            Rect("Vien duong cong", new Vector2(0, -12.2f), new Vector2(46.5f, 3.6f), "C4C5AE", -9000);
-            Rect("Duong cong", new Vector2(0, -12.2f), new Vector2(46.5f, 2.8f), "8C958C", -8999);
-            Ring("Loi dao quanh ho", new Vector2(0, 0.5f), new Vector2(6.0f, 5.0f), new Vector2(4.3f, 3.75f), "DCCFB4", -8998);
-            for (int y = -10; y <= 7; y++)
-                Rect("Mach gach", new Vector2(0, y), new Vector2(4.45f, 0.025f), "CCBFA5", -8997);
-            for (int x = -22; x <= 22; x++)
-                Rect("Mach gach", new Vector2(x, 0.4f), new Vector2(0.025f, 2.95f), "CCBFA5", -8997);
+            Rect("Duong vien ngoai", new Vector2(1, 3.0f), new Vector2(102, 54), "6C875D", -10010);
+            Rect("Loi dao ngoai", new Vector2(1, 3.0f), new Vector2(100, 52), "C7C5AC", -10005);
+            Rect("Tham co", new Vector2(1, 3.0f), new Vector2(98, 50), "91A979", -10000);
+            Rect("Co tay", new Vector2(-24, 3.0f), new Vector2(44, 28), "8BA572", -9999);
+            Rect("Co dong", new Vector2(28, 3.0f), new Vector2(42, 28), "99AE7F", -9999);
+
+            // Walkways & continuous road: Cổng chính -> cuối B4.2 -> rẽ phải vào Bãi giữ xe 2
+            Rect("Hien toa giang duong", new Vector2(2.0f, -1.0f), new Vector2(90, 3.2f), "DCCFB4", -9000);
+            Rect("Duong cong den cuoi B4.2", new Vector2(10.6f, 2.4f), new Vector2(4.6f, 45.2f), "DCCFB4", -9000);
+            Rect("Duong nhua cong - cuoi B4.2", new Vector2(10.6f, 1.5f), new Vector2(3.6f, 44.0f), "8C958C", -8999);
+            Rect("Loi re phai vao bai xe 2", new Vector2(14.5f, 22.8f), new Vector2(10.0f, 4.4f), "C4C5AE", -9000);
+            Rect("Duong nhua re phai bai xe 2", new Vector2(14.5f, 22.8f), new Vector2(10.0f, 3.6f), "8C958C", -8998);
+
+            // Corridor E - B4.2, Căn-tin patio & Gym paths
+            Rect("Hanh lang E - B4.2", new Vector2(4.0f, 8.2f), new Vector2(3.6f, 12.0f), "DCCFB4", -9000);
+            Rect("San can tin", new Vector2(-7.5f, 10.6f), new Vector2(8.0f, 3.2f), "C7C5AC", -9000);
+            Rect("Loi can tin", new Vector2(-7.5f, 7.0f), new Vector2(2.6f, 10.0f), "DCCFB4", -9000);
+            Rect("Loi noi can tin - B4.2", new Vector2(-1.8f, 10.8f), new Vector2(9.0f, 2.2f), "DCCFB4", -9000);
+            Rect("Loi nha the duc", new Vector2(24.8f, 7.6f), new Vector2(3.2f, 14.0f), "DCCFB4", -9000);
+            Rect("San nha the duc", new Vector2(24.8f, 11.4f), new Vector2(12.5f, 2.6f), "DCCFB4", -9000);
+            Rect("Loi nha dieu hanh", new Vector2(28.5f, -14.5f), new Vector2(4.4f, 14.0f), "DCCFB4", -9000);
+
+            // Vườn Điều brick study courtyard (LEFT of Central Pond, between main road & Pond)
+            Rect("San vuon dieu_Vien", new Vector2(16.8f, 1.8f), new Vector2(7.0f, 8.6f), "9B8A78", -8999);
+            Rect("San vuon dieu", new Vector2(16.8f, 1.8f), new Vector2(6.6f, 8.2f), "C5A48B", -8998);
+            for (int r = -2; r <= 5; r++)
+                Rect("Gach vuon dieu H", new Vector2(16.8f, r + 0.3f), new Vector2(6.5f, 0.03f), "A8876E", -8997);
+            for (int c = 14; c <= 19; c++)
+                Rect("Gach vuon dieu V", new Vector2(c, 1.8f), new Vector2(0.03f, 8.1f), "A8876E", -8997);
+
+            // Central Pond walkway ring
+            Ring("Loi dao quanh ho", new Vector2(24.8f, 1.7f), new Vector2(5.1f, 4.3f), new Vector2(3.5f, 3.0f), "DCCFB4", -8998);
+
+            // 3-band Patterned Brick Walkways underneath all Mái vòm
+            BrickWalkway("Gach mai vom Tay", new Vector2(-12.8f, -6.5f), 13.4f);
+            BrickWalkway("Gach mai vom Dong", new Vector2(27.8f, -6.5f), 26.8f);
+            BrickWalkway("Gach mai vom B4.2", new Vector2(4.0f, 9.2f), 6.2f);
+
+            // Divided boulevard Tòa E -> Bãi giữ xe 1 with central median planters
+            Rect("Vien duong noi E - Bai xe", new Vector2(-16.0f, -10.8f), new Vector2(48.0f, 5.2f), "C4C5AE", -9000);
+            Rect("Duong noi E - Bai xe", new Vector2(-16.0f, -10.8f), new Vector2(48.0f, 4.4f), "8C958C", -8999);
+            foreach (float mx in new[] { -33.5f, -24.5f, -15.5f, -6.5f })
+            {
+                Rect("Vien bon giua duong", new Vector2(mx, -10.8f), new Vector2(6.4f, 1.25f), "C4C5AE", -8997);
+                Rect("Bon co giua duong", new Vector2(mx, -10.8f), new Vector2(6.0f, 0.92f), "8BA572", -8996);
+            }
+
+            // Bai giu xe 1 (SW lot with ONLY 1 South entrance at x=-16)
+            Rect("Vien bai giu xe 1", new Vector2(-22.0f, -15.7f), new Vector2(32.8f, 4.4f), "C4C5AE", -9000);
+            Rect("Bai giu xe 1", new Vector2(-22.0f, -15.7f), new Vector2(32.0f, 3.8f), "8C958C", -8999);
+            Rect("Vien loi bai xe 1", new Vector2(-16.0f, -18.5f), new Vector2(4.4f, 5.0f), "C4C5AE", -9000);
+            Rect("Loi bai xe 1", new Vector2(-16.0f, -18.5f), new Vector2(3.6f, 5.0f), "8C958C", -8998);
+            for (int sx = -36; sx <= -8; sx += 3)
+                Rect("Vach xe 1", new Vector2(sx, -16.6f), new Vector2(0.08f, 1.5f), "D8DCD6", -8997);
+
+            // Bai giu xe 2 (North behind Gym, with ONLY 1 West entrance from Cổng -> B4.2 road)
+            Rect("Vien bai giu xe 2", new Vector2(27.5f, 22.7f), new Vector2(18.6f, 6.6f), "C4C5AE", -9000);
+            Rect("Bai giu xe 2", new Vector2(27.5f, 22.7f), new Vector2(18.0f, 6.0f), "8C958C", -8999);
+            for (int sx = 20; sx <= 35; sx += 2)
+            {
+                Rect("Vach xe 2B", new Vector2(sx, 24.4f), new Vector2(0.08f, 1.6f), "D8DCD6", -8997);
+                Rect("Vach xe 2N", new Vector2(sx, 21.1f), new Vector2(0.08f, 1.6f), "D8DCD6", -8997);
+            }
+
+            // South Entrance Public Road
+            Rect("Vien duong cong", new Vector2(1, -21.0f), new Vector2(96, 3.2f), "C4C5AE", -9000);
+            Rect("Duong cong", new Vector2(1, -21.0f), new Vector2(96, 2.4f), "8C958C", -8999);
         }
 
         static void BuildBoundary()
         {
             var parent = Group("05 - Ranh gioi");
-            foreach (var item in new[] { new Vector4(-24.5f, 0.5f, 1, 36), new Vector4(24.5f, 0.5f, 1, 36), new Vector4(0, -16.5f, 50, 1), new Vector4(0, 17.5f, 50, 1) })
+            foreach (var item in new[] { new Vector4(-49.5f, 3, 1, 54), new Vector4(51.5f, 3, 1, 54), new Vector4(1, -23.5f, 102, 1), new Vector4(1, 29.5f, 102, 1) })
             {
                 var wall = new GameObject("Boundary"); wall.transform.SetParent(parent, false);
                 wall.transform.position = new Vector2(item.x, item.y);

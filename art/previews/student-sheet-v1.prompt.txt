@@ -1,0 +1,12 @@
+Tool: built-in image_gen + RGBA cutout & 3x4 grid normalization (Pillow, 512x512 per frame, feet baseline y=488)
+transparent_background: true
+Output: student-sheet-v1.png (and 12 sliced frames in src/Assets/CampusPrototype/Art/Student/)
+
+References (paths relative to project root):
+1. src/Assets/CampusPrototype/Art/student-prototype-v1.png — character design, hair, navy varsity jacket, cream shirt, tan backpack, dark pants, white sneakers.
+
+Prompt:
+3-row by 4-column character animation sprite sheet on pure #FFFFFF matching student-prototype-v1.png:
+- Row 1 (Down / Front): idle + 3-frame front run/walk stride.
+- Row 2 (Up / Back — quay lưng): idle + 3-frame back-facing run/walk stride showing dark hair back and full tan backpack.
+- Row 3 (Side / Right): idle + 3-frame right-facing profile run/walk stride (flipped horizontally for Left).

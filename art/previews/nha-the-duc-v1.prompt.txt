@@ -1,0 +1,13 @@
+Tool: built-in image_gen + RGBA white-matte cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output)
+Output: nha-the-duc-v1.png
+
+References (paths relative to project root):
+1. art/previews/khuon-vien-tong-the-v1.png — proportion and subject reference for the terracotta-roofed sports hall ("Nhà Thể Dục") behind the central pond.
+2. art/previews/khoi-giang-duong-v1.png — game art style, cream-ivory palette, terracotta trim, and elevated orthographic camera.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D university gymnasium / sports hall sprite ("Nhà Thể Dục") for a top-down exploration game matching reference 2.
+Subject: Broad university sports hall featuring a prominent warm muted terracotta-red gently pitched gable roof, pale cream-ivory stucco walls with slim structural pillars and restrained terracotta horizontal trim, upper horizontal louvered clerestory gym windows, and a wide central recessed porch entrance with low entrance steps.
+Composition: Elevated front-facing top-down orthographic game camera (~50–55 degrees above ground), horizontal facade alignment, no isometric diamond yaw, centered with generous transparent padding and no cropping.
+Style & exclusions: Polished 2D raster game illustration, crisp outlines, restrained warm cel shading, upper-left daylight, non-pixel art, not photorealistic, not a 3D render. Genuine transparent PNG alpha background. Exclude trees, bushes, grass, roads, adjacent buildings, people, text labels, cast shadows, painted checkerboard, or watermarks.
