@@ -1,0 +1,14 @@
+Tool: built-in image_gen + RGBA white-matte cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output)
+Output: giang-duong-mai-rang-cua-v1.png
+
+References (paths relative to project root):
+1. art/references/khtn-giang-duong-mai-rang-cua-truoc.jpeg — front architecture, sawtooth roof, dark-green horizontal geometric wall banding, exterior ramp.
+2. art/references/khtn-giang-duong-mai-rang-cua-nghieng.jpg — 3D depth, tall columns, slatted right stairwell bay, terracotta base strip.
+3. art/previews/khoi-giang-duong-v1.png — game art style and elevated orthographic camera.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D university sawtooth-roofed lecture hall sprite ("Giảng đường mái răng cưa") for a top-down exploration game matching reference 3.
+Subject: Complete isolated 2-story white-and-dark-green campus lecture hall with its signature 8-bay folded-plate zigzag/sawtooth roof, dark-green eave soffits, tall slim white front columns, recessed dark windows/doors, dark-green horizontal geometric wall banding on white plaster, exterior white concrete ramp with metal railings across the right half, and vertical white slatted stairwell bay over a terracotta brick base on the rightmost wing.
+Composition: Elevated front-facing top-down orthographic game camera (~50–55 degrees above ground), horizontal alignment, no isometric diamond yaw. Full building centered on a landscape canvas with generous transparent padding, no cropping.
+Style & exclusions: Polished 2D raster game illustration, crisp clean edges, restrained warm cel shading, upper-left daylight, non-pixel art, not photorealistic, not a 3D render. Genuine transparent PNG alpha outside the building. Exclude the "We ❤️ HCMUS" sign, lawn, shrubs, trees, stone/vine retaining wall, yellow walkway bridge, people, vehicles, sky, ground plane, cast shadows, painted checkerboard, or watermarks.

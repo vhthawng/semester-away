@@ -29,19 +29,25 @@ namespace HocKyDauTien.Prototype
             float scale = Mathf.Clamp(Screen.width / 1440f, 0.7f, 1.4f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             float width = Screen.width / scale, height = Screen.height / scale;
-            Panel(new Rect(24, 22, 330, 78));
-            GUI.Label(new Rect(42, 31, 305, 35), "HỌC KỲ ĐẦU TIÊN", title);
-            GUI.Label(new Rect(43, 66, 300, 24), "Một góc khuôn viên  /  KHTN", subtitle);
-            Panel(new Rect(width - 326, 22, 302, 56));
-            if (GUI.Button(new Rect(width - 316, 32, 138, 34), view.overview ? "F  ·  Đi theo" : "F  ·  Toàn cảnh", button)) view.ToggleOverview();
+            Panel(new Rect(24, 22, 356, 78));
+            GUI.Label(new Rect(42, 31, 330, 35), "HỌC KỲ ĐẦU TIÊN", title);
+            GUI.Label(new Rect(43, 66, 330, 24), "Cơ sở Đông Hòa · 32-bit Hi-Bit", subtitle);
+            Panel(new Rect(width - 472, 22, 448, 56));
+            if (GUI.Button(new Rect(width - 462, 32, 138, 34), view.overview ? "F  ·  Đi theo" : "F  ·  Toàn cảnh", button)) view.ToggleOverview();
+            if (GUI.Button(new Rect(width - 316, 32, 138, 34), view.dioramaPerspective ? "V  ·  2.5D" : "V  ·  32-bit", button)) view.TogglePerspective();
             if (GUI.Button(new Rect(width - 170, 32, 136, 34), "R  ·  Về cổng", button)) player.ResetToEntrance();
-            Panel(new Rect((width - 670) / 2, height - 66, 670, 42));
-            GUI.Label(new Rect((width - 660) / 2, height - 65, 660, 40), "WASD / Mũi tên  ·  Đi lại       F  ·  Góc nhìn       R  ·  Về cổng       Esc  ·  Tạm dừng", hint);
+            Panel(new Rect((width - 890) / 2, height - 66, 890, 42));
+            GUI.Label(new Rect((width - 880) / 2, height - 65, 880, 40), "WASD / Mũi tên · Đi lại      Shift · Chạy nhanh      F · Toàn cảnh      V · 32-bit / 2.5D      R · Về cổng      Esc · Tạm dừng", hint);
             if (view.overview)
             {
-                Landmark(new Vector2(-5, 8.0f), "GIẢNG ĐƯỜNG", scale);
-                Landmark(new Vector2(16, 7.0f), "NHÀ ĐIỀU HÀNH", scale);
-                Landmark(new Vector2(0, -3.9f), "HỒ TRUNG TÂM", scale);
+                Landmark(new Vector2(-30.5f, 0.0f), "TÒA B", scale);
+                Landmark(new Vector2(-19.0f, 0.0f), "TÒA C · THƯ VIỆN", scale);
+                Landmark(new Vector2(-7.5f, 11.2f), "CĂN-TIN", scale);
+                Landmark(new Vector2(4.0f, 12.6f), "TÒA B4.2", scale);
+                Landmark(new Vector2(16.8f, 2.0f), "VƯỜN ĐIỀU", scale);
+                Landmark(new Vector2(24.8f, -1.4f), "HỒ TRUNG TÂM", scale);
+                Landmark(new Vector2(24.8f, 11.2f), "NHÀ THỂ DỤC", scale);
+                Landmark(new Vector2(28.5f, -18.2f), "NHÀ ĐIỀU HÀNH", scale);
             }
             if (player.Paused)
             {
@@ -55,7 +61,7 @@ namespace HocKyDauTien.Prototype
         void Landmark(Vector2 world, string text, float scale)
         {
             var point = view.GetComponent<Camera>().WorldToScreenPoint(world);
-            var rect = new Rect(point.x / scale - 85, (Screen.height - point.y) / scale + 6, 170, 25);
+            var rect = new Rect(point.x / scale - 68, (Screen.height - point.y) / scale + 6, 136, 24);
             Panel(rect);
             GUI.Label(rect, text, tagStyle);
         }

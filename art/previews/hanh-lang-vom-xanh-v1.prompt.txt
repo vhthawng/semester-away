@@ -1,0 +1,13 @@
+Tool: built-in image_gen + RGBA white-matte cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output)
+Output: hanh-lang-vom-xanh-v1.png
+
+References (paths relative to project root):
+1. art/references/khtn-hanh-lang-vom-xanh.jpg — circular dark-green steel arches, concrete base blocks, curved off-white canopy roof (also seen in HCMUS 2009-2025 Facebook album photos 7 & 9).
+2. art/previews/khoi-giang-duong-v1.png — game art style and elevated orthographic camera.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE straight horizontal modular segment of the iconic HCMUS covered circular-arch pedestrian walkway for a top-down exploration game matching reference 2.
+Subject: A 4-bay / 5-arch straight horizontal walkway segment featuring repeating dark-green circular tubular steel pipe arches anchored into small green concrete pedestals, supporting a continuous curved off-white corrugated canopy roof with dark-green horizontal edge beam and underside ribs.
+Composition: Elevated front-facing top-down orthographic camera aligned strictly horizontally left-to-right (not an end-on perspective tunnel and not rotated isometric yaw), centered on a landscape canvas with generous transparent padding and clean ends for modular horizontal placement.
+Style & exclusions: Polished 2D raster game illustration, crisp clean edges, restrained warm cel shading, upper-left daylight, non-pixel art, not photorealistic, not a 3D render. Genuine transparent PNG alpha outside the canopy and through all arch openings. Exclude pavement tiles, grass, trees, potted plants, roads, people, ground plane, cast shadows, painted checkerboard, or watermarks.

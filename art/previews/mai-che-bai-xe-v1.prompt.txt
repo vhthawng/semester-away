@@ -1,0 +1,12 @@
+Tool: built-in image_gen + RGBA white-matte cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output, including roof-truss gaps)
+Output: mai-che-bai-xe-v1.png
+
+References (paths relative to project root):
+1. art/previews/khoi-giang-duong-v1.png — art style, crisp outlines, and elevated front-facing orthographic camera.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D horizontal motorbike parking lot canopy shed sprite ("Mái che bãi giữ xe") for a top-down campus game matching reference 1.
+Subject: Straight 4-bay modular parking canopy shed with a broad gently pitched corrugated slate blue-grey steel roof, light-grey ridge and eave trim, and slim dark charcoal-grey steel support posts and under-eave trusses with open interior underneath.
+Composition: Elevated front-facing top-down orthographic camera (~50–55 degrees above ground), horizontal alignment, generous transparent padding on all 4 sides, no cropping.
+Style & exclusions: Polished 2D raster game illustration, crisp outlines, restrained cel shading, upper-left daylight, non-pixel art, not photorealistic, not a 3D render. Genuine transparent PNG alpha outside and under the roof/trusses. Exclude motorbikes, cars, fences, asphalt, grass, trees, people, cast shadows, painted checkerboard, or watermarks.

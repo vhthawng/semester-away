@@ -1,0 +1,132 @@
+using System.Collections.Generic;
+using HocKyDauTien.Game.Character;
+using HocKyDauTien.Game.Core;
+using TMPro;
+using UnityEngine;
+
+namespace HocKyDauTien.Game.Exploration
+{
+    /// <summary>
+    /// Detects nearby IInteractable targets within D-15 radius (1.6 units), picks exactly one
+    /// highest-priority target based on distance and player facing, displays the prompt banner,
+    /// and triggers interaction on E while in Exploration context.
+    /// </summary>
+    public sealed class InteractionDetector : MonoBehaviour
+    {
+        [SerializeField] PlayerExplorer player;
+        [SerializeField] float interactionRadius = 1.6f;
+        [SerializeField] GameObject promptRoot;
+        [SerializeField] TextMeshProUGUI promptText;
+
+        readonly List<IInteractable> registry = new List<IInteractable>();
+        IInteractable currentTarget;
+
+        public IInteractable CurrentTarget => currentTarget;
+        public float InteractionRadius => interactionRadius;
+
+        public void Configure(PlayerExplorer explorer, GameObject promptContainer, TextMeshProUGUI promptLabel, float radius = 1.6f)
+        {
+            player = explorer;
+            promptRoot = promptContainer;
+            promptText = promptLabel;
+            interactionRadius = radius;
+            RefreshRegistry();
+            UpdatePromptUi(null);
+        }
+
+        void Start()
+        {
+            if (player == null) player = FindFirstObjectByType<PlayerExplorer>();
+            RefreshRegistry();
+            UpdatePromptUi(null);
+        }
+
+        public void RefreshRegistry()
+        {
+            registry.Clear();
+            var behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                if (behaviours[i] is IInteractable interactable)
+                    registry.Add(interactable);
+            }
+        }
+
+        void Update()
+        {
+            if (player == null) return;
+
+            if (!InputContextManager.CanInteract)
+            {
+                if (currentTarget != null)
+                {
+                    currentTarget = null;
+                    UpdatePromptUi(null);
+                }
+                return;
+            }
+
+            currentTarget = FindBestTarget();
+            UpdatePromptUi(currentTarget);
+
+            if (currentTarget != null && Input.GetKeyDown(KeyCode.E))
+            {
+                TriggerCurrentTarget();
+            }
+        }
+
+        public bool TriggerCurrentTarget()
+        {
+            if (!InputContextManager.CanInteract) return false;
+            if (currentTarget == null) currentTarget = FindBestTarget();
+            if (currentTarget == null || !currentTarget.CanInteract) return false;
+            currentTarget.Interact(player);
+            return true;
+        }
+
+        public IInteractable FindBestTarget()
+        {
+            if (player == null) return null;
+            if (registry.Count == 0) RefreshRegistry();
+
+            Vector2 origin = player.transform.position;
+            Vector2 facing = player.FacingVector;
+            float maxDistSq = interactionRadius * interactionRadius;
+
+            IInteractable best = null;
+            float bestScore = float.MaxValue;
+
+            for (int i = 0; i < registry.Count; i++)
+            {
+                var item = registry[i];
+                if (item == null) continue;
+                if (item is MonoBehaviour mb && (!mb.isActiveAndEnabled || !mb.gameObject.activeInHierarchy)) continue;
+                if (!item.CanInteract) continue;
+
+                Vector2 delta = (Vector2)item.InteractionAnchor - origin;
+                float distSq = delta.sqrMagnitude;
+                if (distSq > maxDistSq) continue;
+
+                float dist = Mathf.Sqrt(distSq);
+                float dot = dist > 0.001f ? Vector2.Dot(facing, delta / dist) : 1f;
+                // Lower score is better: distance minus small facing alignment bonus
+                float score = dist - dot * 0.35f;
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = item;
+                }
+            }
+            return best;
+        }
+
+        void UpdatePromptUi(IInteractable target)
+        {
+            bool show = target != null && InputContextManager.CanInteract;
+            if (promptRoot != null && promptRoot.activeSelf != show)
+                promptRoot.SetActive(show);
+            if (show && promptText != null)
+                promptText.text = $"[E]  {target.PromptLabel}";
+        }
+    }
+}

@@ -1,0 +1,27 @@
+---
+description: Quy chuẩn mỹ thuật 32-bit Hi-Bit Pixel Art cho toàn bộ tài nguyên thế giới 2D và nhân vật trong game Học Kỳ Đầu Tiên.
+---
+
+# Quy chuẩn thiết kế mỹ thuật — 32-bit Hi-Bit Pixel Art
+
+Áp dụng mỗi khi tạo mới, cập nhật hoặc chuyển đổi bất kỳ tài nguyên hình ảnh 2D nào cho cảnh chơi (*công trình, nội thất, cây cối, đồ vật, tilemap, nhân vật người chơi, đồng phục và NPC*).
+
+## Quy tắc bắt buộc
+
+1. **Phong cách & mật độ điểm ảnh thống nhất (32-bit Hi-Bit, không mixels)**:
+   - Thế giới 2D sử dụng phong cách **3/4 Top-Down 32-bit Hi-Bit Pixel Art** với một tỉ lệ quy đổi thống nhất (`48 px = 1 đơn vị thế giới`, `Pixels Per Unit = 48`).
+   - Kích thước native chuẩn: nhân vật cao `72–76 px` (khung hoạt ảnh `80×80 px`), tile nền liền mạch `48×48 px`, cây lớn `100–116 px`, bụi cây/đồ vật `26–64 px`, công trình lớn `220–250 px` (tòa nhiều tầng) hoặc `140–180 px` (dãy thấp).
+   - Không trộn sprite HD nét trơn với sprite pixel art trong cùng cảnh thế giới.
+
+2. **Quy trình 2 bước bắt buộc (Nguồn HD sạch → Script 32-bit Hi-Bit)**:
+   - Đọc và thực hiện đúng quy trình trong skill [hibit-32bit-pixel-art](../skills/hibit-32bit-pixel-art/SKILL.md).
+   - Luôn tạo/giữ ảnh nguồn 2D minh họa phẳng (cel-shaded) tách nền sạch tại `art/previews/`, sau đó chạy `.agents/skills/hibit-32bit-pixel-art/scripts/convert_to_hibit32.ps1` để xuất asset 32-bit Hi-Bit đưa vào `src/Assets/`.
+   - Mọi asset thế giới phải dùng chung bảng màu nắng ấm (Warm Color Grading), alpha cứng (`0` hoặc `255`), bảng màu lượng tử gọn theo loại asset và **viền 1px tối đổi màu theo vùng** (không dùng viền đen `#000000` cứng và không để viền mờ bán trong suốt).
+
+3. **Thiết lập Unity TextureImporter & Bố cục cảnh**:
+   - Toàn bộ sprite/tile 32-bit Hi-Bit trong `src/Assets/` đặt `Filter Mode = Point`, `Compression = None (Uncompressed)`, `Mip Maps = false`, `Pixels Per Unit = 48`.
+   - Nhân vật, cây và công trình đặt pivot ở chân đáy giữa để sắp xếp độ sâu theo trục `Y`.
+   - Cảnh chơi luôn có viền bó vỉa gạch ngăn cách giữa cỏ và lối đi, kèm bóng đổ tiếp xúc dưới chân công trình, gốc cây, đồ vật và nhân vật.
+
+4. **Phân tách rõ giữa thế giới Pixel Art và UI tiếng Việt**:
+   - Giao diện Menu chính, Tạo nhân vật, Hộp thoại, Sổ Kỷ niệm và văn bản tiếng Việt dùng phong cách **Cozy Wood HD UI + TextMeshPro Dynamic SDF** (mô hình *HD UI over Hi-Bit Pixel Art*) để chữ tiếng Việt đủ dấu luôn đọc sắc nét ở `1280×720` – `1920×1080`.

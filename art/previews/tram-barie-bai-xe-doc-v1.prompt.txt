@@ -1,0 +1,13 @@
+Tool: built-in image_gen + RGBA border flood-fill cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output, preserving white barrier stripes)
+Output: tram-barie-bai-xe-doc-v1.png
+
+References (paths relative to project root):
+1. src/Assets/CampusPrototype/Art/cong-truong-v1.png — campus security booth palette (cream walls, slate-blue hipped roof) and cel-shaded outlines.
+2. art/previews/mai-che-bai-xe-v1.png — elevated front-facing top-down 3/4 orthographic angle and palette.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D vertical-oriented side-lane parking entrance checkpoint & barrier gate sprite ("Trạm barie & quẹt thẻ bãi giữ xe cạnh bên") for a top-down campus exploration game matching references 1–2.
+Subject: At the top, a compact Vietnamese university parking guard booth (cream walls, slate-blue roof, glass booth window) paired below it with a dark-grey & blue RFID card-swipe reader pedestal and a yellow-orange boom-gate motor cabinet; extending vertically downward from the motor cabinet across the side entrance lane is a slim cantilevered mechanical barrier arm with crisp red and white alternating stripes ending cleanly with a tip cap (no bottom support post).
+Composition: Elevated front-facing top-down 3/4 orthographic camera (~50–55 degrees above ground), tall vertical orientation, generous pure #FFFFFF padding on all 4 sides.
+Style & exclusions: Polished 2D raster game illustration, crisp outlines, restrained cel shading, upper-left daylight, non-pixel art, not photorealistic, not a 3D render. Exclude asphalt, grass, cast shadows, motorbikes, cars, people, text labels, checkerboards, or watermarks.

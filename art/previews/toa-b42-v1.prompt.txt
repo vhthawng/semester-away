@@ -1,0 +1,13 @@
+Tool: built-in image_gen + RGBA white-matte cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output)
+Output: toa-b42-v1.png
+
+References (paths relative to project root):
+1. art/references/khtn-toa-b42.jpg — architecture reference for Tòa nhà B4.2 (stepped silver-grey aluminum bays, blue glass curtain wall, 2-story silver podium, terracotta stone ground floor, B4.2 crown label).
+2. art/previews/toa-nha-dieu-hanh-v1.png — game art style and elevated orthographic camera.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D university academic tower sprite ("Tòa nhà B4.2") for a top-down exploration game matching reference 2.
+Subject: Complete ~10-story modern glass-and-aluminum tower featuring a flat grey rooftop deck with HVAC structures, sleek light silver-grey crown with subtle "B4.2" label, sky-blue reflective glass curtain wall bays framed by stepped asymmetric silver-grey cladding piers and vertical fin accents, wide 2-story light silver-grey podium, and warm terracotta-brown stone ground floor with central recessed entrance, front steps, and wheelchair ramp.
+Composition: Elevated front-facing top-down orthographic game camera (~50–55 degrees above ground), horizontal facade alignment, no isometric diamond yaw, centered with generous transparent padding and no cropping.
+Style & exclusions: Polished 2D raster game illustration, crisp outlines, restrained warm cel shading, upper-left daylight, non-pixel art, not photorealistic, not a 3D render. Genuine transparent PNG alpha background. Exclude trees, saplings, grass, roads, adjacent buildings, sky, people, cast shadows, painted checkerboard, or watermarks.

@@ -1,0 +1,14 @@
+Tool: built-in image_gen + RGBA white-matte cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output, including roof-rail sky gaps)
+Output: can-tin-v1.png
+
+References (paths relative to project root):
+1. art/references/khtn-toa-b42.jpg — campus context (2-story pale-cream canteen building immediately west of Tòa B4.2).
+2. Official HCMUS Đông Hòa Canteen gallery (25/12/2025 Facebook post) — exterior architecture (pale warm cream walls, flat railed roof, 2nd-floor left open balcony with kelly-green scalloped awning & black railing, right horizontal black-framed window, ground-floor glass entrance + windows under dark metal pergola awning).
+3. art/previews/khoi-giang-duong-v1.png — game art style and elevated orthographic camera.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D university canteen sprite ("Căn-tin cơ sở Đông Hòa") for a top-down exploration game matching reference 3.
+Subject: Complete isolated 2-story pale warm cream rectangular canteen building with a flat roof bordered by a slim dark metal safety rail, upper-left covered balcony terrace with a bright kelly-green scalloped awning and black vertical-bar metal railing, upper-right wide horizontal black-framed glass window, and ground-floor glass entrance door flanked by large black-framed glass windows beneath a projecting dark-gray/black metal pergola awning.
+Composition: Elevated front-facing top-down orthographic game camera (~50–55 degrees above ground), horizontal facade alignment, no isometric diamond yaw, centered with generous transparent padding and no cropping.
+Style & exclusions: Polished 2D raster game illustration, crisp clean edges, restrained warm cel shading, upper-left daylight, non-pixel art, not photorealistic, not a 3D render. Genuine transparent PNG alpha outside the building and through open roof/balcony rail gaps. Exclude trees, bushes, gravel patio, outdoor umbrellas, chairs, flags, people, ground plane, cast shadows, painted checkerboard, or watermarks.

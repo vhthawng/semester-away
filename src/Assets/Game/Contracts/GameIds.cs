@@ -1,0 +1,111 @@
+namespace HocKyDauTien.Game.Contracts
+{
+    public enum HometownId
+    {
+        BinhDinh = 0,
+        QuangNgai = 1
+    }
+
+    public enum GenderId
+    {
+        Male = 0,
+        Female = 1
+    }
+
+    public enum CarryingItemId
+    {
+        None = 0,
+        Drink = 1,
+        Book = 2
+    }
+
+    public enum MemoryCategory
+    {
+        Study = 0,
+        Friends = 1,
+        Food = 2,
+        Exploration = 3
+    }
+
+    public static class GameIds
+    {
+        // Quests
+        public const string Q_01 = "Q-01";
+        public const string Q_02 = "Q-02";
+        public const string Q_03 = "Q-03";
+        public const string Q_04 = "Q-04";
+        public const string Q_05 = "Q-05";
+        public const string Q_06 = "Q-06";
+        public const string Q_07 = "Q-07";
+        public const string Q_08 = "Q-08";
+
+        // Minigames
+        public const string MG_01 = "MG-01";
+        public const string MG_02 = "MG-02";
+        public const string MG_03 = "MG-03";
+        public const string MG_04 = "MG-04";
+
+        // Memories
+        public const string MEM_01 = "MEM-01";
+        public const string MEM_02 = "MEM-02";
+        public const string MEM_03 = "MEM-03";
+        public const string MEM_04 = "MEM-04";
+        public const string MEM_05 = "MEM-05";
+        public const string MEM_06 = "MEM-06";
+        public const string MEM_07 = "MEM-07";
+        public const string MEM_08 = "MEM-08";
+        public const string MEM_09 = "MEM-09";
+
+        // Side dialogues
+        public const string DIA_01 = "DIA-01";
+        public const string DIA_02 = "DIA-02";
+        public const string DIA_03 = "DIA-03";
+
+        // Areas
+        public const string AREA_01 = "AREA-01";
+        public const string AREA_02 = "AREA-02";
+        public const string AREA_03 = "AREA-03";
+        public const string AREA_04 = "AREA-04";
+        public const string AREA_05 = "AREA-05";
+        public const string AREA_06 = "AREA-06";
+        public const string AREA_07 = "AREA-07";
+        public const string AREA_08 = "AREA-08";
+
+        // Main NPCs & Family
+        public const string NPC_01 = "NPC-01";
+        public const string NPC_02 = "NPC-02";
+        public const string FAM_01 = "FAM-01";
+
+        // Key story flags
+        public const string FLAG_HOME_TALK = "HOME_TALK";
+        public const string FLAG_CANTEEN_HINT = "CANTEEN_HINT";
+        public const string FLAG_HEARD_01 = "HEARD_01";
+        public const string FLAG_HEARD_02 = "HEARD_02";
+        public const string FLAG_ENDING_SEEN = "ENDING_SEEN";
+
+        // Default appearance option IDs
+        public const string HAIR_MALE_BUZZ = "hair_male_buzz";
+        public const string HAIR_MALE_SOFT = "hair_male_soft";
+        public const string HAIR_FEMALE_BOB = "hair_female_bob";
+        public const string HAIR_FEMALE_LONG = "hair_female_long";
+
+        public const string EYE_ROUND = "eye_round";
+        public const string EYE_GLASSES = "eye_glasses";
+
+        public const string SKIN_LIGHT = "skin_light";
+        public const string SKIN_TAN = "skin_tan";
+
+        public const string OUTFIT_KHTN = "outfit_khtn_polo";
+        public const string OUTFIT_KHTN_WHITE = "outfit_khtn_white";
+        public const string OUTFIT_FIT_CNTT = "outfit_fit_cntt";
+        public const string OUTFIT_RED_POLO = "outfit_red_polo";
+        public const string OUTFIT_BIO_POLO = "outfit_bio_polo";
+        public const string OUTFIT_JACKET = "outfit_blue_jacket";
+
+        public static string HometownDisplayName(HometownId hometown) =>
+            hometown == HometownId.BinhDinh ? "Bình Định" : "Quảng Ngãi";
+
+        public static string GenderDisplayName(GenderId gender) =>
+            gender == GenderId.Male ? "Nam" : "Nữ";
+    }
+}

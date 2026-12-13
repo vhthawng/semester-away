@@ -1,107 +1,80 @@
 # Các quyết định còn mở
 
-Trạng thái tất cả mục dưới đây: **Cần xác nhận**. Nguồn: [GDD](../Nhom13-Proposal.md). Chỉ ghi lại phương án đã có, không chọn thay nhóm. Phần việc không phụ thuộc quyết định có thể tiếp tục; phần phụ thuộc phải được làm rõ trước khi khóa design/tasks hoặc implement.
+Trạng thái: các mục P0 phục vụ triển khai đã được **Chốt tạm theo đề xuất GDD** (nhóm có thể tinh chỉnh lại sau trong file dữ liệu/config). Nguồn: [GDD](../Nhom13-Proposal.md).
 
-## D-01 — Công cụ và môi trường
+## D-01 — Công cụ và môi trường *(Đã chốt tạm)*
 
-- Nguồn: 12.1/12.4. Unity/C# và Windows đã chốt; chưa có phiên bản Unity, gói, phiên bản Windows và máy tham chiếu.
-- Cần chốt trước: tạo Unity project, chọn package, cấu hình build và nghiệm thu tương thích. Không tự chọn LTS hoặc middleware.
+- Unity **6000.6.9f1** (project tại `src/`), C#, PC Windows 64-bit, Built-in 2D + `com.unity.ugui` (TextMeshPro Dynamic SDF tiếng Việt) + `com.unity.modules.tilemap`.
 
-## D-02 — Điều khiển và quyền ưu tiên đầu vào
+## D-02 — Điều khiển và quyền ưu tiên đầu vào *(Đã chốt tạm)*
 
-- Nguồn: 3.5, 4.2–4.3, 4.6, 9.3, 11.1. Tab mở sổ đã chốt; WASD/mũi tên, E/Enter và chuột là đề xuất.
-- Chưa chốt: hành vi Esc từng ngữ cảnh; cách đóng sổ; quyền mở sổ trong minigame; phím/nút xem phiếu MG-01; phím tắt Gợi ý; tự tạm dừng khi mất focus; sổ có dừng mô phỏng không.
-- Bảng đề xuất: khám phá cho đi; thoại/cắt cảnh/sổ/tạm dừng/bản đồ khóa; MG-01/02/03 cho đi trong phạm vi hoạt động; MG-04 khóa để chọn nguyên liệu. Không áp dụng khóa chung cho mọi minigame.
-- Cần chốt trước: bảng trạng thái đầu vào và UI liên quan; bảo đảm Tab không mở cả phiếu và sổ.
+- `WASD` / phím mũi tên: di chuyển (hoạt động khi khám phá và trong `MG-01`/`MG-02`/`MG-03`; khóa khi thoại, sổ, tạm dừng, bản đồ, nhập tên và `MG-04`).
+- `E` hoặc Click: tương tác đối tượng đang chọn; `Enter`/Click tiếp thoại (lần 1 hiện hết dòng, lần 2 sang dòng mới).
+- `Tab`: mở/đóng Sổ Kỷ niệm khi đang khám phá (không dùng cho xem phiếu `MG-01`).
+- `Esc`: đóng bảng hiện tại hoặc bật/tắt menu Tạm dừng (không tự thoát minigame khi đang xem Gợi ý).
+- Nút Gợi ý đặt cố định ở góc HUD trong cả 4 minigame, mở ngay không phạt/không đặt lại lượt.
 
-## D-03 — Khảo sát trường và nội dung hai quê
+## D-03 — Khảo sát trường và nội dung hai quê *(Chốt tạm cho triển khai song song)*
 
-- Nguồn: 5.4, 6.1–6.3, 8.1–8.2, 12.2. Toàn khuôn viên giản lược và cả hai quê là P0 đã chốt.
-- Thiếu: danh sách khối nhà/lối đi/nội thất phục vụ hoạt động; mặt bằng, ảnh và chi tiết nhận diện; địa điểm, món ăn, cảnh quan, tư liệu được phép dùng cho từng quê.
-- 8–9 scene và cách tách nội thất trong 5.4 là đề xuất; có thể dùng chung khung scene hai quê nhưng vẫn cần hai nội dung riêng. Sơ đồ chức năng không phải mặt bằng đúng tỉ lệ.
-- Cần chốt trước: sản xuất bản đồ và tài nguyên chi tiết. Không tự gán đặc sản/địa danh hoặc giảm toàn trường thành sáu khối nhà.
+- Ngoại thất toàn khuôn viên KHTN cơ sở 2 giản lược (`AREA-02`) nối 6 địa điểm hoạt động (`AREA-01..06`); chỉ dựng nội thất phục vụ gameplay.
+- Bình Định (`AREA-07`): chợ Tết Quy Nhơn/Bình Định (hoa mai vàng, bánh ít lá gai, nem chợ Huyện, bún chả cá), đường quê nắng gió biển, nhà gia đình.
+- Quảng Ngãi (`AREA-08`): do Người 2 hoàn thiện chi tiết đặc trưng riêng (chợ quê, sông Trà, mạch nha/don), không lẫn Bình Định.
 
-## D-04 — Nhân vật và biên kịch
+## D-04 — Nhân vật và biên kịch *(Đã chốt — có thể sửa trong `Content/Npcs.json`)*
 
-- Nguồn: 7.1–7.7. Hai vai NPC-01 bạn cùng lớp/NPC-02 anh chị khóa trên đã chốt; tên, giới tính, diện mạo, tiểu sử và lời thoại chưa chốt.
-- FAM-01 là người đối thoại cuối; vai mẹ, tin đầu/cuối chương và câu thoại mẫu còn là đề xuất. Tình huống hiểu lầm vì hai bản slide và lời “muốn về nhà” ở Q-04 cũng là đề xuất.
-- 150–200 dòng và 6–8 điểm chọn có hệ quả là ước lượng/mục tiêu, không phải hạn mức bắt buộc.
-- Cần chốt trước: viết/tích hợp kịch bản cuối và ngân sách thoại. Không tự gán tên hoặc tạo NPC chính thứ ba.
+- Đúng 2 NPC chính: `NPC-01` = **Vy** (bạn cùng lớp — nữ, tóc dài, đeo kính gọng nhỏ, mặc đồng phục Polo Trắng KHTN `outfit_khtn_white`), `NPC-02` = **Tuấn** (anh khóa trên / hoạt động trường & căng tin — nam, mặc áo `outfit_fit_cntt`); `FAM-01` = **Mẹ** (người gửi tin giữa các chương và đón ở quê).
+- **Mở rộng theo quyết định nhóm**: màn Tạo nhân vật cho phép người chơi chọn thêm **Giới tính (`Nam` / `Nữ`)** ngoài tên, tóc, mắt, màu da, trang phục và quê.
 
-## D-05 — Cổng chương và quest
+## D-05 — Cổng chương và quest *(Đã chốt tạm theo bảng đề xuất)*
 
-- Nguồn: 5.1/5.5. Năm chương và tuyến chính không bị nội dung phụ chặn đã chốt. Bảng Q-01..08, trạng thái Chưa mở → Đang làm → Hoàn thành và các cổng cụ thể còn được ghi đề xuất.
-- Cổng đề xuất: 1→2 sau Q-01+Q-02; 2→3 sau Q-06; 3→4 sau Q-03 (đòi Q-07); 4→5 sau Q-04. Q-05 xác nhận kể theo MEC-09 đã được mô tả lại là chấp thuận ở 9.9.
-- Đề xuất Q-03/Q-07 khép cùng cuộc thoại giao sách, không phải hai lần giao/thưởng. Q-04 nghe HEARD_01/02 theo thứ tự bất kỳ rồi họp ở sân. Q-08 mở chương 2–4; không chặn chương.
-- Cần chốt trước: logic quest/cổng cụ thể và thông báo mục tiêu. Không tự coi bảng đề xuất là kịch bản đã duyệt.
+- 5 chương theo thứ tự: `1→2` sau `Q-01 + Q-02`; `2→3` sau `Q-06`; `3→4` sau `Q-03` (khép cùng `Q-07`); `4→5` sau `Q-04`. `Q-08` mở ở Ch.2–4 và không chặn chương. `Q-05` khép khi xác nhận 3 trang theo `MEC-09`.
 
-## D-06 — Giá trị và sự kiện quan hệ
+## D-06 — Giá trị và sự kiện quan hệ *(Đã chốt tạm theo đề xuất)*
 
-- Nguồn: 4.5 và 9.1. Hai tuyến quan hệ và tác động thoại đã chốt; thang 0/1/2, trần 2 và bốn sự kiện +1 là đề xuất.
-- Đề xuất: NPC-01 +1 ở lời đáp quan tâm Q-02 và +1 khi xong Q-06; NPC-02 +1 ở lời đáp quan tâm cuối chương 2 và +1 khi xong Q-07; mỗi sự kiện một lần. Không chọn lời quan tâm vẫn hoàn thành truyện.
-- Các biến thể Q-02 (quan tâm, nhấn dấu căng tin, HOME_TALK) và phản hồi biểu tượng là đề xuất, chưa phải ba lựa chọn bắt buộc.
-- Cần chốt trước: công thức quan hệ, dữ liệu lời đáp và phản hồi cụ thể. Không tự dùng quan hệ để đổi kết P0.
+- Thang 0 (*Mới quen*) → 1 (*Quen biết*) → 2 (*Thân*), trần 2; hiển thị bằng tên & mô tả trong Sổ, không đổi hướng kết P0.
+- `NPC-01`: `+1` ở lời đáp quan tâm `Q-02`, `+1` khi hoàn tất giao ly `Q-06`. `NPC-02`: `+1` ở lời đáp quan tâm cuối Ch.2, `+1` khi hoàn tất giao sách `Q-07`. Mỗi sự kiện áp dụng tối đa 1 lần.
 
-## D-07 — Tham số và phục hồi minigame
+## D-07 — Tham số và phục hồi minigame *(Đã chốt tạm theo đề xuất)*
 
-- Nguồn: 4.6. Bốn loại, ba bắt buộc/một tùy chọn, không đồng hồ và Gợi ý mở ngay đã chốt.
-- Đề xuất MG-01: hai phiếu trong một lượt; giao sai trả món về quầy; phiếu tự gấp khi mang món, mở lại ngay qua đầu vào còn chờ D-02.
-- Đề xuất MG-02: ba kệ, một sách đúng theo cả mã và tên; sai để sách tại kệ, không tráo đáp án; thấy ghi chú của người học trước.
-- Đề xuất MG-03: lấy cùng thông tin phòng từ bảng ở cổng hoặc NPC-01, xem lại trong mục tiêu; sai cửa tiếp tục tại hành lang.
-- Đề xuất MG-04: chọn hai bước theo thứ tự trong ba nguyên liệu; sai đặt lại lựa chọn của đơn hiện. Biến thể bấm nhịp/vùng rót 30% chỉ là thử nghiệm, **không phải luật P0**.
-- Đề xuất: rời minigame chưa thắng đặt lại toàn lượt, không giữ bước/phiếu dở; xem Gợi ý không rời lượt. Cần xác nhận cùng lịch lưu ở D-10.
-- Cần chốt trước: đáp án, số bước/kệ/phiếu, nội dung gợi ý và các nhánh sai/thoát. Không thêm hạn giờ khi cân bằng.
+- `MG-01`: 2 phiếu/lượt, sai trả món về quầy, rời giữa lượt làm lại cả 2.
+- `MG-02`: 3 kệ có biển chữ + biểu tượng, chọn 1 sách đúng cả mã và tên, sai không tráo đáp án, có ghi chú người học trước.
+- `MG-03`: nhận phòng mục tiêu từ bảng ở cổng hoặc `NPC-01`, sai cửa thử lại ngay tại hành lang.
+- `MG-04`: phiếu 2 bước chọn theo thứ tự trong 3 nguyên liệu, sai xóa lựa chọn đơn hiện tại, không áp dụng biến thể bấm nhịp 30% trong P0.
+- Cả 4 minigame không đếm ngược, nút Gợi ý mở ngay không phạt/không mất bước.
 
-## D-08 — Ngoại hình và chuẩn tài nguyên
+## D-08 — Ngoại hình và chuẩn tài nguyên *(Đã chốt tạm)*
 
-- Nguồn: 5.7, 7.8, 8.2/8.6. Tùy biến tóc/mắt/da/trang phục đã chốt; 2×2×2×2 (16 tổ hợp) chỉ là mục tiêu ban đầu.
-- Cần chốt: kích thước sprite/tile, khung hoạt ảnh, điểm neo, thứ tự lớp, bảng màu cụ thể, ghép lúc chạy hay xuất trước; nguồn/quyền dùng font, ảnh, nhạc và hình.
-- Cần chốt trước: sản xuất hàng loạt. Không coi danh mục asset dự kiến là tài nguyên đã có.
+- Phong cách mỹ thuật toàn game: **2D minh họa nét mềm, màu ấm, màu phẳng gần gũi** (đúng theo `presentation-interface`, không dùng pixel art khối vuông), giao diện thiết kế theo phong cách game đời thường (sổ tay/bảng gỗ ấm), không làm kiểu form web app.
+- Ghép lớp 4 hướng trên khung chuẩn `384×384` (điểm chân cố định): **Giới tính (`Nam` / `Nữ`)** × Tóc theo giới tính × Mắt (*Mắt tròn* / *Đeo kính*) × Màu da (*Sáng ấm* / *Ngăm miền Trung*) × **Trang phục mở rộng động** qua `CharacterAppearanceCatalog` (`outfitId` dạng chuỗi, hiện gồm 6 đồng phục KHTN & các khoa: *Polo KHTN*, *Polo Trắng KHTN*, *Áo FIT CNTT*, *Polo Đỏ HSV*, *Áo Khoa Sinh học*, *Áo khoác xanh*; nạp thêm mẫu áo mới không cần sửa code).
+- Mọi nhóm tùy chỉnh ngoại hình (tóc, mắt, tông da, trang phục) và quê quán đều đi kèm **hình ảnh minh họa trực quan** bên cạnh nhãn chữ.
 
-## D-09 — Danh mục trang và hội thoại phụ
+## D-09 — Danh mục trang và hội thoại phụ *(Đã chốt tạm theo đề xuất)*
 
-- Nguồn: 4.4. Chín trang, bốn nhóm, không trùng đã chốt; danh mục nội dung/nguồn nhận chi tiết vẫn có nhãn đề xuất. Riêng tập năm trang bắt buộc và MEM-09 không được kể đã được xác nhận lại ở 9.9.
-- Giữ bảng MEM và DIA tại specs để làm đầu vào rà soát; chưa tự chốt tên trang, hình, đoạn cảm xúc, lời gợi ý hoặc thời lượng hiệu ứng.
-- Đề xuất DIA-01/02/03 mở lần lượt bởi MEM-03/05/08, không thêm trang/quan hệ; MEM-08 nhận ở lần tương tác đầu, DIA-03 ở lần tiếp theo. Cờ DIA_DONE và xem lại trong trang cần được chốt cùng dữ liệu lưu.
-- Cần chốt trước: tác giả nội dung, sự kiện cấp trang và hội thoại phụ chi tiết.
+- 9 trang `MEM-01..09` theo 4 nhóm (Học tập, Bạn bè, Ăn uống, Khám phá); 5 trang học kỳ bắt buộc `MEM-01/02/03/05/07`; `MEM-09` mở sau cảnh chợ Ch.5 và không chọn để kể học kỳ.
+- `DIA-01/02/03` mở lần lượt sau `MEM-03/05/08`, không cộng trang hay quan hệ.
 
-## D-10 — Lưu/tải và vòng đời phiên
+## D-10 — Lưu/tải và vòng đời phiên *(Đã chốt tạm)*
 
-- Nguồn: 4.12, 9.2/9.6, 11.1, 12.3/12.5. Ba ô độc lập, tự lưu, xác nhận thay lượt và phân biệt thắng/mang vật/khép quest đã chốt; bảng vận hành chi tiết ở 11.1 vẫn mở đầu là đề xuất.
-- Lịch đề xuất: sau xác nhận nhân vật, thắng trọn minigame, khép quest/nhận trang/thoại đổi tiến độ, chuyển chương/vùng và thoát qua menu. Không có điểm lưu giữa phiếu/bước minigame.
-- Phục hồi đề xuất: lượt dở bắt đầu lại; thắng MG-02/04 giữ sách/ly ở điểm an toàn; giao và khép thoại mới nhận thưởng; Q-03/Q-07 ghi cùng nhau. Xác nhận cả lịch ghi và xử lý đóng đột ngột/lỗi ghi trước implementation.
-- Cần chốt: định dạng/đường dẫn/schema/version bản lưu; điểm an toàn từng scene; cách ghi nhất quán; phương án bản dự phòng (chưa cam kết); metadata ô và cách chọn ô tiếp tục mặc định; phạm vi cài đặt dùng chung hay từng ô.
-- Luật khôi phục trước/sau xác nhận ba trang đã chấp thuận tại 9.9, được giữ thành Requirements trong homecoming-ending; không cần quyết định lại luật đó.
+- 3 ô độc lập lưu dạng JSON UTF-8 (`schemaVersion = 1`) tại `Application.persistentDataPath/Saves/slot_1..3.json`; cài đặt âm lượng dùng chung tại `settings.json`.
+- Ghi atomic (`.tmp` → thay thế), tách rõ trạng thái `Empty / Valid / Corrupted`, không tự xóa file lỗi và không báo lưu thành công giả.
+- Tự lưu sau xác nhận tạo nhân vật, thắng trọn minigame (giữ `carryingItem` cho `MG-02`/`MG-04`), khép quest/nhận trang/chuyển chương và thoát qua menu; rời minigame chưa thắng đặt lại lượt.
 
-## D-11 — Tiếp tục sau kết thúc
+## D-11 — Tiếp tục sau kết thúc *(Đã chốt tạm)*
 
-- Nguồn: 4.12/4.13, 5.7, 11.1. Ghi ENDING_SEEN sau danh đề và giữ dữ liệu đã chốt qua luật cảnh kể.
-- Chưa chọn hành vi Tiếp tục với ô đã hoàn thành: xem lại cảnh gia đình hay trạng thái sau danh đề; đi dạo sau kết chưa cam kết.
-- Cần chốt trước: menu và điểm vào của ô đã hoàn thành. Không tự mở lại chọn ba trang hoặc reset lượt.
+- Ô đã `ENDING_SEEN` giữ nguyên Kỷ niệm/quan hệ/lựa chọn; bấm Tiếp tục cho phép xem lại cảnh gia đình đã lưu mà không reset lượt hay mở lại màn chọn 3 trang.
 
-## D-12 — UI, trợ năng và hiệu năng
+## D-12 — UI, trợ năng và hiệu năng *(Đã chốt tạm)*
 
-- Nguồn: 9.7/9.8, 12.4, 15.2–15.3. Chữ/nút không cắt, tiếng Việt đủ dấu và thông tin không phụ thuộc riêng âm thanh/màu là yêu cầu sử dụng.
-- Chưa chốt: hai mức chữ; độ phân giải tối thiểu; các đích 1280×720/1920×1080, hướng tới 60 FPS/chơi ổn từ 30 FPS trên máy tham chiếu đều là đề xuất. Chưa có ngưỡng thời gian tải.
-- 30–60 phút/lượt, đường chính 35–45 phút và minigame 1–2 phút là mục tiêu đo. Tổng ước lượng từng chương 36–47 phút chưa khớp hẳn đích 35–45, phải đo/chỉnh nhịp; không biến thành timer.
-- Cỡ mẫu 5 người, ngưỡng 4/5 và lịch huy động chưa được xác nhận; chưa có kết quả playtest.
-- Cần chốt trước: nghiệm thu định lượng, phạm vi tương thích và tùy chọn trợ năng.
+- Độ phân giải hỗ trợ: `1280×720` đến `1920×1080` (`CanvasScaler` tham chiếu `1440×900`, `match = 0.5`), font Dynamic SDF tiếng Việt đủ dấu, màn Tạo nhân vật hiển thị dạng **Modal phong cách game nổi trên nền tổng quan khuôn viên trường**, thông tin quan trọng luôn có chữ và biểu tượng đi kèm (không phụ thuộc riêng màu hoặc âm thanh).
 
-## D-13 — Phát hành và bàn giao
+## D-13 — Phát hành và bàn giao *(Chờ chốt kênh nộp bài cuối kỳ)*
 
-- Mâu thuẫn nguồn: 2.4/16.1 còn chưa xác nhận nơi phát hành; 13.1/13.2 lại chọn itch.io Windows và đề xuất tải miễn phí/trả tùy tâm.
-- Không tự kết luận kênh phát hành/giá hoặc thêm tích hợp thanh toán. Dù phát hành ở đâu, game P0 không có giao dịch trong game.
-- 14.3 dự kiến ba tháng, chưa có lịch môn/deadline và ước lượng công sức đã chốt. 14.7 chưa xác nhận video, nơi nộp và quy cách mã nguồn.
-- Cần chốt trước: kế hoạch release/nộp bài; các mục này không chặn viết specs gameplay.
+- Đóng gói bản Windows chạy độc lập ngoài Unity, offline, không giao dịch trong game.
 
-## D-14 — Cảnh chuyển chương và dấu vết môi trường
+## D-14 — Cảnh chuyển chương và dấu vết môi trường *(Đã chốt tạm)*
 
-- Nguồn: 5.1/5.2, 6.7, 7.5. Title card tháng 9/10/12/1/Tết, tin FAM-01 xuyên học kỳ và dấu vết sau quest là phương án nội dung cần rà soát cùng kịch bản.
-- Dấu vết được mô tả: phấn “Chào lớp mới” sau Q-01; tờ buổi sinh hoạt sau Q-06; sách trên bàn sau Q-07; slide nhóm sau Q-04. Chúng không mở quest mới.
-- Cần chốt trước: câu chữ, thời điểm xuất hiện và phạm vi cảnh/asset; không tự phát sinh hệ thống điện thoại hoặc quest nhận tin.
+- Giữ tin nhắn ngắn của `FAM-01` ở các điểm chuyển chương và 4 dấu vết môi trường (`Q-01` phấn `"Chào lớp mới"`, `Q-06` tờ sinh hoạt + ly nước, `Q-07` sách trên bàn, `Q-04` slide nhóm) suy ra từ cờ quest đã lưu.
 
-## D-15 — Ưu tiên đối tượng và camera
+## D-15 — Ưu tiên đối tượng và camera *(Đã chốt tạm)*
 
-- Nguồn: 4.2/4.3, 9.4. Cách ưu tiên đối tượng gần nhất/đang hướng tới, bán kính tương tác, tốc độ đi, thời gian đi giữa khu và độ trễ camera còn là đề xuất/chưa đo.
-- Chưa chốt: thông số di chuyển, ranh giới camera/che khuất cụ thể và lựa chọn xử lý khi nhiều mục tiêu gần nhau.
-- Cần chốt trước: khóa hành vi tương tác và thông số cảnh; không tự thêm chạy, stamina, nhảy hoặc dịch chuyển nhanh vào P0.
+- Tốc độ đi bộ cố định chuẩn hóa hướng chéo, bán kính tương tác `1.6` đơn vị chọn 1 mục tiêu ưu tiên gần nhất theo hướng mặt, camera bám nhân vật giữ trong ranh giới bản đồ và làm mờ tán cây/vật che phía trước.

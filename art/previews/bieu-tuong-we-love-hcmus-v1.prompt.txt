@@ -1,0 +1,13 @@
+Tool: built-in image_gen + RGBA white-matte cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output)
+Output: bieu-tuong-we-love-hcmus-v1.png
+
+References (paths relative to project root):
+1. art/references/khtn-giang-duong-mai-rang-cua-truoc.jpeg — "We ❤️ HCMUS" 3D blue-and-red lawn sign in front of the sawtooth lecture hall.
+2. art/previews/bang-hieu-truong-v1.png — game art style and elevated orthographic camera.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D campus lawn landmark sign sprite reading "We ❤️ HCMUS" for a top-down university game matching reference 2.
+Subject: Standalone 3D block-letter lawn sculpture reading EXACTLY "We" (bright medium blue) + solid vibrant red heart + "HCMUS" (bright medium blue) arranged in a straight horizontal row, bold clean sans-serif block letters and rounded heart with modest 3D extrusion/depth.
+Composition: Elevated front-facing top-down orthographic game camera (~50–55 degrees above ground), horizontal alignment, no isometric yaw, centered on a landscape canvas with generous transparent padding and no cropping.
+Style & exclusions: Polished 2D raster game illustration, crisp clean edges, restrained warm cel shading, upper-left daylight, non-pixel art, not photorealistic, not a 3D render. Genuine transparent PNG alpha background including open counters inside "e" and "S". Exclude grass, lawn, pavers, buildings, people, cast shadows, painted checkerboard, or watermarks.

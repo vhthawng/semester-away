@@ -1,0 +1,59 @@
+{
+  "dialogueId": "DIA_TUAN_INTRO",
+  "startNodeId": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên · FIT)",
+      "text": "Ủa, tân sinh viên mới nhập học hả em? Anh là Tuấn, năm ba bên CNTT, hay phụ hoạt động CLB với trực gần căng tin.",
+      "nextNodeId": "ask_tuan",
+      "choices": []
+    },
+    {
+      "id": "ask_tuan",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên · FIT)",
+      "text": "Mới từ {hometown} vào chắc còn lạ đường. Nếu cần hỏi sách thư viện hay quán ăn ngon trong căng tin cứ kiếm anh nha {playerName}!",
+      "nextNodeId": "",
+      "choices": [
+        {
+          "text": "Dạ em cảm ơn anh Tuấn! Mai mốt có hoạt động CLB cho em tham gia với nha.",
+          "nextNodeId": "reply_warm",
+          "effect": {
+            "relationshipEventId": "REL_NPC02_LVL02",
+            "relationshipNpcId": "NPC-02",
+            "relationshipDelta": 1
+          }
+        },
+        {
+          "text": "Dạ em nhớ rồi, cảm ơn anh đã chỉ dẫn ạ!",
+          "nextNodeId": "reply_normal",
+          "effect": {}
+        }
+      ]
+    },
+    {
+      "id": "reply_warm",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên · FIT)",
+      "text": "Quá đã! Tinh thần tân sinh viên vậy mới vui chứ. Cứ lưu sổ kỷ niệm lại, học kỳ này còn nhiều chuyện hay ho lắm!",
+      "nextNodeId": "",
+      "choices": [],
+      "onFinishEffect": {
+        "unlockMemoryId": "MEM-04"
+      }
+    },
+    {
+      "id": "reply_normal",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên · FIT)",
+      "text": "Không có chi! Rảnh ghé căng tin uống ly trà đào với tụi anh cho mát nha {playerName}.",
+      "nextNodeId": "",
+      "choices": [],
+      "onFinishEffect": {
+        "unlockMemoryId": "MEM-04"
+      }
+    }
+  ]
+}

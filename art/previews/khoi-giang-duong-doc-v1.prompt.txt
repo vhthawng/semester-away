@@ -1,0 +1,12 @@
+Tool: built-in image_gen + RGBA white-matte cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output)
+Output: khoi-giang-duong-doc-v1.png
+
+References (paths relative to project root):
+1. art/previews/khoi-giang-duong-v1.png — exact 3-story open-corridor facade, terracotta balcony bands, roof palette, central stair bay, and cel-shaded outlines.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D vertical university classroom-building sprite rotated 90 degrees left (CCW) from reference 1 for a top-down campus game.
+Subject: Same 3-story cream-ivory and terracotta-trimmed classroom block from reference 1 rotated 90 degrees left so its long axis runs vertically (North–South): flat warm-grey concrete roof with cream parapet and central projecting stairwell roof cap, West/left-facing 3-story open-corridor facade with pillars, terracotta balconies, blue-grey classroom windows and central entrance steps, and a grounded South narrow 3-story end wall with horizontal louvered windows over a flat base plinth.
+Composition: Straight elevated top-down orthographic camera, grounded flat base, centered with generous transparent padding and no cropping.
+Style & exclusions: Polished 2D raster game illustration matching reference 1, crisp dark outlines, upper-left daylight, non-pixel art, not photorealistic, not a 3D render. Genuine transparent PNG alpha background. Exclude trees, grass, ground plane, cast shadows, text labels, painted checkerboard, or watermarks.

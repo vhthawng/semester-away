@@ -1,0 +1,17 @@
+{
+  "dialogueId": "DIA_NOTICE_BOARD",
+  "startNodeId": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "speakerId": "",
+      "speakerName": "Bảng Thông Báo KHTN Cơ Sở 2",
+      "text": "THÔNG BÁO ĐẦU HỌC KỲ: Sinh viên năm nhất tập trung tại Giảng đường Phòng B204 — Tầng 2. Nhấn [Tab] bất cứ lúc nào để mở Sổ Kỷ niệm và xem lại danh sách Bạn bè.",
+      "nextNodeId": "",
+      "choices": [],
+      "onFinishEffect": {
+        "setFlag": "READ_SCHEDULE_BOARD"
+      }
+    }
+  ]
+}

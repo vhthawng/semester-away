@@ -1,0 +1,428 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f57cad08a80d95949b0dac34a71dfc8f, type: 3}
+  m_Name: CharacterAppearanceCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Character.CharacterAppearanceCatalog
+  hairs:
+  - id: hair_male_buzz
+    displayName: "\u0110\u1EA7u \u0111inh"
+    gender: 0
+    icon: {fileID: 21300000, guid: 71658a3998619fd4eb0a74c940f64d55, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 305c10594a3d90046b95727def9ced1a, type: 3}
+      - {fileID: 21300000, guid: 90c0d5d13e3ca4b4f965e6f0c1a72356, type: 3}
+      - {fileID: 21300000, guid: c6cb341dc1f191a42b20a9d1cfc43a2b, type: 3}
+      - {fileID: 21300000, guid: ae22b9b3fa8bf2c4e8c21c72513d87df, type: 3}
+      up:
+      - {fileID: 21300000, guid: 15ff4bc9de2b8fd40882042642680644, type: 3}
+      - {fileID: 21300000, guid: 7c596ac2303332b4cae936d51ba34041, type: 3}
+      - {fileID: 21300000, guid: 04a5cd1162a59224db7a2f59e30cd982, type: 3}
+      - {fileID: 21300000, guid: 342d16e69c0ce9c4caddb957fe056f5b, type: 3}
+      side:
+      - {fileID: 21300000, guid: 2f1a312807c01c54cbc58f3c2600aa1e, type: 3}
+      - {fileID: 21300000, guid: af48892dbef0ab74499b2ac9fec1feb9, type: 3}
+      - {fileID: 21300000, guid: ca586083e4682ff44931c878c2886239, type: 3}
+      - {fileID: 21300000, guid: 039c218504a981049be8148a5a076ab5, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: 88ad54cfebb8cc445bd2ec944a46403f, type: 3}
+      - {fileID: 21300000, guid: 9829e1f8d044fba4495040f8087bd5c3, type: 3}
+      - {fileID: 21300000, guid: bae13e4955cc5b2499c4957590cbcae3, type: 3}
+      - {fileID: 21300000, guid: 4521a488c0b20e949b311500b209a9f7, type: 3}
+      up:
+      - {fileID: 21300000, guid: 535e0e4a093973c42b38c9584e695b86, type: 3}
+      - {fileID: 21300000, guid: 32abc400dacca4e41be7166f209161b3, type: 3}
+      - {fileID: 21300000, guid: d82d252ae8eb7a44d8a2d29696879b87, type: 3}
+      - {fileID: 21300000, guid: fc1f62085342ffa48b07216f86b3488f, type: 3}
+      side:
+      - {fileID: 21300000, guid: 1a9ab52c2c922a641891641abd48f270, type: 3}
+      - {fileID: 21300000, guid: 4b0fd3f843822324a96379c6a359d89a, type: 3}
+      - {fileID: 21300000, guid: b9d9b99cb5ade1447bbb119ce9727f9f, type: 3}
+      - {fileID: 21300000, guid: 8c7de7a24abd88c44b458341238ddbed, type: 3}
+  - id: hair_male_soft
+    displayName: "M\xE1i m\u1EC1m"
+    gender: 0
+    icon: {fileID: 21300000, guid: 28baebfecc14504478bae202fea71cfa, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 5f1ec325cfe4e3e4dbc9c1a8fba9b534, type: 3}
+      - {fileID: 21300000, guid: 50afdb24d6868854fb8491198f40732f, type: 3}
+      - {fileID: 21300000, guid: 00610b7a8cf0876429d686815528e7e2, type: 3}
+      - {fileID: 21300000, guid: 1a887411cdb48744783052a3b833e5c8, type: 3}
+      up:
+      - {fileID: 21300000, guid: b6e7bffaafffb3a4a894fb70b45a8ecf, type: 3}
+      - {fileID: 21300000, guid: 2296f1cdd59fccd439f0a4bd239cf808, type: 3}
+      - {fileID: 21300000, guid: ee21f86cd4e9c924d9ac7414e873fb9e, type: 3}
+      - {fileID: 21300000, guid: 207a53ac4853eec46830cd3c119cf9c4, type: 3}
+      side:
+      - {fileID: 21300000, guid: c242e699cd739c14a919b69a14c64025, type: 3}
+      - {fileID: 21300000, guid: 60d377cce7fd7504592bec533f8a0b72, type: 3}
+      - {fileID: 21300000, guid: 3348600647b686a4eacc697b6b0f7ef7, type: 3}
+      - {fileID: 21300000, guid: e9279bf9d4d93284a9ce2fb916d80825, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: c9e5e4e423c6e7e429da201ca1fb3510, type: 3}
+      - {fileID: 21300000, guid: 9bcdb8f1d83b07642820a6d2a843ef35, type: 3}
+      - {fileID: 21300000, guid: 78f92c1ef1a1d884e8185034ff242b66, type: 3}
+      - {fileID: 21300000, guid: 5fb09e83010e3ac4b96cdff56f785b96, type: 3}
+      up:
+      - {fileID: 21300000, guid: 493b13c11c2a25945a1951e04d32c3a3, type: 3}
+      - {fileID: 21300000, guid: c9511bd3cab16af47b0c58465911ed39, type: 3}
+      - {fileID: 21300000, guid: 4788362798300944c9a1faac7206a792, type: 3}
+      - {fileID: 21300000, guid: 9ce798efcdb6acc4caf7f03d679c18f5, type: 3}
+      side:
+      - {fileID: 21300000, guid: f87321ec0ab6c5f4cbb3337c5e1a7313, type: 3}
+      - {fileID: 21300000, guid: bfa406a50824a654886bc5f4a56c9d9f, type: 3}
+      - {fileID: 21300000, guid: 67c7d52d673892c4b8b72260c8de56e4, type: 3}
+      - {fileID: 21300000, guid: 6fd55beb7c2715540b14c0d0fb0a24ac, type: 3}
+  - id: hair_female_bob
+    displayName: "T\xF3c bob"
+    gender: 1
+    icon: {fileID: 21300000, guid: 9bc1aa87f6c63144d94bf35feeb69bac, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 6846bf8f43c463f4aada9c5cb5fb3cbd, type: 3}
+      - {fileID: 21300000, guid: 8189f7c107ecb304796c05c762437fca, type: 3}
+      - {fileID: 21300000, guid: 79a2abff2c937cb48af080f3fbc283e7, type: 3}
+      - {fileID: 21300000, guid: dfe7fe157b2736e40a033690ceafe123, type: 3}
+      up:
+      - {fileID: 21300000, guid: e64a836b6c40a6b43baa349392736fa4, type: 3}
+      - {fileID: 21300000, guid: 040b0da24fdd207489712e4d77f0bbb0, type: 3}
+      - {fileID: 21300000, guid: 4ab36351d28b11f4d9f298758b0fd48f, type: 3}
+      - {fileID: 21300000, guid: 8a3114973e01dae4ba04c1110506fb68, type: 3}
+      side:
+      - {fileID: 21300000, guid: 81432642b96b3954fbd2ad2119675796, type: 3}
+      - {fileID: 21300000, guid: 4b61bf117f5e6d847878d6e9a3cddfcf, type: 3}
+      - {fileID: 21300000, guid: 1ccf6a9cb162db94296a67be718de7c3, type: 3}
+      - {fileID: 21300000, guid: f1660e1c58839644299f9a2f7daefc1d, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: e429f66c5f7adc74aa08b130e4f64d92, type: 3}
+      - {fileID: 21300000, guid: cb412595fea1ad740a8e8e488d01cb77, type: 3}
+      - {fileID: 21300000, guid: 6189ffd8bbcb15b47a5fa3ede1ecd4df, type: 3}
+      - {fileID: 21300000, guid: e515ada2be844ea489a5ed3053a67564, type: 3}
+      up:
+      - {fileID: 21300000, guid: 0e2b14edee71d644fb56ca2c741bc2f0, type: 3}
+      - {fileID: 21300000, guid: 0827f31a24502ed40b338eb8f15a5b9c, type: 3}
+      - {fileID: 21300000, guid: 0eed391e71d328e4cb385832129424f1, type: 3}
+      - {fileID: 21300000, guid: e6028d67307e02342be8336cef5bb3d8, type: 3}
+      side:
+      - {fileID: 21300000, guid: 84e2d940c01b6284db5d32c92c0fc9fc, type: 3}
+      - {fileID: 21300000, guid: 1f3f8670b8020294dad21b84f5e50b05, type: 3}
+      - {fileID: 21300000, guid: 79f597dad4dbbcb438149398a5ae53ed, type: 3}
+      - {fileID: 21300000, guid: 188bc5f378b30d54481e82f9208268c6, type: 3}
+  - id: hair_female_long
+    displayName: "T\xF3c d\xE0i"
+    gender: 1
+    icon: {fileID: 21300000, guid: 273e167746ee5be4aa2a523e3dfd71c5, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 175663d8a16fb424b8acca33cee77cdf, type: 3}
+      - {fileID: 21300000, guid: 1cc40340627b3394e9c2d24637689b99, type: 3}
+      - {fileID: 21300000, guid: 5213afde0eac8df4a8705de7278fd22b, type: 3}
+      - {fileID: 21300000, guid: 94728da6907b2d54c97e63569ea11116, type: 3}
+      up:
+      - {fileID: 21300000, guid: 9cf81bed27951a0478127bb74dab50c0, type: 3}
+      - {fileID: 21300000, guid: d23aba3a6da40e444912a856918a08bc, type: 3}
+      - {fileID: 21300000, guid: 8c578737eb7e4d2409b8afd849dfdf00, type: 3}
+      - {fileID: 21300000, guid: b8b22546c7ffbe447a83ab5da7bc1425, type: 3}
+      side:
+      - {fileID: 21300000, guid: c044f54a02c869e4cb55966684199007, type: 3}
+      - {fileID: 21300000, guid: 863708a39904ef74b81920e05b2e526b, type: 3}
+      - {fileID: 21300000, guid: 020641dbbeb63b545b1d0754ee818c58, type: 3}
+      - {fileID: 21300000, guid: b22a4002ff670be4b879d352f7012cc7, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: 39323c0d69af85c4b947261c955c6b5a, type: 3}
+      - {fileID: 21300000, guid: 9f62c25fdbee8454a8f481a598d236e1, type: 3}
+      - {fileID: 21300000, guid: 6bf79d11971e9d84f9ef3a4b8f3e45a9, type: 3}
+      - {fileID: 21300000, guid: d20ebadfd9510404cbfc3fe92ba18a02, type: 3}
+      up:
+      - {fileID: 21300000, guid: 71c0c7d54bbf5f4449eedf8cb8c0bf73, type: 3}
+      - {fileID: 21300000, guid: 6fa935bc681cc624c9dc3dce676fc7ac, type: 3}
+      - {fileID: 21300000, guid: ceba6cf5522f90d4db68cda58badfc78, type: 3}
+      - {fileID: 21300000, guid: c4d3b25d60125f44ab0828d848c11ba4, type: 3}
+      side:
+      - {fileID: 21300000, guid: 25781d34c1289a14487fd345b2ba30b1, type: 3}
+      - {fileID: 21300000, guid: b8b87d2de46acfb4aa7f2edf9139a6bc, type: 3}
+      - {fileID: 21300000, guid: 52ffdca982e47d945950aed15ef08d6d, type: 3}
+      - {fileID: 21300000, guid: 00ad3bbb882e96e499de50eb4ac28e46, type: 3}
+  eyes:
+  - id: eye_round
+    displayName: "M\u1EAFt tr\xF2n"
+    icon: {fileID: 21300000, guid: 56198dc185dc58e498efc79f14223a26, type: 3}
+    overlay:
+      down:
+      - {fileID: 0}
+      - {fileID: 0}
+      - {fileID: 0}
+      - {fileID: 0}
+      up:
+      - {fileID: 0}
+      - {fileID: 0}
+      - {fileID: 0}
+      - {fileID: 0}
+      side:
+      - {fileID: 0}
+      - {fileID: 0}
+      - {fileID: 0}
+      - {fileID: 0}
+  - id: eye_glasses
+    displayName: "\u0110eo k\xEDnh"
+    icon: {fileID: 21300000, guid: c3e34d9bbeefffd4bbb27d64c67cde7a, type: 3}
+    overlay:
+      down:
+      - {fileID: 21300000, guid: 505f0ad014dda064ca6301beccb72e0e, type: 3}
+      - {fileID: 21300000, guid: 4d7228630282a5d4390ffc975ede98cb, type: 3}
+      - {fileID: 21300000, guid: aa404c6b46348d24b8b37e230033306b, type: 3}
+      - {fileID: 21300000, guid: 05a9d66fbc2c61c45bf819c270335ba2, type: 3}
+      up:
+      - {fileID: 21300000, guid: 884d074b42d1ca44fa6e8fe5d1493d08, type: 3}
+      - {fileID: 21300000, guid: dec8ec8b3eafa7d48862bba8baffc1ed, type: 3}
+      - {fileID: 21300000, guid: 021cc757c39d48f47bf849188c36f71c, type: 3}
+      - {fileID: 21300000, guid: 20edec8d7f8afd340b15ccbdeac41021, type: 3}
+      side:
+      - {fileID: 21300000, guid: a5167997e183c8c4390148fd82be4dd7, type: 3}
+      - {fileID: 21300000, guid: f3fb1cdaf7b0d454e8f89ed266546097, type: 3}
+      - {fileID: 21300000, guid: 89d441d7c88c7b348a7ffe6180950f3a, type: 3}
+      - {fileID: 21300000, guid: e3d0f4c6567fd4940abff0e032bd88d0, type: 3}
+  skins:
+  - id: skin_light
+    displayName: "S\xE1ng \u1EA5m"
+    icon: {fileID: 21300000, guid: dfedb5a7b215efd49a232dbc85a8c217, type: 3}
+    swatchColor: {r: 0.97, g: 0.82, b: 0.69, a: 1}
+    isTan: 0
+  - id: skin_tan
+    displayName: "Ng\u0103m"
+    icon: {fileID: 21300000, guid: bace9ccddcb7095468be6f277679abc2, type: 3}
+    swatchColor: {r: 0.83, g: 0.59, b: 0.41, a: 1}
+    isTan: 1
+  outfits:
+  - id: outfit_khtn_polo
+    displayName: Polo KHTN
+    subtitle: "\u0110\u1ED3ng ph\u1EE5c \u0110HQG \u2013 KHTN"
+    icon: {fileID: 21300000, guid: 1eb0929ed0589ee40a02aaaa0ca4d07b, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 16fedf7b33e7efd4581199be726a10c2, type: 3}
+      - {fileID: 21300000, guid: fb76b52f9dc7c0240b5126683383c812, type: 3}
+      - {fileID: 21300000, guid: 7dbfe779bd2758b448488c59860dd4ab, type: 3}
+      - {fileID: 21300000, guid: 914e250ddc6cebb4aac048649755f767, type: 3}
+      up:
+      - {fileID: 21300000, guid: 5f7ea607bf366e84ba7382d5ace525f7, type: 3}
+      - {fileID: 21300000, guid: 5c43e6a16fefa5f41b865a877bfbc401, type: 3}
+      - {fileID: 21300000, guid: c2adb3770c6a41d428456124cb6952b9, type: 3}
+      - {fileID: 21300000, guid: 8609dce4c211aff4c98c6bbe4fab7229, type: 3}
+      side:
+      - {fileID: 21300000, guid: 03cd49732eed6f94fa2786bae9fd8183, type: 3}
+      - {fileID: 21300000, guid: 84b799c27e03cd740802901b4468c143, type: 3}
+      - {fileID: 21300000, guid: ae309825319515b4eac37deca2c60cd2, type: 3}
+      - {fileID: 21300000, guid: ed0dd0d3873bcad4abb4437e40ba3f6f, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: 1652940eb14939141b10497a0305367e, type: 3}
+      - {fileID: 21300000, guid: d2adc759e22db9a41afa021c8f6ee519, type: 3}
+      - {fileID: 21300000, guid: 663994ab58ee7ac48b43a0d8ad453394, type: 3}
+      - {fileID: 21300000, guid: 9d62256248783284e900a3785f3740df, type: 3}
+      up:
+      - {fileID: 21300000, guid: 43f81a8c85aae574fa31151df7da00f7, type: 3}
+      - {fileID: 21300000, guid: d816b43329d515e479a505d04bf6ded5, type: 3}
+      - {fileID: 21300000, guid: 757dc25b99242ce43b2b1b31a8cd561a, type: 3}
+      - {fileID: 21300000, guid: 099c57dc61358054285bafc8ce9435da, type: 3}
+      side:
+      - {fileID: 21300000, guid: 7692303edd8c03341a3d7acc8acbe36b, type: 3}
+      - {fileID: 21300000, guid: 083a69d71bfe25941b8035656b4ee0ff, type: 3}
+      - {fileID: 21300000, guid: cd8992a041bc19148a338f3993108d7f, type: 3}
+      - {fileID: 21300000, guid: ec09731c18fc1bd4e9c0e95fe404b829, type: 3}
+  - id: outfit_khtn_white
+    displayName: "Polo Tr\u1EAFng"
+    subtitle: "Polo tr\u1EAFng tay xanh KHTN"
+    icon: {fileID: 21300000, guid: c32e7f395cd7ee648a873e5661960c6e, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 4faaf86767f551346b2c35fe96506619, type: 3}
+      - {fileID: 21300000, guid: ca74eeefcbd5ec24ca537abed3680654, type: 3}
+      - {fileID: 21300000, guid: 5700592a8cc5960469bc9a281bcea2fb, type: 3}
+      - {fileID: 21300000, guid: 088abbfa63260954ba98d25de4aa6194, type: 3}
+      up:
+      - {fileID: 21300000, guid: 6d7265edc280e894daffadad55538f21, type: 3}
+      - {fileID: 21300000, guid: ac4582abf793fd44c84f34b17e937b41, type: 3}
+      - {fileID: 21300000, guid: c80ed690e9eacaf4f91599546c4ebb8e, type: 3}
+      - {fileID: 21300000, guid: 987a1460f85a70049b6ec2af831c1007, type: 3}
+      side:
+      - {fileID: 21300000, guid: 40394d2129c720c458b37294bfa6f334, type: 3}
+      - {fileID: 21300000, guid: 98a52e50289d69440a86f100cb93fa86, type: 3}
+      - {fileID: 21300000, guid: 97fafc8bcf2aaaa4b98f936229eb6a54, type: 3}
+      - {fileID: 21300000, guid: 9e5e2990ae753804fbe4d5e719b4ba92, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: 590428f62680786439c2259b251a488f, type: 3}
+      - {fileID: 21300000, guid: 97ecf2896555b1c4aa9af9e4e66424d3, type: 3}
+      - {fileID: 21300000, guid: a485f1d3456ea8343bcfe150b5844c17, type: 3}
+      - {fileID: 21300000, guid: 499404dd193049645a734cd0183d9ab1, type: 3}
+      up:
+      - {fileID: 21300000, guid: 8fa337f2f75daba44a62c3153c63fdae, type: 3}
+      - {fileID: 21300000, guid: 4cc6488d8560dd24da081a92aac8fb1c, type: 3}
+      - {fileID: 21300000, guid: 043b1e47c212eba438a012f625465444, type: 3}
+      - {fileID: 21300000, guid: 678bc1d8bc601cb42992bb48ad0b5de6, type: 3}
+      side:
+      - {fileID: 21300000, guid: e3ea9a22e4ba0424b861a98220a57b27, type: 3}
+      - {fileID: 21300000, guid: cf7379ae4feb76744a14c8a58068f45a, type: 3}
+      - {fileID: 21300000, guid: 76f1fe51f58af4546aa89c971fa79195, type: 3}
+      - {fileID: 21300000, guid: be1c356c20c50e142a292766bdff6765, type: 3}
+  - id: outfit_fit_cntt
+    displayName: FIT CNTT
+    subtitle: "\xC1o Khoa CNTT fit@hcmus"
+    icon: {fileID: 21300000, guid: d0844ca4f6da10b41bba236a746517a4, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: d0e3a3eb20dd3f04abf78452d38dcdd8, type: 3}
+      - {fileID: 21300000, guid: cdc70893e9706464a80c12fc1f80c199, type: 3}
+      - {fileID: 21300000, guid: 1a7dfb3b59fd2eb4fb77dd6f176caee7, type: 3}
+      - {fileID: 21300000, guid: bee6bd78ed113c746a13adf482a960fe, type: 3}
+      up:
+      - {fileID: 21300000, guid: 376459a2139bbee48bfe8e633e410099, type: 3}
+      - {fileID: 21300000, guid: 1bdeaa8d30535c84a9061c6df1c8dc39, type: 3}
+      - {fileID: 21300000, guid: ad9f0570b20f57b4598e0a8bfd64c163, type: 3}
+      - {fileID: 21300000, guid: 10371b80b4525b34da921136c7dbe81a, type: 3}
+      side:
+      - {fileID: 21300000, guid: c7e02697cb8debd4eae60f897580df83, type: 3}
+      - {fileID: 21300000, guid: edf60585498d4cd4eb527f37322d93b9, type: 3}
+      - {fileID: 21300000, guid: 62c4f249737e98941b57c6f77509b9f8, type: 3}
+      - {fileID: 21300000, guid: 7904d0ea63af66d4c83039b7c856ea20, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: ec25a6b6e404b644982a9928d84bdcdf, type: 3}
+      - {fileID: 21300000, guid: 586b8c7b20b40994b819a73e1e6c8d17, type: 3}
+      - {fileID: 21300000, guid: b1d913f15244fad4298ec021bf7b7f92, type: 3}
+      - {fileID: 21300000, guid: 9332a053dff3682468c3fb42985a3f19, type: 3}
+      up:
+      - {fileID: 21300000, guid: da971d43650859a4b92a80a94ff4dd2c, type: 3}
+      - {fileID: 21300000, guid: ed94e57da9d625749aacdf7f36886026, type: 3}
+      - {fileID: 21300000, guid: d67b45ba639c99449b54637a944882c4, type: 3}
+      - {fileID: 21300000, guid: 4e0b6548aee98c640bd3410c1a51cc3f, type: 3}
+      side:
+      - {fileID: 21300000, guid: b528b2a842ee4f24a85d7e0dfe1a6396, type: 3}
+      - {fileID: 21300000, guid: 2f25d32c56e44ec4b9277f5bdf02f0d5, type: 3}
+      - {fileID: 21300000, guid: 9d79cc7d4c3f12a4fafde99ce3f9be27, type: 3}
+      - {fileID: 21300000, guid: 16029bf82209b63479e5d2c6dfefcc34, type: 3}
+  - id: outfit_red_polo
+    displayName: "Polo \u0110\u1ECF"
+    subtitle: "\xC1o \u0111\u1ED3ng ph\u1EE5c \u0111\u1ECF HSV"
+    icon: {fileID: 21300000, guid: d8017b78bdae1944b9ee943d1551a1f5, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 945a3009e7f17534fa5e5842d6a76ba6, type: 3}
+      - {fileID: 21300000, guid: b5d1608cd7ed3b44fb649f3efd27a86c, type: 3}
+      - {fileID: 21300000, guid: 23dcf4b199dca2e4cb8da6bc8a795720, type: 3}
+      - {fileID: 21300000, guid: 8e5de02765038b8469b2bcd1b06176a5, type: 3}
+      up:
+      - {fileID: 21300000, guid: 3939fb37fa2ff604abae351e136a0755, type: 3}
+      - {fileID: 21300000, guid: 6a597e2bdcbb92149982ac35eb257a96, type: 3}
+      - {fileID: 21300000, guid: 0206ca622229c6b45b21063c2977152d, type: 3}
+      - {fileID: 21300000, guid: 1448fd406540a534ea8993311e217843, type: 3}
+      side:
+      - {fileID: 21300000, guid: bee60d053ec46734fbd4f03ffa3c58de, type: 3}
+      - {fileID: 21300000, guid: 71df5230fb0520749af0ac0013eac8f9, type: 3}
+      - {fileID: 21300000, guid: fbad9a5b9768e4447a7daf8f687875f2, type: 3}
+      - {fileID: 21300000, guid: fc7aa7510a4241f42a255295f9932a0f, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: c47d2dbada6a848479134b4df4822968, type: 3}
+      - {fileID: 21300000, guid: afc2fa0834bdfcc4fadc83b6b110ce91, type: 3}
+      - {fileID: 21300000, guid: fb67ce86952fff340816fab786b28662, type: 3}
+      - {fileID: 21300000, guid: a6d407303e7847749a0ea51e16ed2ccd, type: 3}
+      up:
+      - {fileID: 21300000, guid: a20388fa597c97047a77a54d1307a381, type: 3}
+      - {fileID: 21300000, guid: 9accfeb3c39a0504ba7264d4e983f6f4, type: 3}
+      - {fileID: 21300000, guid: 650a2256e25cf314db2fbe1fb7d06c34, type: 3}
+      - {fileID: 21300000, guid: 901b4e527d6676f4d816d977f64a822e, type: 3}
+      side:
+      - {fileID: 21300000, guid: d59cc71aad7cda14da75a1b4f4a88fa8, type: 3}
+      - {fileID: 21300000, guid: 82150895007d02443bea72814c33bdd5, type: 3}
+      - {fileID: 21300000, guid: 1eb13c14176bfb44a88048989b3447e9, type: 3}
+      - {fileID: 21300000, guid: 35c108bdecf1470439389351c8334513, type: 3}
+  - id: outfit_bio_polo
+    displayName: "Sinh h\u1ECDc"
+    subtitle: "\xC1o Khoa Sinh h\u1ECDc \u2013 CNSH"
+    icon: {fileID: 21300000, guid: f2d9d243388dfe745a182e0a49cd65ac, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 698913016424d114d9ef493bbaa21a8c, type: 3}
+      - {fileID: 21300000, guid: c12bebc015eaa0a408a5a999c88d11aa, type: 3}
+      - {fileID: 21300000, guid: df49803c6919f8f46ba6748eaefba928, type: 3}
+      - {fileID: 21300000, guid: b731c333f07fbb3418807b06d6f56f15, type: 3}
+      up:
+      - {fileID: 21300000, guid: 468ee107d1a68f84eb4a1000e9c9cf59, type: 3}
+      - {fileID: 21300000, guid: 79547ee502dbdc64980e0fef8c3eaa0a, type: 3}
+      - {fileID: 21300000, guid: 843c49e2ca1724344ae10d404e88cbcc, type: 3}
+      - {fileID: 21300000, guid: b9757f8b7d201f9438c5329f83e93db6, type: 3}
+      side:
+      - {fileID: 21300000, guid: f99fe395dc3143b44b38e0f33caba833, type: 3}
+      - {fileID: 21300000, guid: c3576f4a1fd51ef489f81ffb404dbdd4, type: 3}
+      - {fileID: 21300000, guid: bbcdba1dd989cfe42a28a0672ac032ff, type: 3}
+      - {fileID: 21300000, guid: 7c86fdcac57aafb44b1ef4cbf36ac8af, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: b154cc01d70bc7946a906d2bdfb7646a, type: 3}
+      - {fileID: 21300000, guid: 796b24956f14ba441890ef0e78d017a5, type: 3}
+      - {fileID: 21300000, guid: 81e09bf1f4b6231499131d0e2fae42f3, type: 3}
+      - {fileID: 21300000, guid: d3ea66de738809d49986a8199b0af80e, type: 3}
+      up:
+      - {fileID: 21300000, guid: ba6a01a5c7c776645bb1167604436b02, type: 3}
+      - {fileID: 21300000, guid: 5c641dba0417a2148bf88791e883c70b, type: 3}
+      - {fileID: 21300000, guid: bf3fd9e017b43ff45a521caca5b785a8, type: 3}
+      - {fileID: 21300000, guid: fc0e742eff2ab5e468b508e6eaaa824a, type: 3}
+      side:
+      - {fileID: 21300000, guid: 5b46d240be4aca14f8b2ac1191c61ea9, type: 3}
+      - {fileID: 21300000, guid: efd7e964368bced4fa8f559cdfb8c65d, type: 3}
+      - {fileID: 21300000, guid: 3b245b58c8e83c643b7362140bb7adca, type: 3}
+      - {fileID: 21300000, guid: f01d9a78c24ed724e8b931f2bbe56ac5, type: 3}
+  - id: outfit_blue_jacket
+    displayName: "Kho\xE1c xanh"
+    subtitle: "\xC1o kho\xE1c sinh vi\xEAn"
+    icon: {fileID: 21300000, guid: d04b22e1c1033464397ebe0c5076016b, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: f02b72db9bb7d7d45a2a4a04b85463a9, type: 3}
+      - {fileID: 21300000, guid: 9ac9760aaca62184a9b07d619538f59c, type: 3}
+      - {fileID: 21300000, guid: 134172d1d9ae83f489be09262b372ede, type: 3}
+      - {fileID: 21300000, guid: 332d3ab7786cfc4499c7793b4fad083e, type: 3}
+      up:
+      - {fileID: 21300000, guid: a1deab0d5becfa84ebaa9611cbd6741c, type: 3}
+      - {fileID: 21300000, guid: 900df286e444dbe47bacd0fcf7e22070, type: 3}
+      - {fileID: 21300000, guid: 4904ed7b1a0e68d45b335e5a9442c43c, type: 3}
+      - {fileID: 21300000, guid: 49c51965d9c201f469a11cfe5f42eaae, type: 3}
+      side:
+      - {fileID: 21300000, guid: d53c65bfe639b8543a3618f2eb8b3cc3, type: 3}
+      - {fileID: 21300000, guid: 23ef6a921e9ccc04f83f0fb68db41f15, type: 3}
+      - {fileID: 21300000, guid: d2926db2034904547b4cd3805fab7c54, type: 3}
+      - {fileID: 21300000, guid: bfe27f0078074714185386f449ac0a0c, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: 225ba15853db32b408e36a33a4dcb78d, type: 3}
+      - {fileID: 21300000, guid: a141d48a94c6edf4c963a30981385ff3, type: 3}
+      - {fileID: 21300000, guid: 422a3d6c98ebedb4c9ce7ffe0041b3ce, type: 3}
+      - {fileID: 21300000, guid: 85b436e67d8f02f48b3790d7f6db878f, type: 3}
+      up:
+      - {fileID: 21300000, guid: 3afd53f2bf16eac48b207bf163e7cd1d, type: 3}
+      - {fileID: 21300000, guid: 71ea08acac413664f99e4bed38137158, type: 3}
+      - {fileID: 21300000, guid: fa7a1f4042fba6d4aba203fcbd0ee58e, type: 3}
+      - {fileID: 21300000, guid: 70c5feae7244d324fa1fe28e7455acd5, type: 3}
+      side:
+      - {fileID: 21300000, guid: 8ef1c9aec45310647a2ec8b2c992be12, type: 3}
+      - {fileID: 21300000, guid: b511d7aa251753c4696e4036d1ee1ef3, type: 3}
+      - {fileID: 21300000, guid: 7734e587b0ce3a64498d7c4e8dd59ef7, type: 3}
+      - {fileID: 21300000, guid: 0eea54a9b3e759744aadc91ae8a820e7, type: 3}
+  binhDinhIcon: {fileID: 21300000, guid: 6c0b73e3f0f85984390cf0502293113d, type: 3}
+  quangNgaiIcon: {fileID: 21300000, guid: c17a13e0d49fd2a40aec42ba4e9aa074, type: 3}

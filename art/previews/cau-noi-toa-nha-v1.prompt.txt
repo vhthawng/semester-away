@@ -1,0 +1,13 @@
+Tool: built-in image_gen + RGBA white-matte cutout post-process (Pillow)
+transparent_background: true (post-processed from clean #FFFFFF output, including upper gallery sky gaps & open passage underneath)
+Output: cau-noi-toa-nha-v1.png
+
+References (paths relative to project root):
+1. art/previews/khoi-giang-duong-v1.png — cream concrete, terracotta accent strip, grey parapet roof, and cel-shaded art style.
+2. art/references/khtn-giang-duong-mai-rang-cua-nghieng.jpg — raised covered campus walkway bridge structure.
+
+Prompt:
+Use case: stylized-concept. Asset type: ONE isolated 2D horizontal campus connecting skybridge/corridor sprite ("Cầu nối dãy tòa nhà") for a top-down exploration game matching reference 1.
+Subject: Built 2-story campus connecting walkway bridge with solid cream plastered walls, horizontal blue-grey windows, open metal-railed upper gallery, terracotta trim strip, flat warm-grey concrete roof with cream parapet, and sturdy cream concrete columns framing a wide open ground-level passage underneath.
+Composition: Elevated front-facing top-down orthographic camera (~50–55 degrees above ground), strictly horizontal alignment with clean flat ends to connect flanking buildings, generous transparent padding.
+Style & exclusions: Polished 2D raster game illustration, crisp dark outlines, upper-left daylight, non-pixel art, not photorealistic, not a 3D render. Genuine transparent PNG alpha background including gallery sky gaps and open passage beneath. Exclude trees, grass, people, vehicles, ground plane, cast shadows, painted checkerboard, or watermarks.
