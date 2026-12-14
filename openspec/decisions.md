@@ -42,11 +42,11 @@ Trạng thái: các mục P0 phục vụ triển khai đã được **Chốt t�
 - `MG-04`: phiếu 2 bước chọn theo thứ tự trong 3 nguyên liệu, sai xóa lựa chọn đơn hiện tại, không áp dụng biến thể bấm nhịp 30% trong P0.
 - Cả 4 minigame không đếm ngược, nút Gợi ý mở ngay không phạt/không mất bước.
 
-## D-08 — Ngoại hình và chuẩn tài nguyên *(Đã chốt tạm)*
+## D-08 — Ngoại hình và chuẩn tài nguyên *(Đã chốt)*
 
-- Phong cách mỹ thuật toàn game: **2D minh họa nét mềm, màu ấm, màu phẳng gần gũi** (đúng theo `presentation-interface`, không dùng pixel art khối vuông), giao diện thiết kế theo phong cách game đời thường (sổ tay/bảng gỗ ấm), không làm kiểu form web app.
-- Ghép lớp 4 hướng trên khung chuẩn `384×384` (điểm chân cố định): **Giới tính (`Nam` / `Nữ`)** × Tóc theo giới tính × Mắt (*Mắt tròn* / *Đeo kính*) × Màu da (*Sáng ấm* / *Ngăm miền Trung*) × **Trang phục mở rộng động** qua `CharacterAppearanceCatalog` (`outfitId` dạng chuỗi, hiện gồm 6 đồng phục KHTN & các khoa: *Polo KHTN*, *Polo Trắng KHTN*, *Áo FIT CNTT*, *Polo Đỏ HSV*, *Áo Khoa Sinh học*, *Áo khoác xanh*; nạp thêm mẫu áo mới không cần sửa code).
-- Mọi nhóm tùy chỉnh ngoại hình (tóc, mắt, tông da, trang phục) và quê quán đều đi kèm **hình ảnh minh họa trực quan** bên cạnh nhãn chữ.
+- Phong cách mỹ thuật thống nhất toàn game (cảnh thế giới 2D, công trình, cây cối, tile nền, nhân vật, đồng phục, NPC, chân dung, tranh Kỷ niệm và khung/nút UI **Cozy Wood**): **3/4 Top-Down 32-bit Hi-Bit Pixel Art** theo [.agents/rules/hibit-32bit-art-style.md](../.agents/rules/hibit-32bit-art-style.md) (`Filter Mode = Point`, `Uncompressed`, `PPU = 48` cho thế giới/nhân vật, `33.333f` cho UI 9-slice, bảng màu nắng ấm, alpha cứng `0`/`255`, viền 1px tối đổi màu theo vùng); kết hợp **TextMeshPro Dynamic SDF (`Baloo 2` + `Be Vietnam Pro`)** để hiển thị chữ tiếng Việt sắc nét.
+- Ghép lớp 4 hướng trên khung chuẩn `80×80 px` (chiều cao nhân vật `~72 px`, điểm chân cố định `(0.5, 3/80)`): **Giới tính (`Nam` / `Nữ`)** × Tóc theo giới tính × Mắt (*Mắt tròn* / *Đeo kính*) × Màu da (*Sáng ấm* / *Ngăm miền Trung*) × **Trang phục mở rộng động** qua `CharacterAppearanceCatalog` (`outfitId` dạng chuỗi, hiện gồm 6 đồng phục KHTN & các khoa: *Polo KHTN*, *Polo Trắng KHTN*, *Áo FIT CNTT*, *Polo Đỏ HSV*, *Áo Khoa Sinh học*, *Áo khoác xanh*; nạp thêm mẫu áo mới không cần sửa code).
+- Mọi nhóm tùy chỉnh ngoại hình (tóc, mắt, tông da, trang phục) và quê quán đều đi kèm **hình ảnh minh họa 32-bit Hi-Bit trực quan** bên cạnh nhãn chữ.
 
 ## D-09 — Danh mục trang và hội thoại phụ *(Đã chốt tạm theo đề xuất)*
 

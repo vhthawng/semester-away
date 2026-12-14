@@ -29,7 +29,7 @@ namespace HocKyDauTien.Game.Core
         public int PendingSlotIndex { get; private set; } = 1;
         public SaveSlotData PendingExistingSlot { get; private set; }
         public string ReturnSceneName { get; private set; } = "MainMenu";
-        public string NextSceneAfterCreate { get; private set; } = "GamePlayground";
+        public string NextSceneAfterCreate { get; private set; } = "Chapter1_FirstDay";
         public string LastSaveError { get; private set; } = "";
         public AudioSettingsData AudioSettings { get; private set; } = new AudioSettingsData();
 
@@ -55,7 +55,7 @@ namespace HocKyDauTien.Game.Core
             PendingSlotIndex = Mathf.Clamp(targetSlotIndex, 1, SaveSlotManager.SlotCount);
             PendingExistingSlot = existingSlot != null ? existingSlot.Clone() : null;
             ReturnSceneName = returnSceneName ?? "";
-            NextSceneAfterCreate = string.IsNullOrEmpty(nextSceneName) ? "GamePlayground" : nextSceneName;
+            NextSceneAfterCreate = string.IsNullOrEmpty(nextSceneName) ? "Chapter1_FirstDay" : nextSceneName;
             LastSaveError = "";
         }
 
@@ -133,7 +133,7 @@ namespace HocKyDauTien.Game.Core
             PendingSlotIndex = 1;
             PendingExistingSlot = null;
             ReturnSceneName = "";
-            NextSceneAfterCreate = "GamePlayground";
+            NextSceneAfterCreate = "Chapter1_FirstDay";
             LastSaveError = "";
             PersistHandler = null;
         }

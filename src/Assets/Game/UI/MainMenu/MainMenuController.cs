@@ -318,8 +318,11 @@ namespace HocKyDauTien.Game.UI
             }
 
             GameSession.Instance.LoadSlot(sum.data);
-            if (Application.CanStreamedLevelBeLoaded("GamePlayground"))
-                SceneManager.LoadScene("GamePlayground");
+            string targetScene = Application.CanStreamedLevelBeLoaded("Chapter1_FirstDay")
+                ? "Chapter1_FirstDay"
+                : "GamePlayground";
+            if (Application.CanStreamedLevelBeLoaded(targetScene))
+                SceneManager.LoadScene(targetScene);
             return true;
         }
 
@@ -382,7 +385,10 @@ namespace HocKyDauTien.Game.UI
 
         void LaunchCharacterCreate(int slotIndex, SaveSlotData existingSlot)
         {
-            GameSession.Instance.BeginNewCharacterFlow(slotIndex, existingSlot, "MainMenu", "GamePlayground");
+            string nextGameplayScene = Application.CanStreamedLevelBeLoaded("Chapter1_FirstDay")
+                ? "Chapter1_FirstDay"
+                : "GamePlayground";
+            GameSession.Instance.BeginNewCharacterFlow(slotIndex, existingSlot, "MainMenu", nextGameplayScene);
             if (Application.CanStreamedLevelBeLoaded("CharacterCreate"))
                 SceneManager.LoadScene("CharacterCreate");
         }

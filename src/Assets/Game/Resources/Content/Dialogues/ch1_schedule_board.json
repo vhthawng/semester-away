@@ -1,0 +1,17 @@
+{
+  "dialogueId": "DIA_CH1_SCHEDULE_BOARD",
+  "startNodeId": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "speakerId": "",
+      "speakerName": "Bảng Lịch Học — KHTN Cơ Sở 2",
+      "text": "THÔNG BÁO PHÒNG HỌC KHÓA MỚI:\nTiết đầu buổi sáng của lớp {playerName} học tại Tòa B (Giảng đường mái răng cưa, sau biểu tượng We Love HCMUS) — Phòng B204 (Tầng 2).\nĐi thẳng lên ngã tư sân, rẽ trái dọc hiên dãy E → D → C tới Tòa B rồi nhấn [E] để lên hành lang nhé!",
+      "nextNodeId": "",
+      "choices": [],
+      "onFinishEffect": {
+        "setFlag": "KNOWS_ROOM_B204"
+      }
+    }
+  ]
+}

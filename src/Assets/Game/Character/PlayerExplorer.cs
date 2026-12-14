@@ -36,15 +36,20 @@ namespace HocKyDauTien.Game.Character
 
         void Start()
         {
+            RefreshVisual();
+            UpdateSortingOrder();
+        }
+
+        public void RefreshVisual()
+        {
             var profile = GameSession.Instance.CurrentSlot != null
                 ? GameSession.Instance.CurrentSlot.profile
                 : new PlayerProfile { playerName = "Tân sinh viên" };
             if (visual != null && catalog != null)
             {
                 visual.ApplyProfile(profile, catalog);
-                visual.SetPose(0, false, 0);
+                visual.SetPose(facing, flipX, 0);
             }
-            UpdateSortingOrder();
         }
 
         void Update()
@@ -87,7 +92,7 @@ namespace HocKyDauTien.Game.Character
         void UpdateSortingOrder()
         {
             if (visual != null)
-                visual.SetBaseSortingOrder(Mathf.RoundToInt(-transform.position.y * 100f) * 10);
+                visual.SetBaseSortingOrder(Mathf.RoundToInt(-transform.position.y * 100f));
         }
 
         void OnDisable()

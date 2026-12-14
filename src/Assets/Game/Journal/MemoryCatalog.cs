@@ -60,6 +60,10 @@ namespace HocKyDauTien.Game.Journal
         public List<MemoryDefinition> memories = new List<MemoryDefinition>();
         public List<NpcProfileDefinition> npcs = new List<NpcProfileDefinition>();
 
+        [Header("Family & Faculty Portraits")]
+        public Sprite momPortrait;
+        public Sprite lecturerPortrait;
+
         public MemoryDefinition FindMemory(string memoryId)
         {
             if (string.IsNullOrEmpty(memoryId)) return null;

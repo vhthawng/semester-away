@@ -32,7 +32,6 @@ namespace HocKyDauTien.Prototype.Editor
             EnsureFolder(Root + "/Generated");
             EnsureFolder("Assets/Scenes");
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-            Materials.Clear(); TileTextures.Clear(); VisibleRects.Clear();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             scene.name = "CampusPrototype";
             EditorSettings.defaultBehaviorMode = EditorBehaviorMode.Mode2D;
@@ -46,12 +45,65 @@ namespace HocKyDauTien.Prototype.Editor
             QualitySettings.antiAliasing = 0;
             Physics2D.gravity = Vector2.zero;
 
+            BuildPlayer();
+            PopulateDongHoaCampusWorld(player.transform);
+
+            var cameraObject = new GameObject("Main Camera");
+            cameraObject.tag = "MainCamera";
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 6.25f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Hex("DDE6D3");
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 200f;
+            camera.transparencySortMode = TransparencySortMode.CustomAxis;
+            camera.transparencySortAxis = Vector3.up;
+            var follow = cameraObject.AddComponent<CampusCamera>();
+            follow.target = player.transform;
+            follow.worldBounds = CampusBounds;
+            follow.dioramaPerspective = false;
+            follow.tiltAngle = 36f;
+            follow.fieldOfView = 30f;
+            follow.followHalfHeight = 6.25f;
+            follow.overviewHalfHeight = 29f;
+            follow.Snap();
+            var tiltShift = cameraObject.AddComponent<TiltShiftDiorama>();
+            tiltShift.campusCamera = follow;
+            tiltShift.blurShader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Runtime/TiltShiftDiorama.shader");
+            var ui = new GameObject("04 - Huong dan Play Mode").AddComponent<CampusHud>();
+            ui.player = player; ui.view = follow;
+            Selection.activeGameObject = player.gameObject;
+            if (SceneView.lastActiveSceneView != null)
+            {
+                SceneView.lastActiveSceneView.in2DMode = true;
+                SceneView.lastActiveSceneView.LookAt(new Vector3(0, 3.0f, 0), Quaternion.identity, 32);
+            }
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            HocKyDauTien.Game.Editor.MainMenuSceneBuilder.RegisterAllBuildScenes();
+            EditorSceneManager.playModeStartScene = null;
+            AssetDatabase.SaveAssets();
+            Debug.Log("CAMPUS_BUILD_OK: " + ScenePath + " | sprites=" + UnityEngine.Object.FindObjectsByType<SpriteRenderer>().Length);
+        }
+
+        static Transform activePlayerTransform;
+
+        /// <summary>
+        /// Populates the full 32-bit Hi-Bit Đông Hòa HCMUS campus (all 26 buildings/landmarks,
+        /// walkways, pond, Vườn Điều, 2 parking lots, trees with CanopyFade, and outer boundaries)
+        /// into the active scene for reuse across CampusPrototype and main P0 gameplay scenes.
+        /// </summary>
+        public static void PopulateDongHoaCampusWorld(Transform playerTransform)
+        {
+            EnsureFolder(Root + "/Generated");
+            Materials.Clear(); TileTextures.Clear(); VisibleRects.Clear();
+            activePlayerTransform = playerTransform;
+
             quad = SaveAsset(UnitQuad(), Root + "/Generated/UnitQuad.asset");
             ground = Group("01 - San va loi di");
             scenery = Group("02 - Cong trinh va dao cu");
             plants = Group("03 - Cay xanh");
             BuildGround();
-            BuildPlayer();
 
             // Academic Row: all blocks rotated back horizontal (same orientation & equal width 8.4f as Tòa B)
             PlaceHorizontalBlock("Toa A", new Vector2(-41.0f, 0.0f), Color.white);
@@ -193,42 +245,6 @@ namespace HocKyDauTien.Prototype.Editor
                 Tree("Cay than cao", "cay-than-cao-v1", p, 4.8f, 0.25f);
 
             BuildBoundary();
-            var cameraObject = new GameObject("Main Camera");
-            cameraObject.tag = "MainCamera";
-            var camera = cameraObject.AddComponent<Camera>();
-            camera.orthographic = true;
-            camera.orthographicSize = 6.25f;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Hex("DDE6D3");
-            camera.nearClipPlane = 0.1f;
-            camera.farClipPlane = 200f;
-            camera.transparencySortMode = TransparencySortMode.CustomAxis;
-            camera.transparencySortAxis = Vector3.up;
-            var follow = cameraObject.AddComponent<CampusCamera>();
-            follow.target = player.transform;
-            follow.worldBounds = CampusBounds;
-            follow.dioramaPerspective = false;
-            follow.tiltAngle = 36f;
-            follow.fieldOfView = 30f;
-            follow.followHalfHeight = 6.25f;
-            follow.overviewHalfHeight = 29f;
-            follow.Snap();
-            var tiltShift = cameraObject.AddComponent<TiltShiftDiorama>();
-            tiltShift.campusCamera = follow;
-            tiltShift.blurShader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Runtime/TiltShiftDiorama.shader");
-            var ui = new GameObject("04 - Huong dan Play Mode").AddComponent<CampusHud>();
-            ui.player = player; ui.view = follow;
-            Selection.activeGameObject = player.gameObject;
-            if (SceneView.lastActiveSceneView != null)
-            {
-                SceneView.lastActiveSceneView.in2DMode = true;
-                SceneView.lastActiveSceneView.LookAt(new Vector3(0, 3.0f, 0), Quaternion.identity, 32);
-            }
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            HocKyDauTien.Game.Editor.MainMenuSceneBuilder.RegisterAllBuildScenes();
-            EditorSceneManager.playModeStartScene = null;
-            AssetDatabase.SaveAssets();
-            Debug.Log("CAMPUS_BUILD_OK: " + ScenePath + " | sprites=" + UnityEngine.Object.FindObjectsByType<SpriteRenderer>().Length);
         }
 
         static void PlaceHorizontalBlock(string name, Vector2 position, Color tint)
@@ -345,7 +361,7 @@ namespace HocKyDauTien.Prototype.Editor
             trunk.radius = radius; trunk.offset = new Vector2(0, radius);
             PlaceShadow(obj.transform, new Vector2(0f, 0.04f), Mathf.Max(1.05f, radius * 5.2f), -8992);
             var fade = obj.AddComponent<CanopyFade>();
-            fade.image = obj.GetComponentInChildren<SpriteRenderer>(); fade.player = player.transform;
+            fade.image = obj.GetComponentInChildren<SpriteRenderer>(); fade.player = activePlayerTransform;
             if (VisibleRects.TryGetValue(sprite, out RectInt rect) && rect.height > 0)
             {
                 fade.canopyHeight = height;

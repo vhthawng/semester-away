@@ -3,6 +3,11 @@ using UnityEngine;
 
 namespace HocKyDauTien.Game.Editor
 {
+    /// <summary>
+    /// Enforces the unified 32-bit Hi-Bit Pixel Art TextureImporter rules across all
+    /// Assets/Game/ characters, NPCs, memories, and Cozy Wood UI sprites (Point filter,
+    /// Uncompressed, No Mipmaps, unified 48 PPU for world sprites and 33.333f PPU for UI 9-slice).
+    /// </summary>
     public sealed class GameCharacterSpriteImporter : AssetPostprocessor
     {
         void OnPreprocessTexture()
@@ -12,32 +17,81 @@ namespace HocKyDauTien.Game.Editor
             if (assetPath.StartsWith("Assets/Game/Art/Character/"))
             {
                 bool isIcon = assetPath.EndsWith("/icon.png") || assetPath.Contains("/Icons/");
-                ConfigureSprite(importer, 100f, isIcon ? SpriteAlignment.Center : SpriteAlignment.BottomCenter, Vector4.zero);
+                if (isIcon)
+                {
+                    ConfigureSprite(importer, 48f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
+                }
+                else
+                {
+                    ConfigureSprite(importer, 48f, SpriteAlignment.Custom, new Vector2(0.5f, 3f / 80f), Vector4.zero);
+                }
+                return;
+            }
+
+            if (assetPath.StartsWith("Assets/Game/Art/NPC/"))
+            {
+                bool isPortrait = assetPath.EndsWith("portrait.png");
+                if (isPortrait)
+                {
+                    ConfigureSprite(importer, 48f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
+                }
+                else
+                {
+                    ConfigureSprite(importer, 48f, SpriteAlignment.Custom, new Vector2(0.5f, 3f / 80f), Vector4.zero);
+                }
+                return;
+            }
+
+            if (assetPath.StartsWith("Assets/Game/Art/Memories/"))
+            {
+                ConfigureSprite(importer, 48f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
+                return;
+            }
+
+            if (assetPath.StartsWith("Assets/Game/Art/Chapter1/"))
+            {
+                bool isTile = assetPath.Contains("/tile-") || assetPath.Contains("railing-32bit");
+                if (isTile)
+                {
+                    importer.textureType = TextureImporterType.Default;
+                    importer.mipmapEnabled = false;
+                    importer.filterMode = FilterMode.Point;
+                    importer.wrapMode = TextureWrapMode.Repeat;
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    importer.maxTextureSize = 2048;
+                }
+                else
+                {
+                    ConfigureSprite(importer, 48f, SpriteAlignment.Custom, new Vector2(0.5f, 0f), Vector4.zero);
+                }
                 return;
             }
 
             if (assetPath.StartsWith("Assets/Game/UI/Common/Sprites/CozyWood/"))
             {
                 Vector4 border = Vector4.zero;
-                if (assetPath.EndsWith("SectionGroupBox.png")) border = new Vector4(28f, 28f, 28f, 28f);
-                else if (assetPath.EndsWith("WoodInputFrame.png")) border = new Vector4(26f, 22f, 26f, 22f);
-                else if (assetPath.EndsWith("WoodButtonNormal.png")) border = new Vector4(44f, 30f, 44f, 30f);
-                else if (assetPath.EndsWith("WoodButtonSelected.png") || assetPath.EndsWith("GreenButtonPrimary.png")) border = new Vector4(52f, 34f, 52f, 34f);
-                else if (assetPath.EndsWith("SlotTileNormal.png")) border = new Vector4(36f, 36f, 36f, 36f);
-                else if (assetPath.EndsWith("SlotTileSelected.png")) border = new Vector4(36f, 36f, 58f, 58f);
+                if (assetPath.EndsWith("DialogueBoxFrame.png")) border = new Vector4(26f, 20f, 26f, 20f);
+                else if (assetPath.EndsWith("SectionGroupBox.png")) border = new Vector4(10f, 10f, 10f, 10f);
+                else if (assetPath.EndsWith("WoodInputFrame.png")) border = new Vector4(8f, 5f, 8f, 5f);
+                else if (assetPath.EndsWith("WoodButtonNormal.png")
+                    || assetPath.EndsWith("WoodButtonSelected.png")
+                    || assetPath.EndsWith("GreenButtonPrimary.png"))
+                    border = new Vector4(14f, 7f, 14f, 7f);
+                else if (assetPath.EndsWith("SlotTileNormal.png")) border = new Vector4(10f, 10f, 10f, 10f);
+                else if (assetPath.EndsWith("SlotTileSelected.png")) border = new Vector4(10f, 10f, 16f, 16f);
 
-                ConfigureSprite(importer, 100f, SpriteAlignment.Center, border);
+                ConfigureSprite(importer, 33.3333f, SpriteAlignment.Center, Vector2.zero, border);
             }
         }
 
-        static void ConfigureSprite(TextureImporter importer, float ppu, SpriteAlignment alignment, Vector4 border)
+        static void ConfigureSprite(TextureImporter importer, float ppu, SpriteAlignment alignment, Vector2 customPivot, Vector4 border)
         {
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = ppu;
             importer.alphaIsTransparency = true;
             importer.mipmapEnabled = false;
-            importer.filterMode = FilterMode.Bilinear;
+            importer.filterMode = FilterMode.Point;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.maxTextureSize = 2048;
@@ -47,6 +101,8 @@ namespace HocKyDauTien.Game.Editor
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)alignment;
+            if (alignment == SpriteAlignment.Custom)
+                settings.spritePivot = customPivot;
             settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings);
         }
