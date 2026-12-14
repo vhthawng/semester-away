@@ -27,6 +27,26 @@ namespace HocKyDauTien.Game.Contracts
         Exploration = 3
     }
 
+    public enum DayShiftId
+    {
+        Morning = 0,
+        Afternoon = 1,
+        Night = 2
+    }
+
+    public enum RepeatableQuestMechanicGroup
+    {
+        TimingRhythm = 0,
+        PhysicsMovement = 1,
+        ManagementPuzzle = 2
+    }
+
+    public enum MinigameInputMode
+    {
+        UiOnly = 0,
+        Movement = 1
+    }
+
     public static class GameIds
     {
         // Quests
@@ -38,6 +58,28 @@ namespace HocKyDauTien.Game.Contracts
         public const string Q_06 = "Q-06";
         public const string Q_07 = "Q-07";
         public const string Q_08 = "Q-08";
+
+        // Repeatable Quests (Phase 2 Core Farm Loop)
+        public const string RQ_01 = "RQ-01";
+        public const string RQ_02 = "RQ-02";
+        public const string RQ_03 = "RQ-03";
+        public const string RQ_04 = "RQ-04";
+        public const string RQ_05 = "RQ-05";
+        public const string RQ_06 = "RQ-06";
+        public const string RQ_07 = "RQ-07";
+        public const string RQ_08 = "RQ-08";
+        public const string RQ_09 = "RQ-09";
+        public const string RQ_10 = "RQ-10";
+        public const string RQ_11 = "RQ-11";
+        public const string RQ_12 = "RQ-12";
+
+        // Scene Names
+        public const string SCENE_MAIN_MENU = "MainMenu";
+        public const string SCENE_CHARACTER_CREATE = "CharacterCreate";
+        public const string SCENE_DORM_STREET = "Scene_DormStreet";
+        public const string SCENE_CAMPUS = "Scene_Campus";
+        public const string SCENE_CHAPTER1_FIRST_DAY = "Chapter1_FirstDay";
+        public const string SCENE_EXAM_BOSS = "Scene_ExamBoss";
 
         // Minigames
         public const string MG_01 = "MG-01";
@@ -88,6 +130,9 @@ namespace HocKyDauTien.Game.Contracts
         public const string FLAG_READ_SCHEDULE_BOARD = "READ_SCHEDULE_BOARD";
         public const string FLAG_CHALK_TRACE_AREA03 = "CHALK_TRACE_AREA03";
         public const string FLAG_CH1_MOM_TRANSITION_SEEN = "CH1_MOM_TRANSITION_SEEN";
+        public const string FLAG_PROLOGUE_DONE = "PROLOGUE_DONE";
+        public const string FLAG_DORM_UNLOCKED = "DORM_UNLOCKED";
+        public const string FLAG_HAS_STUDENT_CARD = "HAS_STUDENT_CARD";
         public const string FLAG_CH2_INTRO_SEEN = "CH2_INTRO_SEEN";
         public const string FLAG_Q06_ACCEPTED = "Q06_ACCEPTED";
         public const string FLAG_DRINK_TRACE_AREA06 = "DRINK_TRACE_AREA06";
@@ -124,5 +169,13 @@ namespace HocKyDauTien.Game.Contracts
 
         public static string GenderDisplayName(GenderId gender) =>
             gender == GenderId.Male ? "Nam" : "Nữ";
+
+        public static string DayShiftDisplayName(DayShiftId shift) =>
+            shift switch
+            {
+                DayShiftId.Morning => "Ca Sáng",
+                DayShiftId.Afternoon => "Ca Chiều",
+                _ => "Ca Đêm"
+            };
     }
 }

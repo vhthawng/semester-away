@@ -11,10 +11,24 @@ namespace HocKyDauTien.Game.Contracts
     }
 
     [Serializable]
+    public sealed class QuestCooldownEntry
+    {
+        public string questId;
+        public float remainingSeconds;
+    }
+
+    [Serializable]
     public sealed class SaveSlotData
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int MinSupportedSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
         public const int MaxRelationshipLevel = 2;
+
+        public const int DefaultStartingCoins = 0;
+        public const float DefaultMaxStamina = 100f;
+        public const float DefaultMaxSanity = 100f;
+        public const int PassingKnowledgeThreshold = 300;
+        public const float DayDurationSeconds = 720f;
 
         public int schemaVersion = CurrentSchemaVersion;
         public int slotIndex = 1;
@@ -24,6 +38,23 @@ namespace HocKyDauTien.Game.Contracts
         public int currentChapter = 1;
         public string currentAreaId = GameIds.AREA_01;
         public string safeSpawnId = "entrance";
+
+        // Core survival stats & progression (Phase 1 & 2)
+        public int coins = DefaultStartingCoins;
+        public float stamina = DefaultMaxStamina;
+        public float maxStamina = DefaultMaxStamina;
+        public float sanity = DefaultMaxSanity;
+        public float maxSanity = DefaultMaxSanity;
+        public int knowledge;
+        public int friendlyPoints;
+
+        public int dayIndex = 1;
+        public float dayElapsedSeconds;
+        public bool hasStudentCard;
+        public bool fastTravelDormUnlocked;
+        public bool isReadyToGoHome;
+
+        public List<QuestCooldownEntry> questCooldowns = new List<QuestCooldownEntry>();
 
         public List<string> activeQuests = new List<string>();
         public List<string> completedQuests = new List<string>();
@@ -45,6 +76,18 @@ namespace HocKyDauTien.Game.Contracts
         public bool endingConfirmed;
         public bool endingSeen;
 
+        public DayShiftId CurrentShift
+        {
+            get
+            {
+                float wrapped = dayElapsedSeconds % DayDurationSeconds;
+                if (wrapped < 0f) wrapped += DayDurationSeconds;
+                if (wrapped < 240f) return DayShiftId.Morning;
+                if (wrapped < 480f) return DayShiftId.Afternoon;
+                return DayShiftId.Night;
+            }
+        }
+
         public static SaveSlotData CreateNew(int slotIndex, PlayerProfile profile)
         {
             var data = new SaveSlotData
@@ -55,7 +98,16 @@ namespace HocKyDauTien.Game.Contracts
                 profile = profile != null ? profile.Clone() : new PlayerProfile(),
                 currentChapter = 1,
                 currentAreaId = GameIds.AREA_01,
-                safeSpawnId = "entrance"
+                safeSpawnId = "entrance",
+                coins = DefaultStartingCoins,
+                stamina = DefaultMaxStamina,
+                maxStamina = DefaultMaxStamina,
+                sanity = DefaultMaxSanity,
+                maxSanity = DefaultMaxSanity,
+                knowledge = 0,
+                friendlyPoints = 0,
+                dayIndex = 1,
+                dayElapsedSeconds = 0f
             };
             return data;
         }
@@ -71,6 +123,19 @@ namespace HocKyDauTien.Game.Contracts
                 currentChapter = currentChapter,
                 currentAreaId = currentAreaId,
                 safeSpawnId = safeSpawnId,
+                coins = coins,
+                stamina = stamina,
+                maxStamina = maxStamina,
+                sanity = sanity,
+                maxSanity = maxSanity,
+                knowledge = knowledge,
+                friendlyPoints = friendlyPoints,
+                dayIndex = dayIndex,
+                dayElapsedSeconds = dayElapsedSeconds,
+                hasStudentCard = hasStudentCard,
+                fastTravelDormUnlocked = fastTravelDormUnlocked,
+                isReadyToGoHome = isReadyToGoHome,
+                questCooldowns = new List<QuestCooldownEntry>(),
                 activeQuests = new List<string>(activeQuests),
                 completedQuests = new List<string>(completedQuests),
                 wonMinigames = new List<string>(wonMinigames),
@@ -84,9 +149,90 @@ namespace HocKyDauTien.Game.Contracts
                 endingConfirmed = endingConfirmed,
                 endingSeen = endingSeen
             };
-            foreach (var r in relationships)
-                copy.relationships.Add(new NpcRelationshipEntry { npcId = r.npcId, level = r.level });
+            if (questCooldowns != null)
+            {
+                foreach (var c in questCooldowns)
+                    copy.questCooldowns.Add(new QuestCooldownEntry { questId = c.questId, remainingSeconds = c.remainingSeconds });
+            }
+            if (relationships != null)
+            {
+                foreach (var r in relationships)
+                    copy.relationships.Add(new NpcRelationshipEntry { npcId = r.npcId, level = r.level });
+            }
             return copy;
+        }
+
+        public void MigrateToCurrentSchema()
+        {
+            if (schemaVersion < 2)
+            {
+                coins = DefaultStartingCoins;
+                maxStamina = DefaultMaxStamina;
+                stamina = DefaultMaxStamina;
+                maxSanity = DefaultMaxSanity;
+                sanity = DefaultMaxSanity;
+                knowledge = 0;
+                friendlyPoints = 0;
+                dayIndex = 1;
+                dayElapsedSeconds = 0f;
+                hasStudentCard = false;
+                fastTravelDormUnlocked = false;
+                isReadyToGoHome = false;
+            }
+
+            if (questCooldowns == null) questCooldowns = new List<QuestCooldownEntry>();
+            if (activeQuests == null) activeQuests = new List<string>();
+            if (completedQuests == null) completedQuests = new List<string>();
+            if (wonMinigames == null) wonMinigames = new List<string>();
+            if (unlockedMemories == null) unlockedMemories = new List<string>();
+            if (seenMemories == null) seenMemories = new List<string>();
+            if (relationships == null) relationships = new List<NpcRelationshipEntry>();
+            if (appliedRelationshipEvents == null) appliedRelationshipEvents = new List<string>();
+            if (storyFlags == null) storyFlags = new List<string>();
+            if (selectedEndingMemories == null) selectedEndingMemories = new List<string>();
+
+            if (maxStamina <= 0f) maxStamina = DefaultMaxStamina;
+            if (maxSanity <= 0f) maxSanity = DefaultMaxSanity;
+            stamina = Math.Max(0f, Math.Min(maxStamina, stamina));
+            sanity = Math.Max(0f, Math.Min(maxSanity, sanity));
+            if (coins < 0) coins = 0;
+            if (knowledge < 0) knowledge = 0;
+            if (friendlyPoints < 0) friendlyPoints = 0;
+            if (dayIndex < 1) dayIndex = 1;
+            if (dayElapsedSeconds < 0f) dayElapsedSeconds = 0f;
+
+            schemaVersion = CurrentSchemaVersion;
+        }
+
+        public float GetQuestCooldown(string questId)
+        {
+            if (string.IsNullOrEmpty(questId) || questCooldowns == null) return 0f;
+            var entry = questCooldowns.Find(c => c.questId == questId);
+            return entry != null && entry.remainingSeconds > 0f ? entry.remainingSeconds : 0f;
+        }
+
+        public void SetQuestCooldown(string questId, float remainingSeconds)
+        {
+            if (string.IsNullOrEmpty(questId)) return;
+            if (questCooldowns == null) questCooldowns = new List<QuestCooldownEntry>();
+
+            float clamped = Math.Max(0f, remainingSeconds);
+            var entry = questCooldowns.Find(c => c.questId == questId);
+            if (clamped <= 0f)
+            {
+                if (entry != null) questCooldowns.Remove(entry);
+                return;
+            }
+
+            if (entry == null)
+            {
+                entry = new QuestCooldownEntry { questId = questId, remainingSeconds = clamped };
+                questCooldowns.Add(entry);
+            }
+            else
+            {
+                entry.remainingSeconds = clamped;
+            }
         }
 
         public bool TryUnlockMemory(string memoryId)

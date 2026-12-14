@@ -104,6 +104,13 @@ namespace HocKyDauTien.Game.Save
                 }
 
                 var parsed = JsonUtility.FromJson<SaveSlotData>(raw);
+                if (parsed != null &&
+                    parsed.schemaVersion >= SaveSlotData.MinSupportedSchemaVersion &&
+                    parsed.schemaVersion < SaveSlotData.CurrentSchemaVersion)
+                {
+                    parsed.MigrateToCurrentSchema();
+                }
+
                 if (!ValidateLoadedSlot(parsed, clamped, out string validationError))
                 {
                     summary.status = SaveSlotStatus.Corrupted;
