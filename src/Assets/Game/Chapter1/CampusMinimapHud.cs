@@ -3,11 +3,12 @@ using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HocKyDauTien.Game.Chapter1
 {
     /// <summary>
-    /// Live corner Minimap (bottom-left) displaying the Đông Hòa KHTN campus layout,
+    /// Live corner Minimap (bottom-left) displaying the Đông Hòa KHTN campus diagram,
     /// live player dot, and current quest target indicator. Automatically adapts when inside Tòa B floors.
     /// </summary>
     public sealed class CampusMinimapHud : MonoBehaviour
@@ -21,6 +22,7 @@ namespace HocKyDauTien.Game.Chapter1
         [SerializeField] Chapter1Controller chapterController;
 
         static readonly Rect CampusWorldRect = new Rect(-50f, -24f, 102f, 54f);
+        Sprite runtimeMinimapSprite;
 
         public bool IsVisible => minimapRoot != null && minimapRoot.activeSelf;
 
@@ -34,6 +36,72 @@ namespace HocKyDauTien.Game.Chapter1
             zoneTitleText = titleTxt;
             player = explorer;
             chapterController = ch1;
+        }
+
+        void Awake()
+        {
+            ApplyDiagramMinimapSprite();
+        }
+
+        void ApplyDiagramMinimapSprite()
+        {
+            if (mapCanvasRect == null) return;
+
+            var sp = Resources.Load<Sprite>("UI/DongHoaCampusMinimap");
+            if (sp == null)
+            {
+                var tex = Resources.Load<Texture2D>("UI/DongHoaCampusMinimap");
+                if (tex != null)
+                {
+                    runtimeMinimapSprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                    sp = runtimeMinimapSprite;
+                }
+            }
+            if (sp == null) return;
+
+            var mapImage = mapCanvasRect.GetComponent<Image>();
+            if (mapImage != null)
+            {
+                mapImage.sprite = sp;
+                mapImage.type = Image.Type.Simple;
+                mapImage.color = Color.white;
+                mapImage.preserveAspect = false;
+            }
+
+            // Hide any legacy flat-rectangle blocks if running on an un-rebuilt scene
+            for (int i = 0; i < mapCanvasRect.childCount; i++)
+            {
+                var child = mapCanvasRect.GetChild(i);
+                if (child == playerDot || child == targetDot) continue;
+                child.gameObject.SetActive(false);
+            }
+
+            EnsureDotVisibility(targetDot);
+            EnsureDotVisibility(playerDot);
+
+            if (minimapRoot != null)
+            {
+                var rootRt = minimapRoot.GetComponent<RectTransform>();
+                if (rootRt != null && rootRt.sizeDelta.x < 300f)
+                    rootRt.sizeDelta = new Vector2(306f, 186f);
+            }
+        }
+
+        static void EnsureDotVisibility(RectTransform dot)
+        {
+            if (dot == null) return;
+            dot.gameObject.SetActive(true);
+            dot.SetAsLastSibling();
+            if (dot.Find("Inner") == null)
+            {
+                dot.sizeDelta = new Vector2(12f, 12f);
+                if (dot.GetComponent<Outline>() == null)
+                {
+                    var outline = dot.gameObject.AddComponent<Outline>();
+                    outline.effectColor = Color.white;
+                    outline.effectDistance = new Vector2(1.6f, -1.6f);
+                }
+            }
         }
 
         void LateUpdate()

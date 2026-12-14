@@ -621,12 +621,32 @@ namespace HocKyDauTien.Game.Editor
         static CampusMinimapHud BuildCornerMinimapHud(Transform canvasRoot, TMP_FontAsset bodyBold, Sprite frameSp,
             PlayerExplorer explorer, Chapter1Controller ch1Ctrl)
         {
+            var minimapImp = AssetImporter.GetAtPath(UiTheme.DongHoaMinimapPath) as TextureImporter;
+            if (minimapImp != null)
+            {
+                bool reimport = minimapImp.textureType != TextureImporterType.Sprite
+                    || minimapImp.spriteImportMode != SpriteImportMode.Single
+                    || minimapImp.mipmapEnabled
+                    || minimapImp.textureCompression != TextureImporterCompression.Uncompressed;
+                if (reimport)
+                {
+                    minimapImp.textureType = TextureImporterType.Sprite;
+                    minimapImp.spriteImportMode = SpriteImportMode.Single;
+                    minimapImp.spritePixelsPerUnit = 100f;
+                    minimapImp.mipmapEnabled = false;
+                    minimapImp.filterMode = FilterMode.Bilinear;
+                    minimapImp.textureCompression = TextureImporterCompression.Uncompressed;
+                    minimapImp.alphaIsTransparency = true;
+                    minimapImp.SaveAndReimport();
+                }
+            }
+
             var root = UiFactory.CreatePanel("CampusMinimapHud", canvasRoot, Color.white, frameSp, false, 1.3f);
             root.rectTransform.anchorMin = new Vector2(0f, 0f);
             root.rectTransform.anchorMax = new Vector2(0f, 0f);
             root.rectTransform.pivot = new Vector2(0f, 0f);
             root.rectTransform.anchoredPosition = new Vector2(20f, 18f);
-            root.rectTransform.sizeDelta = new Vector2(236f, 152f);
+            root.rectTransform.sizeDelta = new Vector2(306f, 186f);
 
             var title = UiFactory.CreateText("MinimapTitle", root.transform, "Minimap · Cổng trường", bodyBold, 11.5f, UiTheme.WoodBrown, TextAlignmentOptions.Center, FontStyles.Bold);
             title.rectTransform.anchorMin = new Vector2(0f, 1f);
@@ -635,45 +655,25 @@ namespace HocKyDauTien.Game.Editor
             title.rectTransform.anchoredPosition = new Vector2(0f, -6f);
             title.rectTransform.sizeDelta = new Vector2(-12f, 18f);
 
-            // Inner map canvas (mapped linearly to CampusBounds [-50..52] x [-24..30])
-            var mapArea = UiFactory.CreatePanel("MapArea", root.transform, new Color(0.67f, 0.78f, 0.58f, 1f), null, false);
+            // Official Đông Hòa diagram sprite mapped 1:1 to CampusWorldRect [-50..52] x [-24..30]
+            var minimapSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.DongHoaMinimapPath);
+            var mapArea = UiFactory.CreatePanel("MapArea", root.transform,
+                minimapSp != null ? Color.white : new Color(0.67f, 0.78f, 0.58f, 1f), minimapSp, false);
+            mapArea.preserveAspect = false;
             UiFactory.StretchFill(mapArea.rectTransform, 10f, 10f, 10f, 26f);
 
-            void AddMapBlock(string name, float wx, float wy, float ww, float wh, Color col, string label = "")
+            var rounded = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.RoundedSpritePath);
+            UnityEngine.UI.Image CreateRingMarker(string markerName, Color innerColor)
             {
-                float xMin = Mathf.Clamp01((wx - ww * 0.5f - (-50f)) / 102f);
-                float xMax = Mathf.Clamp01((wx + ww * 0.5f - (-50f)) / 102f);
-                float yMin = Mathf.Clamp01((wy - wh * 0.5f - (-24f)) / 54f);
-                float yMax = Mathf.Clamp01((wy + wh * 0.5f - (-24f)) / 54f);
-                var blk = UiFactory.CreatePanel(name, mapArea.transform, col, null, false);
-                blk.rectTransform.anchorMin = new Vector2(xMin, yMin);
-                blk.rectTransform.anchorMax = new Vector2(xMax, yMax);
-                blk.rectTransform.offsetMin = Vector2.zero;
-                blk.rectTransform.offsetMax = Vector2.zero;
-                if (!string.IsNullOrEmpty(label))
-                {
-                    var lbl = UiFactory.CreateText("L", blk.transform, label, bodyBold, 8.5f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
-                    UiFactory.StretchFill(lbl.rectTransform);
-                }
+                var ring = UiFactory.CreatePanel(markerName, mapArea.transform, Color.white, rounded, false);
+                ring.rectTransform.sizeDelta = new Vector2(14f, 14f);
+                var core = UiFactory.CreatePanel("Inner", ring.transform, innerColor, rounded, false);
+                UiFactory.StretchFill(core.rectTransform, 2.5f, 2.5f, 2.5f, 2.5f);
+                return ring;
             }
 
-            // Campus Roads & Landmarks on Minimap
-            AddMapBlock("MainRoad", 10.6f, 1.5f, 4.5f, 44f, new Color(0.75f, 0.74f, 0.69f, 1f));
-            AddMapBlock("AcademicRow", -18f, -1f, 62f, 4f, new Color(0.86f, 0.82f, 0.72f, 1f));
-            AddMapBlock("ToaA_E", -18f, 1.5f, 52f, 4.2f, new Color(0.76f, 0.56f, 0.34f, 1f));
-            AddMapBlock("ToaB_HL", -30.5f, 1.5f, 9f, 5.2f, new Color(0.16f, 0.34f, 0.58f, 1f), "B");
-            AddMapBlock("CanTin", -7.5f, 12f, 8f, 4.5f, new Color(0.72f, 0.38f, 0.28f, 1f), "CT");
-            AddMapBlock("B42", 4.0f, 13.5f, 8f, 4.5f, new Color(0.70f, 0.52f, 0.32f, 1f));
-            AddMapBlock("Pond", 24.8f, 1.5f, 8f, 6.5f, new Color(0.28f, 0.58f, 0.72f, 1f));
-            AddMapBlock("ToaFG", 39.5f, 1.5f, 14f, 4.5f, new Color(0.72f, 0.54f, 0.34f, 1f));
-            AddMapBlock("Gate", 10.6f, -20f, 12f, 3.2f, new Color(0.32f, 0.48f, 0.34f, 1f));
-
-            var rounded = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.RoundedSpritePath);
-            var targetDot = UiFactory.CreatePanel("TargetDot", mapArea.transform, new Color(0.95f, 0.72f, 0.12f, 1f), rounded, false);
-            targetDot.rectTransform.sizeDelta = new Vector2(10f, 10f);
-
-            var playerDot = UiFactory.CreatePanel("PlayerDot", mapArea.transform, new Color(0.92f, 0.18f, 0.16f, 1f), rounded, false);
-            playerDot.rectTransform.sizeDelta = new Vector2(10f, 10f);
+            var targetDot = CreateRingMarker("TargetDot", new Color(0.95f, 0.72f, 0.12f, 1f));
+            var playerDot = CreateRingMarker("PlayerDot", new Color(0.92f, 0.18f, 0.16f, 1f));
 
             var hud = canvasRoot.gameObject.AddComponent<CampusMinimapHud>();
             hud.WireReferences(root.gameObject, mapArea.rectTransform, playerDot.rectTransform, targetDot.rectTransform, title, explorer, ch1Ctrl);

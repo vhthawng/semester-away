@@ -48,6 +48,7 @@ namespace HocKyDauTien.Game.UI
         public const string WoodArrowLeftPath = CozyRoot + "WoodArrowLeft.png";
         public const string WoodArrowRightPath = CozyRoot + "WoodArrowRight.png";
         public const string WoodWalkFootprintsPath = CozyRoot + "WoodWalkFootprints.png";
+        public const string DongHoaMinimapPath = CozyRoot + "DongHoaCampusMinimap.png";
 
         static Color Hex(string html)
         {
