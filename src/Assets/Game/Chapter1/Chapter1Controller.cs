@@ -399,6 +399,14 @@ namespace HocKyDauTien.Game.Chapter1
             if (slot == null || !slot.completedQuests.Contains(GameIds.Q_01) || !slot.completedQuests.Contains(GameIds.Q_02))
                 return;
 
+            bool alreadyCh2 = slot.currentChapter >= 2 && slot.storyFlags.Contains(GameIds.FLAG_CH1_MOM_TRANSITION_SEEN);
+            if (alreadyCh2 && Application.CanStreamedLevelBeLoaded("Chapter2_Integration"))
+            {
+                if (gateModalRoot != null) gateModalRoot.SetActive(false);
+                UnityEngine.SceneManagement.SceneManager.LoadScene("Chapter2_Integration");
+                return;
+            }
+
             slot.currentChapter = 2;
             slot.currentAreaId = GameIds.AREA_02;
             if (!slot.storyFlags.Contains(GameIds.FLAG_CH1_MOM_TRANSITION_SEEN))

@@ -192,6 +192,7 @@ namespace HocKyDauTien.Game.Chapter1
                 ? slot.profile.playerName
                 : "Tân sinh viên";
             bool ch2Sent = slot != null && (slot.currentChapter >= 2 || slot.storyFlags.Contains(GameIds.FLAG_CH1_MOM_TRANSITION_SEEN));
+            bool ch3Sent = slot != null && (slot.currentChapter >= 3 || slot.storyFlags.Contains(GameIds.FLAG_CH2_MOM_TRANSITION_SEEN));
 
             if (messageThreadText != null)
             {
@@ -205,6 +206,13 @@ namespace HocKyDauTien.Game.Chapter1
                         "\n\n<b>[Trưa nay · 11:30] Mẹ (FAM-01):</b>\n" +
                         "\"Tìm được lớp chưa con? Nhớ giữ gìn sức khỏe, học vui và ghé sinh hoạt CLB với các bạn nhé!\"\n" +
                         "<i>(Đã mở khóa Chương 2 — Hòa nhập)</i>";
+                }
+                if (ch3Sent)
+                {
+                    thread +=
+                        "\n\n<b>[Tối cuối tuần · 19:45] Mẹ (FAM-01):</b>\n" +
+                        "\"Nghe con kể sinh hoạt CLB vui quá ha! Tuần sau vào giữa kỳ nhớ ăn uống đều đặn, đừng thức khuya quá nhé con.\"\n" +
+                        "<i>(Đã mở khóa Chương 3 — Giữa kỳ)</i>";
                 }
                 messageThreadText.text = thread;
             }

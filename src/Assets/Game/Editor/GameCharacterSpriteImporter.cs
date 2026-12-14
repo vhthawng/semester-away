@@ -48,9 +48,10 @@ namespace HocKyDauTien.Game.Editor
                 return;
             }
 
-            if (assetPath.StartsWith("Assets/Game/Art/Chapter1/"))
+            if (assetPath.StartsWith("Assets/Game/Art/Chapter1/") || assetPath.StartsWith("Assets/Game/Art/Chapter2/"))
             {
                 bool isTile = assetPath.Contains("/tile-") || assetPath.Contains("railing-32bit");
+                bool isUiIcon = assetPath.Contains("/cup-") || assetPath.Contains("/ing-");
                 if (isTile)
                 {
                     importer.textureType = TextureImporterType.Default;
@@ -59,6 +60,10 @@ namespace HocKyDauTien.Game.Editor
                     importer.wrapMode = TextureWrapMode.Repeat;
                     importer.textureCompression = TextureImporterCompression.Uncompressed;
                     importer.maxTextureSize = 2048;
+                }
+                else if (isUiIcon)
+                {
+                    ConfigureSprite(importer, 48f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
                 }
                 else
                 {

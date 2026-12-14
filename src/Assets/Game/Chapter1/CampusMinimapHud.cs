@@ -114,8 +114,15 @@ namespace HocKyDauTien.Game.Chapter1
             if (hideForHometown) return;
 
             var zone = chapterController != null ? chapterController.CurrentZone : Chapter1Zone.CourtyardArea01;
+            bool inCh2ClubInterior = chapterController == null && player.transform.position.x > 80f;
             Vector2 worldPos;
-            if (zone == Chapter1Zone.CourtyardArea01)
+            if (inCh2ClubInterior)
+            {
+                worldPos = new Vector2(-16.8f, 10.6f);
+                if (zoneTitleText != null)
+                    zoneTitleText.text = "AREA-06 · Quán nước & CLB";
+            }
+            else if (zone == Chapter1Zone.CourtyardArea01)
             {
                 worldPos = player.transform.position;
                 if (zoneTitleText != null)
@@ -125,7 +132,7 @@ namespace HocKyDauTien.Game.Chapter1
                     {
                         GameIds.AREA_01 => "Minimap · Cổng trường",
                         GameIds.AREA_05 => "Minimap · Căn-tin",
-                        GameIds.AREA_06 => "Minimap · Vườn Điều & Hồ",
+                        GameIds.AREA_06 => "Minimap · Quán nước & CLB",
                         _ => "Minimap · Khuôn viên KHTN"
                     };
                 }
@@ -154,6 +161,13 @@ namespace HocKyDauTien.Game.Chapter1
         void UpdateTargetDot(SaveSlotData slot)
         {
             if (targetDot == null) return;
+            if (slot != null && slot.currentChapter >= 2 && chapterController == null)
+            {
+                bool q6Done = slot.completedQuests.Contains(GameIds.Q_06);
+                PlaceDot(targetDot, q6Done ? new Vector2(10.6f, -18.5f) : new Vector2(-16.8f, 10.6f));
+                return;
+            }
+
             bool q1Done = slot != null && slot.completedQuests.Contains(GameIds.Q_01);
             bool q2Done = slot != null && slot.completedQuests.Contains(GameIds.Q_02);
 

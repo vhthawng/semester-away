@@ -1,0 +1,12 @@
+{
+  "dialogueId": "DIA_CH2_CLUB_BOOKSHELF",
+  "startNodeId": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "speakerId": "",
+      "speakerName": "Kệ Sách & Boardgame CLB",
+      "text": "Kệ đầy ắp hộp Uno, Mèo Nổ, Ma Sói cùng mấy cuốn đề cương Giải tích truyền tay nhau từ khóa trước."
+    }
+  ]
+}

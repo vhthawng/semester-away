@@ -30,6 +30,10 @@ Các phần đã triển khai và kiểm chứng Play Mode trên nhánh `main`:
   - **Tòa B 3 tầng** (`B101–B104`, `B201–B204`, `B301–B304`) nối bằng cầu thang lên/xuống, ban công nhìn ra khuôn viên và nút Gợi ý `MG-03`.
   - **Lớp B204**: Giảng viên đứng trên bục gỗ cạnh bảng xanh, Vy ngồi dãy bàn đầu, 4×3 (12) bàn học, máy lạnh, màn chiếu, hội thoại chào lớp mới và vết phấn `"Chào lớp mới!"`.
   - Cổng chuyển Chương 1 → Chương 2 (`Q-01` + `Q-02`) và lưu/tải đa ô lưu không lặp thưởng.
+- **Chương 2 — Hòa nhập (`Chapter2_Integration.unity`, `AREA-06`)**:
+  - Công trình **Quán nước & Khu sinh hoạt CLB (`AREA-06`)** 32-bit Hi-Bit đặt ngay bên trái Căn-tin trên khuôn viên Đông Hòa, kèm nội thất CLB ấm cúng (quầy pha nước, 3 bàn CLB, bảng phấn menu, bảng thông báo CLB, Vy + 2 thành viên CLB Khoa & Thảo).
+  - **Minigame `MG-04` (Pha nước theo đơn)**: 5 nguyên liệu × 2 ly nối tiếp (Trà đào đá cho Vy + Trà sữa đào cho CLB) + bước **Khuấy đều (3 nhịp)**, không đếm ngược, nút Gợi ý giữ nguyên tiến độ, tách biệt chặt **thắng `MG-04` (nhân vật cầm ly nước thật ngoài thế giới + huy hiệu HUD, tự lưu)** ↔ **giao ly cho Vy (`Q-06_DONE`, `MEM-03`, `+1` quan hệ, dấu vết môi trường tờ sinh hoạt + ly nước)**.
+  - Hội thoại phụ **`DIA-01`** sau `MEM-03` và cổng chuyển Chương 2 → Chương 3 (gặp `NPC-02` Anh Tuấn ở sân).
 
 #### Mở và chạy thử trong Unity
 
@@ -44,6 +48,7 @@ Các phần đã triển khai và kiểm chứng Play Mode trên nhánh `main`:
    - `Học Kỳ Đầu Tiên → 01 - Build Character Create & Playground`
    - `Học Kỳ Đầu Tiên → 02 - Build Main Menu Scene`
    - `Học Kỳ Đầu Tiên → 03 - Build Chapter 1 Scene`
+   - `Học Kỳ Đầu Tiên → 04 - Build Chapter 2 Scene`
    - `Học Kỳ Đầu Tiên → Verify ...` (chạy từng bộ kiểm thử Play Mode tự động).
 
 #### Hướng dẫn tiếp nối cho thành viên cùng nhóm

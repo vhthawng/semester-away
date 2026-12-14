@@ -1,0 +1,14 @@
+{
+  "dialogueId": "DIA_CH2_CLUB_KHOA",
+  "startNodeId": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "speakerId": "",
+      "speakerName": "Khoa (Ban Âm nhạc CLB)",
+      "text": "Chào {playerName}! Mình đang chỉnh lại dây đàn guitar để lát tụi mình hát acoustic mở màn buổi sinh hoạt đó. Cậu pha xong trà đào cho Vy chưa?",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}
