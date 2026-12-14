@@ -74,6 +74,7 @@ namespace HocKyDauTien.Game.Contracts
         // Main NPCs & Family
         public const string NPC_01 = "NPC-01";
         public const string NPC_02 = "NPC-02";
+        public const string NPC_LECTURER = "NPC-LECTURER";
         public const string FAM_01 = "FAM-01";
 
         // Key story flags
@@ -82,6 +83,11 @@ namespace HocKyDauTien.Game.Contracts
         public const string FLAG_HEARD_01 = "HEARD_01";
         public const string FLAG_HEARD_02 = "HEARD_02";
         public const string FLAG_ENDING_SEEN = "ENDING_SEEN";
+        public const string FLAG_CH1_INTRO_SEEN = "CH1_INTRO_SEEN";
+        public const string FLAG_KNOWS_ROOM_B204 = "KNOWS_ROOM_B204";
+        public const string FLAG_READ_SCHEDULE_BOARD = "READ_SCHEDULE_BOARD";
+        public const string FLAG_CHALK_TRACE_AREA03 = "CHALK_TRACE_AREA03";
+        public const string FLAG_CH1_MOM_TRANSITION_SEEN = "CH1_MOM_TRANSITION_SEEN";
 
         // Default appearance option IDs
         public const string HAIR_MALE_BUZZ = "hair_male_buzz";

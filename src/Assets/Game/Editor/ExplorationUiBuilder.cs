@@ -90,6 +90,9 @@ namespace HocKyDauTien.Game.Editor
                 }
             };
 
+            catalog.momPortrait = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/NPC/Me/portrait.png");
+            catalog.lecturerPortrait = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/NPC/Lecturer/portrait.png");
+
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             return catalog;
@@ -113,56 +116,12 @@ namespace HocKyDauTien.Game.Editor
         {
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
-            // Configure DialogueBoxFrame 9-slice
             if (File.Exists(DialogueFramePath))
-            {
-                var imp = AssetImporter.GetAtPath(DialogueFramePath) as TextureImporter;
-                if (imp != null)
-                {
-                    imp.textureType = TextureImporterType.Sprite;
-                    imp.spriteImportMode = SpriteImportMode.Single;
-                    imp.spritePixelsPerUnit = 100f;
-                    imp.spriteBorder = new Vector4(72f, 52f, 72f, 52f);
-                    imp.filterMode = FilterMode.Bilinear;
-                    imp.mipmapEnabled = false;
-                    imp.textureCompression = TextureImporterCompression.Uncompressed;
-                    imp.SaveAndReimport();
-                }
-            }
+                AssetDatabase.ImportAsset(DialogueFramePath, ImportAssetOptions.ForceUpdate);
 
-            // Configure NPC sprites (384x384 sheets with foot pivot, portraits with center pivot)
             foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Game/Art/NPC", "Assets/Game/Art/Memories" }))
             {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                var imp = AssetImporter.GetAtPath(path) as TextureImporter;
-                if (imp == null) continue;
-                bool isNpcWalkFrame = path.Contains("/Art/NPC/") && !path.EndsWith("portrait.png");
-                bool changed = imp.textureType != TextureImporterType.Sprite
-                    || imp.spriteImportMode != SpriteImportMode.Single
-                    || imp.mipmapEnabled;
-
-                imp.textureType = TextureImporterType.Sprite;
-                imp.spriteImportMode = SpriteImportMode.Single;
-                imp.mipmapEnabled = false;
-                imp.filterMode = FilterMode.Bilinear;
-                imp.textureCompression = TextureImporterCompression.Uncompressed;
-
-                if (isNpcWalkFrame)
-                {
-                    imp.spritePixelsPerUnit = 128f;
-                    var settings = new TextureImporterSettings();
-                    imp.ReadTextureSettings(settings);
-                    settings.spriteAlignment = (int)SpriteAlignment.Custom;
-                    settings.spritePivot = new Vector2(0.5f, 12f / 384f);
-                    imp.SetTextureSettings(settings);
-                    changed = true;
-                }
-                else
-                {
-                    imp.spritePixelsPerUnit = 100f;
-                }
-
-                if (changed) imp.SaveAndReimport();
+                AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate);
             }
         }
 
@@ -170,7 +129,25 @@ namespace HocKyDauTien.Game.Editor
             Canvas hudCanvas, PlayerExplorer explorer, Sprite shadowSprite,
             out Button journalHudButton, out MemoryJournalUI journalUi)
         {
-            var catalog = BuildOrLoadMemoryCatalog();
+            BuildExplorationUiKit(hudCanvas, explorer, out _, out journalHudButton, out journalUi, out _, out _, -436f);
+
+            // Spawn Sandbox World Interactables: NPC-01 Vy, NPC-02 Tuan, Campus Notice Board
+            SpawnNpc("NPC_Vy", GameIds.NPC_01, "Vy", "Trò chuyện với Vy", "Content/Dialogues/npc01_vy_intro",
+                new Vector3(-2.1f, 0.8f, 0f), "Assets/Game/Art/NPC/Vy", shadowSprite);
+
+            SpawnNpc("NPC_Tuan", GameIds.NPC_02, "Anh Tuấn", "Trò chuyện với anh Tuấn", "Content/Dialogues/npc02_tuan_intro",
+                new Vector3(2.2f, 0.8f, 0f), "Assets/Game/Art/NPC/Tuan", shadowSprite);
+
+            SpawnNoticeBoard(new Vector3(0f, 2.7f, 0f), shadowSprite);
+        }
+
+        public static void BuildExplorationUiKit(
+            Canvas hudCanvas, PlayerExplorer explorer,
+            out MemoryCatalog catalog, out Button journalHudButton, out MemoryJournalUI journalUi,
+            out DialogueRunner dialogueRunner, out InteractionDetector detector,
+            float journalButtonRightOffset = -436f)
+        {
+            catalog = BuildOrLoadMemoryCatalog();
 
             var displayFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiTheme.DisplayFontPath);
             var displayBold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiTheme.DisplayBoldPath) ?? displayFont;
@@ -188,66 +165,56 @@ namespace HocKyDauTien.Game.Editor
             var greenBtnSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.GreenButtonPrimaryPath);
             var nameplateSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.WoodNameplateRibbonPath);
 
-            // 1. Spawn World Interactables: NPC-01 Vy, NPC-02 Tuan, Campus Notice Board
-            SpawnNpc("NPC_Vy", GameIds.NPC_01, "Vy", "Trò chuyện với Vy", "Content/Dialogues/npc01_vy_intro",
-                new Vector3(-2.1f, 0.8f, 0f), "Assets/Game/Art/NPC/Vy", shadowSprite);
-
-            SpawnNpc("NPC_Tuan", GameIds.NPC_02, "Anh Tuấn", "Trò chuyện với anh Tuấn", "Content/Dialogues/npc02_tuan_intro",
-                new Vector3(2.2f, 0.8f, 0f), "Assets/Game/Art/NPC/Tuan", shadowSprite);
-
-            SpawnNoticeBoard(new Vector3(0f, 2.7f, 0f), shadowSprite);
-
-            // 2. HUD Button: Sổ Kỷ niệm (Tab) placed cleanly next to Lưu & Về Menu
+            // HUD Button: Sổ Kỷ niệm (Tab)
             journalHudButton = UiFactory.CreateCozyButton("BtnOpenJournal", hudCanvas.transform, "Sổ (Tab)", displayBold, woodBtnSelectedSp, UiTheme.InkPrimary, out _, 17f, 1.6f, true);
             var jBtnRt = journalHudButton.GetComponent<RectTransform>();
             jBtnRt.anchorMin = new Vector2(1f, 1f);
             jBtnRt.anchorMax = new Vector2(1f, 1f);
             jBtnRt.pivot = new Vector2(1f, 1f);
-            jBtnRt.anchoredPosition = new Vector2(-436f, -22f);
+            jBtnRt.anchoredPosition = new Vector2(journalButtonRightOffset, -22f);
             jBtnRt.sizeDelta = new Vector2(128f, 48f);
 
-            // 3. Floating [E] Interaction Prompt Pill above bottom hint bar
+            // Floating [E] Interaction Prompt Pill above bottom hint bar
             var promptPanel = UiFactory.CreatePanel("InteractionPrompt", hudCanvas.transform, Color.white, greenBtnSp, false, 1.5f);
             promptPanel.rectTransform.anchorMin = new Vector2(0.5f, 0f);
             promptPanel.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             promptPanel.rectTransform.pivot = new Vector2(0.5f, 0f);
             promptPanel.rectTransform.anchoredPosition = new Vector2(0f, 76f);
-            promptPanel.rectTransform.sizeDelta = new Vector2(360f, 46f);
+            promptPanel.rectTransform.sizeDelta = new Vector2(400f, 46f);
             var promptTxt = UiFactory.CreateText("PromptText", promptPanel.transform, "[E]  Trò chuyện với Vy", displayBold, 18f, UiTheme.InkOnDark, TextAlignmentOptions.Center, FontStyles.Bold);
             UiFactory.StretchFill(promptTxt.rectTransform, 16f, 4f, 16f, 4f);
             promptPanel.gameObject.SetActive(false);
 
-            var detector = explorer.gameObject.AddComponent<InteractionDetector>();
+            detector = explorer.gameObject.AddComponent<InteractionDetector>();
             detector.Configure(explorer, promptPanel.gameObject, promptTxt, 1.85f);
 
-            // 4. Non-blocking Memory Toast (top-right below HUD buttons)
+            // Non-blocking Memory Toast
             var toastUi = BuildMemoryToast(hudCanvas.transform, displayBold, bodyFontBold, sectionBoxSp, slotSelectedSp);
 
-            // 5. Cozy Wood Dialogue Overlay
-            BuildDialogueOverlay(hudCanvas.transform, catalog, toastUi, displayBold, bodyFont, bodyFontBold,
+            // Cozy Wood Dialogue Overlay
+            dialogueRunner = BuildDialogueOverlay(hudCanvas.transform, catalog, toastUi, displayBold, bodyFont, bodyFontBold,
                 dialogueFrameSp ?? sectionBoxSp, slotNormalSp, woodBtnNormalSp, nameplateSp);
 
-            // 6. Cozy Wood Memory Journal Modal (Tab)
+            // Cozy Wood Memory Journal Modal (Tab)
             journalUi = BuildJournalModal(hudCanvas.transform, catalog, displayFont, displayBold, bodyFont, bodyFontBold,
                 modalFrameSp, sectionBoxSp, slotNormalSp, slotSelectedSp, woodBtnNormalSp, woodBtnSelectedSp, greenBtnSp);
         }
 
-        static void SpawnNpc(string goName, string npcId, string displayName, string prompt, string dialogueRes,
+        public static NpcInteractable SpawnNpc(string goName, string npcId, string displayName, string prompt, string dialogueRes,
             Vector3 pos, string spriteFolder, Sprite shadowSprite)
         {
             var go = new GameObject(goName);
             go.transform.position = pos;
-            go.transform.localScale = Vector3.one * 0.68f;
+            go.transform.localScale = Vector3.one * 1.15f;
 
             if (shadowSprite != null)
             {
                 var sh = new GameObject("Shadow");
                 sh.transform.SetParent(go.transform, false);
-                sh.transform.localPosition = new Vector3(0f, -0.04f, 0f);
-                sh.transform.localScale = new Vector3(1.1f, 0.55f, 1f);
+                sh.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+                sh.transform.localScale = new Vector3(1.05f, 1.0f, 1f);
                 var shSr = sh.AddComponent<SpriteRenderer>();
                 shSr.sprite = shadowSprite;
-                shSr.color = new Color(0f, 0f, 0f, 0.34f);
                 shSr.sortingOrder = -5000;
             }
 
@@ -266,6 +233,7 @@ namespace HocKyDauTien.Game.Editor
 
             var npc = go.AddComponent<NpcInteractable>();
             npc.Configure(npcId, displayName, prompt, dialogueRes, sr, down, up, side);
+            return npc;
         }
 
         static void SpawnNoticeBoard(Vector3 pos, Sprite shadowSprite)
@@ -273,11 +241,11 @@ namespace HocKyDauTien.Game.Editor
             var go = new GameObject("CampusNoticeBoard");
             go.transform.position = pos;
 
-            var signSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CampusPrototype/Art/Environment/bang-hieu-truong-v1.png");
+            var signSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CampusPrototype/Art/bang-hieu-truong-v1.png");
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = signSprite;
             sr.sortingOrder = Mathf.RoundToInt(-pos.y * 100f) * 10;
-            go.transform.localScale = Vector3.one * 0.42f;
+            go.transform.localScale = Vector3.one * 1.15f;
 
             var col = go.AddComponent<BoxCollider2D>();
             col.size = new Vector2(2.6f, 0.9f);
@@ -356,7 +324,7 @@ namespace HocKyDauTien.Game.Editor
             box.rectTransform.sizeDelta = new Vector2(1040f, 224f);
 
             var boxHlg = box.gameObject.AddComponent<HorizontalLayoutGroup>();
-            boxHlg.padding = new RectOffset(40, 40, 32, 34);
+            boxHlg.padding = new RectOffset(46, 54, 34, 42);
             boxHlg.spacing = 22f;
             boxHlg.childAlignment = TextAnchor.MiddleLeft;
             boxHlg.childControlWidth = true;
@@ -465,7 +433,7 @@ namespace HocKyDauTien.Game.Editor
             titleTxt.rectTransform.sizeDelta = new Vector2(460f, 50f);
 
             var bodyRt = UiFactory.CreateRect("JournalBody", modalRt);
-            UiFactory.StretchFill(bodyRt, 66f, 52f, 66f, 188f);
+            UiFactory.StretchFill(bodyRt, 66f, 52f, 66f, 212f);
 
             // Top Tab Bar pinned cleanly to top of JournalBody (fixed 46px height!)
             var topRow = UiFactory.CreateRect("JournalTopBar", bodyRt);
@@ -513,7 +481,7 @@ namespace HocKyDauTien.Game.Editor
             gridLayout.spacing = new Vector2(8f, 8f);
             gridLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             gridLayout.constraintCount = 3;
-            gridLayout.cellSize = new Vector2(170f, 134f);
+            gridLayout.cellSize = new Vector2(170f, 128f);
 
             var memCards = new MemoryJournalUI.MemoryCardRefs[9];
             for (int i = 0; i < 9; i++)

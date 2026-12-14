@@ -1,0 +1,14 @@
+{
+  "dialogueId": "DIA_CH1_LECTURER_TALK",
+  "startNodeId": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "speakerId": "NPC-LECTURER",
+      "speakerName": "Thầy Giảng Viên (Giải Tích)",
+      "text": "Học đại học tự học là chính đó em {playerName}. Có bài nào khó cứ mạnh dạn hỏi thầy hoặc rủ bạn Vy ngồi bàn đầu cùng trao đổi nhé!",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}

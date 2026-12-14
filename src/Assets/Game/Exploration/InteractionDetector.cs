@@ -36,9 +36,40 @@ namespace HocKyDauTien.Game.Exploration
 
         void Start()
         {
-            if (player == null) player = FindFirstObjectByType<PlayerExplorer>();
+            if (player == null) player = FindAnyObjectByType<PlayerExplorer>();
             RefreshRegistry();
             UpdatePromptUi(null);
+            InputContextManager.OnContextChanged += HandleContextChanged;
+        }
+
+        void OnDestroy()
+        {
+            InputContextManager.OnContextChanged -= HandleContextChanged;
+        }
+
+        void HandleContextChanged(InputContext prev, InputContext next)
+        {
+            if (!InputContextManager.CanInteract)
+            {
+                currentTarget = null;
+                UpdatePromptUi(null);
+            }
+            else
+            {
+                ForceRefresh();
+            }
+        }
+
+        public void ForceRefresh()
+        {
+            if (player == null || !InputContextManager.CanInteract)
+            {
+                currentTarget = null;
+                UpdatePromptUi(null);
+                return;
+            }
+            currentTarget = FindBestTarget();
+            UpdatePromptUi(currentTarget);
         }
 
         public void RefreshRegistry()

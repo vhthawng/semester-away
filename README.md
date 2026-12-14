@@ -14,18 +14,50 @@ Vòng lặp chính: **khám phá → trò chuyện hoặc làm hoạt động �
 
 Thu thập ảnh để tạo sprite theo [checklist ảnh tham chiếu](art/checklist-anh-tham-chieu.md). Các sprite xem trước nằm trong [art/previews/](art/previews/).
 
-Project Unity hiện nằm trong thư mục `src/` (`src/Assets/`, `src/Packages/`, `src/ProjectSettings/`), dùng phiên bản ghi trong [src/ProjectSettings/ProjectVersion.txt](src/ProjectSettings/ProjectVersion.txt) (`6000.6.9f1`). Hiện tại dự án đã có bản mẫu khuôn viên nhỏ (`CampusPrototype`) để kiểm tra bộ sprite, tỉ lệ, lớp trước sau, va chạm và camera trong Play Mode; gameplay P0 đầy đủ chưa được triển khai.
+Project Unity hiện nằm trong thư mục `src/` (`src/Assets/`, `src/Packages/`, `src/ProjectSettings/`), dùng phiên bản ghi trong [src/ProjectSettings/ProjectVersion.txt](src/ProjectSettings/ProjectVersion.txt) (`6000.6.9f1`). Chuẩn đồ họa 2D thống nhất cho toàn dự án là **32-bit Hi-Bit Pixel Art** (xem [.agents/rules/hibit-32bit-art-style.md](.agents/rules/hibit-32bit-art-style.md)).
 
-### Mở và chạy thử bản mẫu khuôn viên (`CampusPrototype`)
+### Tiến độ hiện tại và cách chạy thử bản game
 
-1. Mở Unity Hub → chọn **Add project from disk** và trỏ vào thư mục `src/` bằng Unity **6000.6.9f1**.
-2. Trong Project window, mở scene `Assets/Scenes/CampusPrototype.unity` (đường dẫn kho mã: [src/Assets/Scenes/CampusPrototype.unity](src/Assets/Scenes/CampusPrototype.unity)).
-3. Nhấn **Play** để đi thử trong khuôn viên nhỏ:
-   - `WASD` hoặc phím mũi tên: di chuyển nhân vật (tốc độ chéo bằng tốc độ thẳng, dừng ngay khi thả phím).
-   - `F`: chuyển qua lại giữa camera đi theo nhân vật và góc nhìn toàn cảnh.
-   - `R`: đưa nhân vật về vị trí xuất phát trước cổng.
-   - `Esc`: tạm dừng / tiếp tục di chuyển.
-4. Nếu cần dựng lại bố cục mặc định từ mã hoặc chạy bộ kiểm tra tự động trong Editor, dùng menu **Campus Prototype → 01 - Rebuild scene** hoặc **Campus Prototype → 02 - Verify Play Mode**.
+Các phần đã triển khai và kiểm chứng Play Mode trên nhánh `main`:
+
+- **Menu chính & 3 ô lưu độc lập** (`MainMenu.unity`): tạo mới / tiếp tục / ghi đè có xác nhận mặc định Hủy, xử lý ô lưu hỏng không tự xóa, cài đặt 3 kênh âm lượng (`SaveSystem`, `SettingsStorage`).
+- **Tạo nhân vật** (`CharacterCreate.unity`): 96 tổ hợp ngoại hình (2 giới tính × 2 kiểu tóc × 2 kiểu mắt × 2 màu da × 6 đồng phục), nhập tên tiếng Việt và chọn quê (Bình Định / Quảng Ngãi).
+- **Hội thoại, Quan hệ & Sổ Kỷ niệm 32-bit**: `DialogueRunner` (typewriter, lựa chọn, chân dung nhân vật), `MemoryJournalUI` (`Tab`, 9 trang `MEM-01..09`), `MemoryToastUI`, 2 NPC chính (`NPC-01` Vy và `NPC-02` Anh Tuấn).
+- **Chương 1 — Ngày đầu trên toàn khuôn viên Đông Hòa** (`Chapter1_FirstDay.unity`):
+  - Bản đồ khuôn viên KHTN cơ sở 2 (Đông Hòa) dựng bằng `CampusSceneBuilder.PopulateDongHoaCampusWorld`, đặt `NPC-01` Vy gần cổng và `NPC-02` Anh Tuấn tại Căn-tin.
+  - **Điện thoại sinh viên (`[P]`)** góc dưới phải có chấm đỏ thông báo tin nhắn Mẹ (`FAM-01`) và tab **Lịch học KHTN** (`B204 — Tầng 2, Tòa B`).
+  - **Minimap trực tiếp** góc dưới trái hiển thị vị trí người chơi, mục tiêu nhiệm vụ và tầng hiện tại.
+  - **Tòa B 3 tầng** (`B101–B104`, `B201–B204`, `B301–B304`) nối bằng cầu thang lên/xuống, ban công nhìn ra khuôn viên và nút Gợi ý `MG-03`.
+  - **Lớp B204**: Giảng viên đứng trên bục gỗ cạnh bảng xanh, Vy ngồi dãy bàn đầu, 4×3 (12) bàn học, máy lạnh, màn chiếu, hội thoại chào lớp mới và vết phấn `"Chào lớp mới!"`.
+  - Cổng chuyển Chương 1 → Chương 2 (`Q-01` + `Q-02`) và lưu/tải đa ô lưu không lặp thưởng.
+
+#### Mở và chạy thử trong Unity
+
+1. Kéo bản mới nhất từ `main` và mở thư mục `src/` bằng Unity **6000.6.9f1**:
+   ```powershell
+   git fetch origin
+   git checkout main
+   git pull origin main
+   ```
+2. Để đi trọn luồng từ đầu, mở [src/Assets/Game/Scenes/MainMenu.unity](src/Assets/Game/Scenes/MainMenu.unity) và nhấn **Play** (hoặc mở thẳng [src/Assets/Game/Scenes/Chapter1_FirstDay.unity](src/Assets/Game/Scenes/Chapter1_FirstDay.unity) để thử ngay Chương 1).
+3. Menu Editor hỗ trợ rebuild scene và kiểm thử nhanh:
+   - `Học Kỳ Đầu Tiên → 01 - Build Character Create & Playground`
+   - `Học Kỳ Đầu Tiên → 02 - Build Main Menu Scene`
+   - `Học Kỳ Đầu Tiên → 03 - Build Chapter 1 Scene`
+   - `Học Kỳ Đầu Tiên → Verify ...` (chạy từng bộ kiểm thử Play Mode tự động).
+
+#### Hướng dẫn tiếp nối cho thành viên cùng nhóm
+
+1. Tạo nhánh riêng từ `main` trước khi làm phần tiếp theo (ví dụ Chương 2–5, Thư viện `MG-01`, Căn-tin `MG-02`, nhánh quê Quảng Ngãi):
+   ```powershell
+   git checkout -b feat/<ten-phan-viec>
+   ```
+2. Tái sử dụng các hệ thống dùng chung hiện có trong `src/Assets/Game/` (`SaveSystem`, `GameSession`, `DialogueRunner`, `MemoryJournalUI`, `PhoneOverlayUI`, `CampusMinimapHud`, `ExplorationUiBuilder`, `CampusSceneBuilder.PopulateDongHoaCampusWorld`) và tổ chức scene/script mới trong thư mục riêng (ví dụ `src/Assets/Game/Chapter2/`) để hạn chế xung đột trực tiếp với `Chapter1_FirstDay.unity`.
+3. Mọi sprite/UI 2D mới cần tuân thủ chuẩn **32-bit Hi-Bit Pixel Art** tại [.agents/rules/hibit-32bit-art-style.md](.agents/rules/hibit-32bit-art-style.md) và giữ đủ file `.meta` khi commit.
+
+### Bản mẫu khuôn viên nhỏ (`CampusPrototype`)
+
+Scene mẫu cũ vẫn được giữ tại [src/Assets/Scenes/CampusPrototype.unity](src/Assets/Scenes/CampusPrototype.unity) (menu **Campus Prototype → 01 - Rebuild scene** / **02 - Verify Play Mode**) để tham chiếu nhanh bố cục sprite và camera.
 
 ## Cấu trúc kho mã
 

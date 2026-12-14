@@ -222,16 +222,17 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                     Advance(5);
                     break;
 
-                case 5: // In GamePlayground: verify Slot 1 loaded with FIT CNTT & Bình Định
-                    if (SceneManager.GetActiveScene().name != "GamePlayground")
+                case 5: // In Chapter1_FirstDay (or GamePlayground fallback): verify Slot 1 loaded with FIT CNTT & Bình Định
+                    string sceneNow = SceneManager.GetActiveScene().name;
+                    if (sceneNow != "Chapter1_FirstDay" && sceneNow != "GamePlayground")
                     {
-                        if (elapsed > 10.0) { Failures.Add("GamePlayground did not load on Continue"); Finish(); }
+                        if (elapsed > 10.0) { Failures.Add("Gameplay scene did not load on Continue"); Finish(); }
                         return;
                     }
                     if (elapsed < 0.30) return;
                     var hud = UnityEngine.Object.FindAnyObjectByType<CharacterPlaygroundHud>();
                     Assert(hud != null && hud.StudentTitleText.text == "Nguyễn Minh Khôi" && hud.StudentDetailText.text.Contains("Ô 1") && hud.StudentDetailText.text.Contains("Bình Định"),
-                        $"GamePlayground restored Slot 1 accurately ({hud?.StudentTitleText?.text} | {hud?.StudentDetailText?.text})");
+                        $"Gameplay scene ({sceneNow}) restored Slot 1 accurately ({hud?.StudentTitleText?.text} | {hud?.StudentDetailText?.text})");
                     Finish();
                     break;
             }

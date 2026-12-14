@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace HocKyDauTien.Game.Core
 {
@@ -22,6 +23,7 @@ namespace HocKyDauTien.Game.Core
         static InputContext current = InputContext.Exploration;
 
         public static InputContext Current => current;
+        public static int LastChangedFrame { get; private set; } = -1;
 
         public static bool CanMove => current == InputContext.Exploration || current == InputContext.MinigameMove;
         public static bool CanInteract => current == InputContext.Exploration;
@@ -34,6 +36,7 @@ namespace HocKyDauTien.Game.Core
             if (current == next) return;
             var prev = current;
             current = next;
+            LastChangedFrame = Time.frameCount;
             OnContextChanged?.Invoke(prev, next);
         }
 

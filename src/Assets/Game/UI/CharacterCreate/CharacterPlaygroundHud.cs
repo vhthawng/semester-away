@@ -38,23 +38,7 @@ namespace HocKyDauTien.Game.UI
 
         void Start()
         {
-            var slot = GameSession.Instance.CurrentSlot;
-            var profile = slot != null
-                ? slot.profile
-                : new PlayerProfile { playerName = "Tân sinh viên" };
-
-            string outfitName = catalog != null && catalog.FindOutfit(profile.outfitId) != null
-                ? catalog.FindOutfit(profile.outfitId).displayName
-                : profile.outfitId;
-
-            if (studentTitleText != null)
-                studentTitleText.text = profile.playerName;
-            if (studentDetailText != null)
-            {
-                string chapterInfo = slot != null ? $"Ô {slot.slotIndex} · Chương {slot.currentChapter} · " : "";
-                string endingTag = slot != null && slot.endingSeen ? " · Đã hoàn thành" : "";
-                studentDetailText.text = $"{chapterInfo}{GameIds.GenderDisplayName(profile.gender)} · {outfitName} · Quê: {GameIds.HometownDisplayName(profile.hometown)}{endingTag}";
-            }
+            RefreshLabels();
 
             if (backToCreateButton != null)
             {
@@ -77,6 +61,27 @@ namespace HocKyDauTien.Game.UI
                     if (memoryJournal == null) memoryJournal = FindFirstObjectByType<MemoryJournalUI>();
                     if (memoryJournal != null) memoryJournal.Toggle();
                 });
+            }
+        }
+
+        public void RefreshLabels()
+        {
+            var slot = GameSession.Instance.CurrentSlot;
+            var profile = slot != null
+                ? slot.profile
+                : new PlayerProfile { playerName = "Tân sinh viên" };
+
+            string outfitName = catalog != null && catalog.FindOutfit(profile.outfitId) != null
+                ? catalog.FindOutfit(profile.outfitId).displayName
+                : profile.outfitId;
+
+            if (studentTitleText != null)
+                studentTitleText.text = profile.playerName;
+            if (studentDetailText != null)
+            {
+                string chapterInfo = slot != null ? $"Ô {slot.slotIndex} · Chương {slot.currentChapter} · " : "";
+                string endingTag = slot != null && slot.endingSeen ? " · Đã hoàn thành" : "";
+                studentDetailText.text = $"{chapterInfo}{GameIds.GenderDisplayName(profile.gender)} · {outfitName} · Quê: {GameIds.HometownDisplayName(profile.hometown)}{endingTag}";
             }
         }
 

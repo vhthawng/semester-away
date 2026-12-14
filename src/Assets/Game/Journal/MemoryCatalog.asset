@@ -91,3 +91,5 @@ MonoBehaviour:
     level0Desc: "Anh sinh vi\xEAn n\u0103m ba n\u0103ng n\u1ED5 b\xEAn khoa CNTT, th\u01B0\u1EDDng tr\u1EF1c h\u1ED7 tr\u1EE3 t\xE2n sinh vi\xEAn quanh c\u0103ng tin v\xE0 CLB."
     level1Desc: "Hay chia s\u1EBB m\u1EB9o h\u1ECDc \u0111\u1EA1i c\u01B0\u01A1ng, \u0111\u1ECBa \u0111i\u1EC3m \u0103n ngon v\xE0 t\xE0i li\u1EC7u th\u01B0 vi\u1EC7n cho \u0111\xE0n em."
     level2Desc: "Ng\u01B0\u1EDDi anh kh\xF3a tr\xEAn \u0111\xE1ng tin c\u1EADy \u2014 lu\xF4n \u0111\u1ED9ng vi\xEAn v\xE0 h\u1ED7 tr\u1EE3 h\u1EBFt m\xECnh m\u1ED7i khi g\u1EB7p vi\u1EC7c kh\xF3."
+  momPortrait: {fileID: 21300000, guid: 43938635f7c0b0549ab1d79c2d68a249, type: 3}
+  lecturerPortrait: {fileID: 21300000, guid: ddd628e3cac43d546bf2de7278e40832, type: 3}

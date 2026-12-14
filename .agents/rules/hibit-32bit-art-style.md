@@ -19,9 +19,10 @@ description: Quy chuẩn mỹ thuật 32-bit Hi-Bit Pixel Art cho toàn bộ tà
    - Mọi asset thế giới phải dùng chung bảng màu nắng ấm (Warm Color Grading), alpha cứng (`0` hoặc `255`), bảng màu lượng tử gọn theo loại asset và **viền 1px tối đổi màu theo vùng** (không dùng viền đen `#000000` cứng và không để viền mờ bán trong suốt).
 
 3. **Thiết lập Unity TextureImporter & Bố cục cảnh**:
-   - Toàn bộ sprite/tile 32-bit Hi-Bit trong `src/Assets/` đặt `Filter Mode = Point`, `Compression = None (Uncompressed)`, `Mip Maps = false`, `Pixels Per Unit = 48`.
+   - Toàn bộ sprite/tile thế giới trong `src/Assets/` đặt `Filter Mode = Point`, `Compression = None (Uncompressed)`, `Mip Maps = false`, `Pixels Per Unit = 48` (riêng bộ khung 9-slice Cozy Wood UI đặt `PPU = 33.3333` để phóng sắc nét trên màn `1440×900`).
    - Nhân vật, cây và công trình đặt pivot ở chân đáy giữa để sắp xếp độ sâu theo trục `Y`.
    - Cảnh chơi luôn có viền bó vỉa gạch ngăn cách giữa cỏ và lối đi, kèm bóng đổ tiếp xúc dưới chân công trình, gốc cây, đồ vật và nhân vật.
 
-4. **Phân tách rõ giữa thế giới Pixel Art và UI tiếng Việt**:
-   - Giao diện Menu chính, Tạo nhân vật, Hộp thoại, Sổ Kỷ niệm và văn bản tiếng Việt dùng phong cách **Cozy Wood HD UI + TextMeshPro Dynamic SDF** (mô hình *HD UI over Hi-Bit Pixel Art*) để chữ tiếng Việt đủ dấu luôn đọc sắc nét ở `1280×720` – `1920×1080`.
+4. **Thống nhất 32-bit Hi-Bit cho cả UI & Thế giới, giữ chữ tiếng Việt Dynamic SDF**:
+   - Toàn bộ khung bảng gỗ Cozy Wood, nút bấm, thẻ chọn, biểu tượng, chân dung NPC và tranh Kỷ niệm đồng bộ chuẩn **32-bit Hi-Bit Pixel Art** (`Filter Mode = Point`, `Uncompressed`, viền 9-slice sắc nét).
+   - Văn bản tiếng Việt (Menu chính, Tạo nhân vật, Hộp thoại, Sổ Kỷ niệm, HUD) giữ chuẩn **TextMeshPro Dynamic SDF (`Baloo 2` + `Be Vietnam Pro`)** để dấu tiếng Việt luôn đọc sắc nét ở `1280×720` – `1920×1080`.

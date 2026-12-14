@@ -24,6 +24,14 @@ namespace HocKyDauTien.Game.Exploration
         public Vector3 InteractionAnchor => transform.position;
         public bool CanInteract => isActiveAndEnabled && !string.IsNullOrEmpty(dialogueResourcePath);
 
+        public string DialogueResourcePath => dialogueResourcePath;
+
+        public void SetDialoguePath(string newPath)
+        {
+            if (!string.IsNullOrEmpty(newPath))
+                dialogueResourcePath = newPath;
+        }
+
         public void Configure(string id, string name, string prompt, string dialoguePath,
             SpriteRenderer sr, Sprite down, Sprite up, Sprite side)
         {
@@ -51,7 +59,7 @@ namespace HocKyDauTien.Game.Exploration
         void UpdateSortingOrder()
         {
             if (spriteRenderer != null)
-                spriteRenderer.sortingOrder = Mathf.RoundToInt(-transform.position.y * 100f) * 10;
+                spriteRenderer.sortingOrder = Mathf.RoundToInt(-transform.position.y * 100f);
         }
 
         public void SetFacing(Vector2 dir)

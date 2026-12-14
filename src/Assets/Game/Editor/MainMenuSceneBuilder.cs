@@ -99,7 +99,7 @@ namespace HocKyDauTien.Game.Editor
 
             // Inner Workspace
             var bodyRt = UiFactory.CreateRect("MenuBody", modalRt);
-            UiFactory.StretchFill(bodyRt, 66f, 54f, 66f, 194f);
+            UiFactory.StretchFill(bodyRt, 66f, 54f, 66f, 214f);
             var bodyVlg = bodyRt.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
             bodyVlg.spacing = 10f;
             bodyVlg.childControlWidth = true;
@@ -115,7 +115,7 @@ namespace HocKyDauTien.Game.Editor
             var slotsRow = UiFactory.CreateRect("SaveSlotsRow", bodyRt);
             var slotsLe = slotsRow.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
             slotsLe.flexibleHeight = 1f;
-            slotsLe.minHeight = 382f;
+            slotsLe.minHeight = 368f;
             var slotsHlg = slotsRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             slotsHlg.spacing = 18f;
             slotsHlg.childControlWidth = true;
@@ -444,6 +444,7 @@ namespace HocKyDauTien.Game.Editor
             AddIfExists(MainMenuScenePath);
             AddIfExists(CharacterCreateSceneBuilder.CharacterCreateScenePath);
             AddIfExists(CharacterCreateSceneBuilder.PlaygroundScenePath);
+            AddIfExists(Chapter1SceneBuilder.Chapter1ScenePath);
             AddIfExists("Assets/Scenes/CampusPrototype.unity");
             EditorBuildSettings.scenes = list.ToArray();
         }

@@ -1,0 +1,14 @@
+{
+  "dialogueId": "DIA_CH1_VY_AFTER_Q02",
+  "startNodeId": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy (Bạn cùng lớp)",
+      "text": "Lớp đầu tiên của tụi mình ở Phòng B204 trên Tòa B đó {playerName}! Cậu đi thẳng lên ngã tư, rẽ trái dọc dãy giảng đường tới chỗ biểu tượng We Love HCMUS là thấy cửa vào Tòa B liền à.",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}

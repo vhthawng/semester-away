@@ -1,0 +1,14 @@
+{
+  "dialogueId": "DIA_CH1_CORRIDOR_SIGN",
+  "startNodeId": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "speakerId": "",
+      "speakerName": "Biển Chỉ Dẫn Hành Lang — Tầng 2",
+      "text": "DÃY PHÒNG GIẢNG ĐƯỜNG KHU B–C:\nTừ trái sang phải gồm các phòng: B102 · B201 · B204 · C101.\nHãy nhìn kỹ biển số màu xanh phía trên mỗi cánh cửa trước khi bước vào!",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}

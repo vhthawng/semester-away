@@ -148,12 +148,23 @@ namespace HocKyDauTien.Game.Dialogue
             if (speakerNameText != null)
                 speakerNameText.text = FormatTokens(node.speakerName ?? "");
 
-            // Resolve portrait from MemoryCatalog if speakerId matches NPC-01 or NPC-02
+            // Resolve portrait from MemoryCatalog if speakerId matches FAM-01 or NPC-01 / NPC-02
             Sprite sp = null;
             if (catalog != null && !string.IsNullOrEmpty(node.speakerId))
             {
-                var npc = catalog.FindNpc(node.speakerId);
-                if (npc != null) sp = npc.portrait;
+                if (node.speakerId == GameIds.FAM_01)
+                {
+                    sp = catalog.momPortrait;
+                }
+                else if (node.speakerId == GameIds.NPC_LECTURER)
+                {
+                    sp = catalog.lecturerPortrait;
+                }
+                else
+                {
+                    var npc = catalog.FindNpc(node.speakerId);
+                    if (npc != null) sp = npc.portrait;
+                }
             }
             if (portraitFrameRoot != null) portraitFrameRoot.SetActive(sp != null);
             if (portraitImage != null && sp != null) portraitImage.sprite = sp;

@@ -1,0 +1,14 @@
+{
+  "dialogueId": "DIA_CH1_CAMPUS_JUNCTION",
+  "startNodeId": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "speakerId": "",
+      "speakerName": "Biển Chỉ Dẫn Khuôn Viên Đông Hòa",
+      "text": "← TRÁI (Dãy E–D–C–B–A): Giảng đường Tòa B (Phòng B204, sau biểu tượng We Love HCMUS).\n↑ THẲNG: Căn-tin (gặp anh Tuấn FIT CNTT) & Tòa B4.2.\n→ PHẢI: Vườn Điều, Hồ trung tâm & Tòa F–G.\n↓ DƯỚI: Cổng trường & Cổng chuyển Chương 1 → Chương 2.",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}

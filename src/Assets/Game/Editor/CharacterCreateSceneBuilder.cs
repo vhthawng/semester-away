@@ -30,6 +30,8 @@ namespace HocKyDauTien.Game.Editor
 
             ReimportFolder(CharArtRoot);
             ReimportFolder(CozyUiRoot);
+            ReimportFolder("Assets/Game/Art/NPC");
+            ReimportFolder("Assets/Game/Art/Memories");
 
             if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiTheme.DisplayFontPath) == null ||
                 AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiTheme.FontAssetPath) == null)
@@ -48,7 +50,7 @@ namespace HocKyDauTien.Game.Editor
             Debug.Log("CHARACTER_CREATE_BUILD_OK: cozyWood catalog outfits=" + catalog.outfits.Count + " hairs=" + catalog.hairs.Count);
         }
 
-        static void ReimportFolder(string folder)
+        public static void ReimportFolder(string folder)
         {
             if (!AssetDatabase.IsValidFolder(folder)) return;
             foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { folder }))
@@ -174,14 +176,14 @@ namespace HocKyDauTien.Game.Editor
             var rt = new RenderTexture(512, 512, 16, RenderTextureFormat.ARGB32)
             {
                 name = "CharacterPreviewRT",
-                antiAliasing = 4,
-                filterMode = FilterMode.Bilinear
+                antiAliasing = 1,
+                filterMode = FilterMode.Point
             };
             AssetDatabase.CreateAsset(rt, PreviewRtPath);
             return rt;
         }
 
-        static LayeredCharacterVisual CreateLayeredCharacter(string name, Vector3 position, float visualScale, Sprite shadowSprite)
+        public static LayeredCharacterVisual CreateLayeredCharacter(string name, Vector3 position, float visualScale, Sprite shadowSprite)
         {
             var root = new GameObject(name);
             root.transform.position = position;
@@ -207,11 +209,10 @@ namespace HocKyDauTien.Game.Editor
             {
                 var sh = new GameObject("Shadow");
                 sh.transform.SetParent(root.transform, false);
-                sh.transform.localPosition = new Vector3(0f, 0.08f, 0f);
-                sh.transform.localScale = new Vector3(1.35f, 0.48f, 1f);
+                sh.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+                sh.transform.localScale = new Vector3(1.05f, 1.0f, 1f);
                 var sr = sh.AddComponent<SpriteRenderer>();
                 sr.sprite = shadowSprite;
-                sr.color = new Color(0.28f, 0.18f, 0.10f, 0.35f);
                 sr.sortingOrder = 1;
             }
 
@@ -247,7 +248,7 @@ namespace HocKyDauTien.Game.Editor
             var arrowLeftSp = LoadRequiredSprite(UiTheme.WoodArrowLeftPath);
             var arrowRightSp = LoadRequiredSprite(UiTheme.WoodArrowRightPath);
             var footprintsSp = LoadRequiredSprite(UiTheme.WoodWalkFootprintsPath);
-            var shadowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CampusPrototype/Art/Tiles/shadow-soft-v1.png");
+            var shadowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CampusPrototype/Art/Tiles/shadow-oval-32bit.png");
 
             // Main Camera
             var mainCamGo = new GameObject("Main Camera");
@@ -264,10 +265,10 @@ namespace HocKyDauTien.Game.Editor
 
             var previewCamGo = new GameObject("PreviewCamera");
             previewCamGo.transform.SetParent(stageRoot.transform, false);
-            previewCamGo.transform.localPosition = new Vector3(0f, 1.80f, -10f);
+            previewCamGo.transform.localPosition = new Vector3(0f, 0.80f, -10f);
             var previewCam = previewCamGo.AddComponent<Camera>();
             previewCam.orthographic = true;
-            previewCam.orthographicSize = 2.02f;
+            previewCam.orthographicSize = 0.90f;
             previewCam.clearFlags = CameraClearFlags.SolidColor;
             previewCam.backgroundColor = new Color(0f, 0f, 0f, 0f);
             previewCam.targetTexture = previewRt;
@@ -381,19 +382,19 @@ namespace HocKyDauTien.Game.Editor
             plateRt.anchorMin = new Vector2(0.5f, 0f);
             plateRt.anchorMax = new Vector2(0.5f, 0f);
             plateRt.pivot = new Vector2(0.5f, 0f);
-            plateRt.anchoredPosition = new Vector2(0f, 18f);
-            plateRt.sizeDelta = new Vector2(316f, 76f);
+            plateRt.anchoredPosition = new Vector2(0f, 14f);
+            plateRt.sizeDelta = new Vector2(324f, 82f);
             var plateImg = plateRt.gameObject.AddComponent<UnityEngine.UI.Image>();
             plateImg.sprite = nameplateSp;
             plateImg.preserveAspect = true;
             plateImg.raycastTarget = false;
 
-            var previewName = UiFactory.CreateText("PreviewName", plateRt, "Tân sinh viên", displayBold, 19f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
+            var previewName = UiFactory.CreateText("PreviewName", plateRt, "Tân sinh viên", displayBold, 17.5f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
             previewName.enableAutoSizing = true;
-            previewName.fontSizeMin = 13f;
-            previewName.fontSizeMax = 19f;
+            previewName.fontSizeMin = 12.5f;
+            previewName.fontSizeMax = 17.5f;
             previewName.textWrappingMode = TextWrappingModes.NoWrap;
-            UiFactory.StretchFill(previewName.rectTransform, 48f, 18f, 48f, 14f);
+            UiFactory.StretchFill(previewName.rectTransform, 58f, 18f, 58f, 16f);
 
             var previewMeta = UiFactory.CreateText("PreviewMeta", leftCol, "Nam  ·  Quê: Bình Định", bodyFontBold, 13.5f, UiTheme.InkSecondary, TextAlignmentOptions.Center);
             previewMeta.rectTransform.anchorMin = new Vector2(0f, 0f);
@@ -504,42 +505,13 @@ namespace HocKyDauTien.Game.Editor
 
             var woodBtnSp = LoadRequiredSprite(UiTheme.WoodButtonNormalPath);
             var greenCardSp = LoadRequiredSprite(UiTheme.GreenButtonPrimaryPath);
-            var shadowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CampusPrototype/Art/Tiles/shadow-soft-v1.png");
+            var shadowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CampusPrototype/Art/Tiles/shadow-oval-32bit.png");
 
-            // Sunny campus courtyard tilemap reusing prototype's seamless tiles
-            var gridGo = new GameObject("PlaygroundGrid");
-            var grid = gridGo.AddComponent<Grid>();
-            grid.cellSize = new Vector3(1f, 1f, 0f);
-            var grassGo = new GameObject("Tilemap_Grass");
-            grassGo.transform.SetParent(gridGo.transform, false);
-            var grassMap = grassGo.AddComponent<Tilemap>();
-            grassGo.AddComponent<TilemapRenderer>().sortingOrder = -10000;
+            // Sunny 32-bit Hi-Bit campus courtyard using seamless 48x48 Pixel Art ground tiles
+            BuildPlaygroundGround();
 
-            var paverGo = new GameObject("Tilemap_Courtyard");
-            paverGo.transform.SetParent(gridGo.transform, false);
-            var paverMap = paverGo.AddComponent<Tilemap>();
-            paverGo.AddComponent<TilemapRenderer>().sortingOrder = -9000;
-
-            var coTiles = LoadCampusTiles("Co");
-            var gachTiles = LoadCampusTiles("GachSan");
-            var betongTiles = LoadCampusTiles("BeTong");
-
-            for (int y = -10; y <= 10; y++)
-            {
-                int ty = ((1 - (y % 2)) + 2) % 2;
-                for (int x = -16; x <= 16; x++)
-                {
-                    int tx = ((x % 2) + 2) % 2;
-                    if (coTiles != null) grassMap.SetTile(new Vector3Int(x, y, 0), coTiles[tx, ty]);
-                    if (y >= -6 && y <= -4 && betongTiles != null)
-                        paverMap.SetTile(new Vector3Int(x, y, 0), betongTiles[tx, ty]);
-                    else if (x >= -4 && x <= 4 && y >= -3 && y <= 5 && gachTiles != null)
-                        paverMap.SetTile(new Vector3Int(x, y, 0), gachTiles[tx, ty]);
-                }
-            }
-
-            // Spawn Layered Player
-            var playerVisual = CreateLayeredCharacter("Player", new Vector3(0f, -1f, 0f), 0.68f, shadowSprite);
+            // Spawn Layered 32-bit Hi-Bit Player
+            var playerVisual = CreateLayeredCharacter("Player", new Vector3(0f, -1f, 0f), 1.15f, shadowSprite);
             var explorer = playerVisual.gameObject.AddComponent<PlayerExplorer>();
             explorer.Configure(playerVisual, catalog);
             var body = playerVisual.GetComponent<Rigidbody2D>();
@@ -613,16 +585,68 @@ namespace HocKyDauTien.Game.Editor
             EditorSceneManager.SaveScene(scene, PlaygroundScenePath);
         }
 
-        static TileBase[,] LoadCampusTiles(string prefix)
+        static void BuildPlaygroundGround()
         {
-            var arr = new TileBase[2, 2];
-            for (int y = 0; y < 2; y++)
-                for (int x = 0; x < 2; x++)
-                {
-                    arr[x, y] = AssetDatabase.LoadAssetAtPath<TileBase>($"Assets/CampusPrototype/Generated/Tiles/{prefix}_{x}_{y}.asset");
-                    if (arr[x, y] == null) return null;
-                }
-            return arr;
+            GameBootstrapTools.EnsureFolder("Assets/Game/Generated");
+            var groundRoot = new GameObject("PlaygroundGround").transform;
+
+            T SaveOrUpdateAsset<T>(T asset, string path) where T : UnityEngine.Object
+            {
+                var existing = AssetDatabase.LoadAssetAtPath<T>(path);
+                if (existing == null) { AssetDatabase.CreateAsset(asset, path); return asset; }
+                EditorUtility.CopySerialized(asset, existing);
+                UnityEngine.Object.DestroyImmediate(asset);
+                return existing;
+            }
+
+            var quad = SaveOrUpdateAsset(new Mesh
+            {
+                name = "PlaygroundUnitQuad",
+                vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) },
+                uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up },
+                triangles = new[] { 0, 2, 1, 0, 3, 2 }
+            }, "Assets/Game/Generated/PlaygroundUnitQuad.asset");
+
+            var tiledShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/CampusPrototype/Runtime/CampusTiledGround.shader")
+                ?? Shader.Find("Hidden/HocKyDauTien/CampusTiledGround");
+
+            void PlaceTiled(string name, Vector2 center, Vector2 size, string tileFile, Color tint, int order)
+            {
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/CampusPrototype/Art/Tiles/{tileFile}.png");
+                var rawMat = tiledShader != null && tex != null
+                    ? new Material(tiledShader) { mainTexture = tex, mainTextureScale = size, color = tint }
+                    : new Material(Shader.Find("Sprites/Default")) { color = tint };
+                rawMat.name = $"Playground_{name}";
+                var mat = SaveOrUpdateAsset(rawMat, $"Assets/Game/Generated/Playground_{name}.mat");
+                var go = new GameObject(name);
+                go.transform.SetParent(groundRoot, false);
+                go.transform.position = center;
+                go.transform.localScale = new Vector3(size.x, size.y, 1f);
+                go.AddComponent<MeshFilter>().sharedMesh = quad;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.sortingOrder = order;
+            }
+
+            void PlaceTrim(string name, Vector2 center, Vector2 size, Color tint, int order)
+            {
+                var rawMat = new Material(Shader.Find("Sprites/Default")) { name = $"Playground_{name}", color = tint };
+                var mat = SaveOrUpdateAsset(rawMat, $"Assets/Game/Generated/Playground_{name}.mat");
+                var go = new GameObject(name);
+                go.transform.SetParent(groundRoot, false);
+                go.transform.position = center;
+                go.transform.localScale = new Vector3(size.x, size.y, 1f);
+                go.AddComponent<MeshFilter>().sharedMesh = quad;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.sortingOrder = order;
+            }
+
+            PlaceTiled("GrassField", Vector2.zero, new Vector2(36f, 24f), "tile-co-32bit", Color.white, -10000);
+            PlaceTrim("RoadCurb", new Vector2(0f, -5.0f), new Vector2(36f, 3.35f), new Color(0.65f, 0.64f, 0.61f, 1f), -9005);
+            PlaceTiled("ConcreteRoad", new Vector2(0f, -5.0f), new Vector2(36f, 2.8f), "tile-betong-32bit", new Color(0.94f, 0.93f, 0.90f, 1f), -9000);
+            PlaceTrim("CourtyardCurb", new Vector2(0f, 1.0f), new Vector2(9.4f, 9.4f), new Color(0.48f, 0.51f, 0.49f, 1f), -8995);
+            PlaceTiled("BrickCourtyard", new Vector2(0f, 1.0f), new Vector2(9.0f, 9.0f), "tile-gach-32bit", new Color(0.98f, 0.95f, 0.89f, 1f), -8990);
         }
 
         static RectTransform CreateHorizontalRow(Transform parent, string name, float preferredHeight, float spacing)
