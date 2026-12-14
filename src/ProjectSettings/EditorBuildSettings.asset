@@ -18,6 +18,9 @@ EditorBuildSettings:
     path: Assets/Game/Scenes/Chapter1_FirstDay.unity
     guid: ed2b6b28520a0fe4ca70b520e48ad959
   - enabled: 1
+    path: Assets/Game/Scenes/Chapter2_Integration.unity
+    guid: eb8821e4c1c21b34eb521bb42bb4405e
+  - enabled: 1
     path: Assets/Scenes/CampusPrototype.unity
     guid: 95b86ba181c332642ae2250ac5a465a9
   m_configObjects: {}

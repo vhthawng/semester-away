@@ -1,0 +1,33 @@
+{
+  "dialogueId": "DIA_CH2_VY_Q06_REQUEST",
+  "startNodeId": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy (Bạn cùng lớp)",
+      "text": "Chào {playerName}! Nhóm mình đang chuẩn bị cho buổi sinh hoạt CLB đầu kỳ ở đây nè, đông vui quá trời luôn.",
+      "nextNodeId": "n2",
+      "choices": []
+    },
+    {
+      "id": "n2",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy (Bạn cùng lớp)",
+      "text": "Mình đang kẹt xếp tờ giới thiệu, nhờ cậu qua Quầy pha nước bên trái pha giúp 2 ly nhé: 1 ly Trà đào đá cho mình và 1 ly Trà sữa đào cho nhóm CLB!",
+      "nextNodeId": "n3",
+      "choices": []
+    },
+    {
+      "id": "n3",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy (Bạn cùng lớp)",
+      "text": "Trên quầy có sẵn phiếu công thức từng bước và nút Khuấy đều luôn. Pha xong cậu cầm ly mang lại bàn cho mình nha!",
+      "nextNodeId": "",
+      "choices": [],
+      "onFinishEffect": {
+        "setFlag": "Q06_ACCEPTED"
+      }
+    }
+  ]
+}

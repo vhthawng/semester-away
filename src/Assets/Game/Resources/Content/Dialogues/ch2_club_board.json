@@ -1,0 +1,14 @@
+{
+  "dialogueId": "DIA_CH2_CLUB_BOARD",
+  "startNodeId": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "speakerId": "",
+      "speakerName": "Bảng thông báo CLB",
+      "text": "[SINH HOẠT CLB ĐẦU KỲ — KHU VỰC AREA-06]\n• Quầy nước tự phục vụ mở cửa cho sinh viên tham gia.\n• Món được yêu thích nhất: Trà đào đá (Bước 1: Trà đào → Bước 2: Đá viên).",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}

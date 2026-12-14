@@ -222,9 +222,9 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                     Advance(5);
                     break;
 
-                case 5: // In Chapter1_FirstDay (or GamePlayground fallback): verify Slot 1 loaded with FIT CNTT & Bình Định
+                case 5: // In Chapter2_Integration / Chapter1_FirstDay / GamePlayground: verify Slot 1 loaded with FIT CNTT & Bình Định
                     string sceneNow = SceneManager.GetActiveScene().name;
-                    if (sceneNow != "Chapter1_FirstDay" && sceneNow != "GamePlayground")
+                    if (sceneNow != "Chapter2_Integration" && sceneNow != "Chapter1_FirstDay" && sceneNow != "GamePlayground")
                     {
                         if (elapsed > 10.0) { Failures.Add("Gameplay scene did not load on Continue"); Finish(); }
                         return;

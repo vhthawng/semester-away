@@ -501,7 +501,7 @@ namespace HocKyDauTien.Game.Editor
 
         // ==================== UI BUILDERS (PHONE, MINIMAP, HUD, GATE, PAUSE) ====================
 
-        static PhoneOverlayUI BuildPhoneOverlay(Transform canvasRoot, Journal.MemoryCatalog memCatalog,
+        internal static PhoneOverlayUI BuildPhoneOverlay(Transform canvasRoot, Journal.MemoryCatalog memCatalog,
             TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold,
             Sprite modalFrameSp, Sprite sectionBoxSp, Sprite slotSelectedSp,
             Sprite woodBtnSp, Sprite woodSelSp, Sprite greenBtnSp, Sprite phoneIconSp)
@@ -618,7 +618,7 @@ namespace HocKyDauTien.Game.Editor
             return ctrl;
         }
 
-        static CampusMinimapHud BuildCornerMinimapHud(Transform canvasRoot, TMP_FontAsset bodyBold, Sprite frameSp,
+        internal static CampusMinimapHud BuildCornerMinimapHud(Transform canvasRoot, TMP_FontAsset bodyBold, Sprite frameSp,
             PlayerExplorer explorer, Chapter1Controller ch1Ctrl)
         {
             var minimapImp = AssetImporter.GetAtPath(UiTheme.DongHoaMinimapPath) as TextureImporter;
@@ -680,7 +680,7 @@ namespace HocKyDauTien.Game.Editor
             return hud;
         }
 
-        static void BuildStudentAndObjectiveHud(Transform canvasRoot, CharacterAppearanceCatalog catalog,
+        internal static void BuildStudentAndObjectiveHud(Transform canvasRoot, CharacterAppearanceCatalog catalog,
             TMP_FontAsset displayBold, TMP_FontAsset bodyFontBold, Sprite woodBtnSp, Sprite greenCardSp, Sprite sectionBoxSp,
             out CharacterPlaygroundHud hud, out TextMeshProUGUI objTitle, out TextMeshProUGUI objDetail, out Button pauseBtn)
         {
@@ -738,7 +738,7 @@ namespace HocKyDauTien.Game.Editor
             hud.Wire(catalog, nameTxt, detailTxt, null, menuBtn, objDetail, null, null);
         }
 
-        static MinigameHintController BuildMinigameHintOverlay(Transform canvasRoot,
+        internal static MinigameHintController BuildMinigameHintOverlay(Transform canvasRoot,
             TMP_FontAsset displayBold, TMP_FontAsset bodyFont,
             Sprite woodSelSp, Sprite greenBtnSp, Sprite modalFrameSp, Sprite sectionBoxSp)
         {
@@ -790,7 +790,7 @@ namespace HocKyDauTien.Game.Editor
             return ctrl;
         }
 
-        static GameObject BuildMg03FeedbackBanner(Transform canvasRoot, TMP_FontAsset bodyBold, Sprite bgSp, out TextMeshProUGUI labelTxt)
+        internal static GameObject BuildMg03FeedbackBanner(Transform canvasRoot, TMP_FontAsset bodyBold, Sprite bgSp, out TextMeshProUGUI labelTxt)
         {
             var panel = UiFactory.CreatePanel("Mg03FeedbackBanner", canvasRoot, Color.white, bgSp, false, 1.5f);
             panel.rectTransform.anchorMin = new Vector2(0.5f, 0f);
@@ -804,7 +804,7 @@ namespace HocKyDauTien.Game.Editor
             return panel.gameObject;
         }
 
-        static void BuildChapterGateModal(Transform canvasRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyFont,
+        internal static void BuildChapterGateModal(Transform canvasRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyFont,
             Sprite woodBtnSp, Sprite greenBtnSp, Sprite modalFrameSp, Sprite sectionBoxSp,
             out GameObject root, out TextMeshProUGUI titleTxt, out TextMeshProUGUI bodyTxt,
             out Button stayBtn, out TextMeshProUGUI stayLbl, out Button proceedBtn)
@@ -855,7 +855,7 @@ namespace HocKyDauTien.Game.Editor
             dim.gameObject.SetActive(false);
         }
 
-        static PauseAndMapOverlayUI BuildPauseAndMapOverlay(Transform canvasRoot,
+        internal static PauseAndMapOverlayUI BuildPauseAndMapOverlay(Transform canvasRoot,
             TMP_FontAsset displayFont, TMP_FontAsset displayBold, TMP_FontAsset bodyBold,
             Sprite modalFrameSp, Sprite sectionBoxSp, Sprite slotNormalSp, Sprite slotSelectedSp,
             Sprite woodBtnSp, Sprite greenBtnSp)
@@ -969,14 +969,14 @@ namespace HocKyDauTien.Game.Editor
 
         // ==================== WORLD HELPERS ====================
 
-        static Button FindChildButton(Transform root, string name)
+        internal static Button FindChildButton(Transform root, string name)
         {
             foreach (var b in root.GetComponentsInChildren<Button>(true))
                 if (b.name == name) return b;
             return null;
         }
 
-        static GameObject PlaceCampusProp(Transform parent, string name, string spritePath, Vector3 pos,
+        internal static GameObject PlaceCampusProp(Transform parent, string name, string spritePath, Vector3 pos,
             float scale, bool addCollider, Vector2 colSize, Vector2 colOffset)
         {
             var go = new GameObject(name);
@@ -995,7 +995,7 @@ namespace HocKyDauTien.Game.Editor
             return go;
         }
 
-        static void CreateBoundaryBox(Transform parent, string name, Vector2 pos, Vector2 size)
+        internal static void CreateBoundaryBox(Transform parent, string name, Vector2 pos, Vector2 size)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -1004,7 +1004,7 @@ namespace HocKyDauTien.Game.Editor
             box.size = size;
         }
 
-        static void PlaceTiled(Transform parent, string name, Vector2 center, Vector2 size, string texPath,
+        internal static void PlaceTiled(Transform parent, string name, Vector2 center, Vector2 size, string texPath,
             Vector2 tiling, Color tint, int order, Mesh quad, Shader tiledShader)
         {
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
@@ -1023,7 +1023,7 @@ namespace HocKyDauTien.Game.Editor
             mr.sortingOrder = order;
         }
 
-        static void PlaceSolidQuad(Transform parent, string name, Vector2 center, Vector2 size, Color tint, int order, Mesh quad)
+        internal static void PlaceSolidQuad(Transform parent, string name, Vector2 center, Vector2 size, Color tint, int order, Mesh quad)
         {
             var rawMat = new Material(Shader.Find("Sprites/Default")) { name = $"Ch1_{name}", color = tint };
             var mat = SaveOrUpdateAsset(rawMat, $"Assets/Game/Generated/Ch1_{name}.mat");
@@ -1037,7 +1037,7 @@ namespace HocKyDauTien.Game.Editor
             mr.sortingOrder = order;
         }
 
-        static T SaveOrUpdateAsset<T>(T asset, string path) where T : UnityEngine.Object
+        internal static T SaveOrUpdateAsset<T>(T asset, string path) where T : UnityEngine.Object
         {
             var existing = AssetDatabase.LoadAssetAtPath<T>(path);
             if (existing == null) { AssetDatabase.CreateAsset(asset, path); return asset; }
@@ -1046,7 +1046,7 @@ namespace HocKyDauTien.Game.Editor
             return existing;
         }
 
-        static Sprite LoadSprite(string path)
+        internal static Sprite LoadSprite(string path)
         {
             var sp = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             if (sp == null) throw new InvalidOperationException("Missing sprite: " + path);

@@ -1,0 +1,58 @@
+{
+  "dialogueId": "DIA_CH2_TUAN_GATE_INTRO",
+  "startNodeId": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên)",
+      "text": "Chào {playerName}! Nghe Vy kể em mới phụ nhóm CLB pha nước ở quán sinh hoạt xong hả? Hòa nhập nhanh lắm đó!",
+      "nextNodeId": "n2",
+      "choices": []
+    },
+    {
+      "id": "n2",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên)",
+      "text": "Tuần sau vào đợt giữa kỳ rồi, anh đang có một cuốn tài liệu trên Thư viện cần tìm giúp. Em sẵn sàng sang Chương 3 chưa?",
+      "nextNodeId": "",
+      "choices": [
+        {
+          "text": "Em sẵn sàng rồi, có gì anh cứ nhờ em nhé!",
+          "nextNodeId": "c_caring",
+          "effect": {
+            "relationshipEventId": "REL_NPC02_CH2_END",
+            "relationshipNpcId": "NPC-02",
+            "relationshipDelta": 1
+          }
+        },
+        {
+          "text": "Em hơi hồi hộp kỳ thi giữa kỳ nhưng em sẽ cố gắng.",
+          "nextNodeId": "c_honest"
+        }
+      ]
+    },
+    {
+      "id": "c_caring",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên)",
+      "text": "Quá nhiệt tình luôn! Có đồng đội như em thì giữa kỳ này nhẹ tênh. Hẹn gặp em ở Chương 3 nhé!",
+      "nextNodeId": "",
+      "choices": [],
+      "onFinishEffect": {
+        "setFlag": "CH2_TUAN_MET"
+      }
+    },
+    {
+      "id": "c_honest",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên)",
+      "text": "Đừng lo, năm nhất ai cũng vậy thôi. Có anh với Vy hỗ trợ mà, cứ bình tĩnh bước sang Chương 3 nhé!",
+      "nextNodeId": "",
+      "choices": [],
+      "onFinishEffect": {
+        "setFlag": "CH2_TUAN_MET"
+      }
+    }
+  ]
+}

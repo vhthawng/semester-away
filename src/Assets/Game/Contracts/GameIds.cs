@@ -88,6 +88,17 @@ namespace HocKyDauTien.Game.Contracts
         public const string FLAG_READ_SCHEDULE_BOARD = "READ_SCHEDULE_BOARD";
         public const string FLAG_CHALK_TRACE_AREA03 = "CHALK_TRACE_AREA03";
         public const string FLAG_CH1_MOM_TRANSITION_SEEN = "CH1_MOM_TRANSITION_SEEN";
+        public const string FLAG_CH2_INTRO_SEEN = "CH2_INTRO_SEEN";
+        public const string FLAG_Q06_ACCEPTED = "Q06_ACCEPTED";
+        public const string FLAG_DRINK_TRACE_AREA06 = "DRINK_TRACE_AREA06";
+        public const string FLAG_DIA01_DONE = "DIA_01_DONE";
+        public const string FLAG_CH2_TUAN_MET = "CH2_TUAN_MET";
+        public const string FLAG_CH2_MOM_TRANSITION_SEEN = "CH2_MOM_TRANSITION_SEEN";
+
+        // Relationship event IDs (idempotent)
+        public const string REL_NPC01_Q02 = "REL_NPC01_Q02";
+        public const string REL_NPC01_Q06 = "REL_NPC01_Q06";
+        public const string REL_NPC02_CH2_END = "REL_NPC02_CH2_END";
 
         // Default appearance option IDs
         public const string HAIR_MALE_BUZZ = "hair_male_buzz";

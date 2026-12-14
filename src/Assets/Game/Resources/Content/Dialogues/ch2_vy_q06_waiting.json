@@ -1,0 +1,14 @@
+{
+  "dialogueId": "DIA_CH2_VY_Q06_WAITING",
+  "startNodeId": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy (Bạn cùng lớp)",
+      "text": "Cậu qua Quầy pha nước bên trái pha giúp mình ly Trà đào đá nhé (Bước 1: Trà đào → Bước 2: Đá viên). Mình đợi cậu ở bàn CLB nè!",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}

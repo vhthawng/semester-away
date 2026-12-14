@@ -27,6 +27,8 @@ namespace HocKyDauTien.Game.Character
         float animTimer;
         Vector3 layersHome;
         bool homeCaptured;
+        SpriteRenderer heldItemRenderer;
+        int lastBaseOrder;
 
         public SpriteRenderer OutfitRenderer => outfitRenderer;
         public SpriteRenderer HairRenderer => hairRenderer;
@@ -81,9 +83,52 @@ namespace HocKyDauTien.Game.Character
 
         public void SetBaseSortingOrder(int baseOrder)
         {
+            lastBaseOrder = baseOrder;
             if (outfitRenderer != null) outfitRenderer.sortingOrder = baseOrder;
             if (hairRenderer != null) hairRenderer.sortingOrder = baseOrder + 1;
             if (eyesRenderer != null) eyesRenderer.sortingOrder = baseOrder + 2;
+            UpdateHeldItemPose();
+        }
+
+        public void SetHeldItemSprite(Sprite itemSprite)
+        {
+            if (itemSprite == null)
+            {
+                if (heldItemRenderer != null) heldItemRenderer.gameObject.SetActive(false);
+                return;
+            }
+
+            if (heldItemRenderer == null)
+            {
+                var go = new GameObject("HeldItemSprite");
+                go.transform.SetParent(layersRoot != null ? layersRoot : transform, false);
+                go.transform.localScale = Vector3.one * 0.95f;
+                heldItemRenderer = go.AddComponent<SpriteRenderer>();
+            }
+            heldItemRenderer.sprite = itemSprite;
+            heldItemRenderer.gameObject.SetActive(true);
+            UpdateHeldItemPose();
+        }
+
+        void UpdateHeldItemPose()
+        {
+            if (heldItemRenderer == null || !heldItemRenderer.gameObject.activeSelf) return;
+            if (facing == 1) // Up: slightly behind right shoulder
+            {
+                heldItemRenderer.transform.localPosition = new Vector3(0.24f, 0.50f, 0f);
+                heldItemRenderer.sortingOrder = lastBaseOrder - 1;
+            }
+            else if (facing == 2) // Side: held out in front of chest
+            {
+                float dir = flipX ? -1f : 1f;
+                heldItemRenderer.transform.localPosition = new Vector3(0.27f * dir, 0.56f, 0f);
+                heldItemRenderer.sortingOrder = lastBaseOrder + 4;
+            }
+            else // Down: held clearly in right hand in front
+            {
+                heldItemRenderer.transform.localPosition = new Vector3(0.25f, 0.54f, 0f);
+                heldItemRenderer.sortingOrder = lastBaseOrder + 4;
+            }
         }
 
         public void TickAnimation(bool moving, float deltaTime)
@@ -144,6 +189,7 @@ namespace HocKyDauTien.Game.Character
                 eyesRenderer.enabled = eyeSprite != null;
                 eyesRenderer.flipX = flipX;
             }
+            UpdateHeldItemPose();
         }
     }
 }

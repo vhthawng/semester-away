@@ -318,9 +318,13 @@ namespace HocKyDauTien.Game.UI
             }
 
             GameSession.Instance.LoadSlot(sum.data);
-            string targetScene = Application.CanStreamedLevelBeLoaded("Chapter1_FirstDay")
-                ? "Chapter1_FirstDay"
-                : "GamePlayground";
+            string targetScene;
+            if (sum.data.currentChapter >= 2 && Application.CanStreamedLevelBeLoaded("Chapter2_Integration"))
+                targetScene = "Chapter2_Integration";
+            else if (Application.CanStreamedLevelBeLoaded("Chapter1_FirstDay"))
+                targetScene = "Chapter1_FirstDay";
+            else
+                targetScene = "GamePlayground";
             if (Application.CanStreamedLevelBeLoaded(targetScene))
                 SceneManager.LoadScene(targetScene);
             return true;

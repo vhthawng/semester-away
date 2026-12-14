@@ -21,6 +21,7 @@ namespace HocKyDauTien.Game.Chapter1
         string currentBody = "";
         InputContext returnContext = InputContext.Exploration;
 
+        public int LastClosedFrame { get; private set; } = -1;
         public bool IsHintVisibleOnHud => hintHudButton != null && hintHudButton.gameObject.activeSelf;
         public bool IsHintOpen => hintModalRoot != null && hintModalRoot.activeSelf;
         public Button HintHudButton => hintHudButton;
@@ -72,9 +73,7 @@ namespace HocKyDauTien.Game.Chapter1
         public void OpenHint()
         {
             if (IsHintOpen) return;
-            returnContext = InputContextManager.Current == InputContext.MinigameUI
-                ? InputContext.Exploration
-                : InputContextManager.Current;
+            returnContext = InputContextManager.Current;
             RefreshText();
             if (hintModalRoot != null) hintModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.MinigameUI);
@@ -83,6 +82,7 @@ namespace HocKyDauTien.Game.Chapter1
         public void CloseHint()
         {
             if (!IsHintOpen) return;
+            LastClosedFrame = Time.frameCount;
             if (hintModalRoot != null) hintModalRoot.SetActive(false);
             if (InputContextManager.Current == InputContext.MinigameUI)
                 InputContextManager.SetContext(returnContext);
