@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ba9252742df4e540a2c3372a5b8e9b2, type: 3}
+  m_Name: RQ-04
+  m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
+  questId: RQ-04
+  displayName: "\u0110\u0103ng k\xFD T\xEDn ch\u1EC9"
+  description: "Canh \u0111\xFAng khung th\u1EDDi gian b\u1EA5m F5 v\xE0 \u0110\u0103ng K\xFD Nhanh tr\u01B0\u1EDBc khi s\u1EADp c\u1ED5ng t\xEDn ch\u1EC9."
+  mechanicGroup: 0
+  inputMode: 0
+  staminaCost: 8
+  cooldownSeconds: 600
+  rewardCoins: 120
+  rewardStamina: 0
+  rewardMaxStaminaBonus: 0
+  rewardSanity: 0
+  rewardKnowledge: 0
+  rewardFriendlyPoints: 0
+  unlocksFastTravelDorm: 0
