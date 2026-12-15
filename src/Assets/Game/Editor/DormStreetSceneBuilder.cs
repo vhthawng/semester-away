@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using HocKyDauTien.Game.Chapter1;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
@@ -6,6 +8,8 @@ using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.DormStreet;
 using HocKyDauTien.Game.Exploration;
 using HocKyDauTien.Game.Minigames.PersonA;
+using HocKyDauTien.Game.Minigames.PersonB;
+using HocKyDauTien.Game.Quests;
 using HocKyDauTien.Game.UI;
 using TMPro;
 using UnityEditor;
@@ -40,6 +44,7 @@ namespace HocKyDauTien.Game.Editor
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/NPC/Landlady");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Survival");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/UI/Common/Sprites/CozyWood");
+            RepeatableQuestAssetGenerator.GenerateOrUpdateAll();
 
             if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiTheme.DisplayFontPath) == null ||
                 AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiTheme.FontAssetPath) == null)
@@ -88,6 +93,7 @@ namespace HocKyDauTien.Game.Editor
             var explorer = playerVisual.gameObject.AddComponent<PlayerExplorer>();
             explorer.Configure(playerVisual, catalog);
             explorer.SurvivalModeEnabled = true;
+            explorer.gameObject.AddComponent<WorldClickInteractor>().Configure(explorer, cam);
             var body = playerVisual.GetComponent<Rigidbody2D>() ?? playerVisual.gameObject.AddComponent<Rigidbody2D>();
             body.gravityScale = 0f;
             body.freezeRotation = true;
@@ -131,9 +137,9 @@ namespace HocKyDauTien.Game.Editor
             bottomHint.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             bottomHint.rectTransform.pivot = new Vector2(0.5f, 0f);
             bottomHint.rectTransform.anchoredPosition = new Vector2(0f, 14f);
-            bottomHint.rectTransform.sizeDelta = new Vector2(740f, 40f);
+            bottomHint.rectTransform.sizeDelta = new Vector2(780f, 40f);
             var bhTxt = UiFactory.CreateText("HintText", bottomHint.transform,
-                "WASD (8 hướng) · Shift: Chạy nhanh · E: Tương tác · P: Điện thoại · Tab: Sổ · Esc: Tạm dừng",
+                "WASD (8 hướng) · Shift: Chạy nhanh · E / Click: Tương tác · P: Điện thoại · Tab: Sổ · Esc: Tạm dừng",
                 bodyBold, 12.5f, UiTheme.InkOnWood, TextAlignmentOptions.Center);
             UiFactory.StretchFill(bhTxt.rectTransform, 14f, 4f, 14f, 4f);
 
@@ -143,13 +149,22 @@ namespace HocKyDauTien.Game.Editor
                 modalFrameSp, sectionBoxSp, slotNormalSp, slotSelectedSp, woodBtnNormalSp, greenBtnSp);
             pauseHudBtn.onClick.AddListener(pauseMapUi.OpenPause);
 
-            // Build A3 Cozy Wood Modals: Sleep, VinBus 08, MVP 6-Minigame Practice Board
+            // Build A3 Cozy Wood Modals: Sleep, VinBus 08, Fridge & Kitchen & unified Location Hub Modal
             BuildSleepModal(canvas.transform, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp,
                 woodBtnNormalSp, greenBtnSp, out var sleepRoot, out var sleepInfo, out var napBtn, out var morningBtn, out var closeSleepBtn);
             BuildBus08Modal(canvas.transform, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp,
                 woodBtnNormalSp, woodBtnSelectedSp, greenBtnSp, out var busRoot, out var busInfo, out var campusBtn, out var campusLbl, out var q7Btn, out var closeBusBtn);
-            BuildPracticeBoardModal(canvas.transform, displayBold, bodyBold, modalFrameSp, sectionBoxSp,
-                slotNormalSp, woodBtnNormalSp, out var practiceRoot, out var practiceBtns, out var practiceLbls, out var closePracticeBtn);
+            BuildFridgeModal(canvas.transform, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp,
+                woodBtnNormalSp, greenBtnSp, out var fridgeRoot, out var fridgeInfo, out var fridgeEatBtn, out var closeFridgeBtn);
+            BuildKitchenModal(canvas.transform, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp,
+                woodBtnNormalSp, woodBtnSelectedSp, greenBtnSp, out var kitchenRoot, out var kitchenInfo, out var kitchenCookHomeBtn, out var kitchenCookNoodleBtn, out var closeKitchenBtn);
+
+            var roundedSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.RoundedSpritePath);
+            var beaconDiscSp = EnsureQuestBeaconDiscSprite();
+            var hubModal = LocationHubModalUI.Create(
+                canvas.transform, displayBold, bodyFont, bodyBold,
+                modalFrameSp, sectionBoxSp, slotNormalSp, woodBtnNormalSp, woodBtnSelectedSp, greenBtnSp,
+                roundedSp, LoadAllQuestThumbnails());
 
             var ctrlGo = new GameObject("DormStreetController");
             var ctrl = ctrlGo.AddComponent<DormStreetController>();
@@ -166,9 +181,10 @@ namespace HocKyDauTien.Game.Editor
                 ?? Shader.Find("Hidden/HocKyDauTien/CampusTiledGround");
 
             var nightGlows = new List<GameObject>();
-            BuildExteriorHcmcStreet(quad, tiledShader, displayBold, shadowSprite, ctrl, nightGlows,
+            BuildExteriorHcmcStreet(quad, tiledShader, displayBold, shadowSprite, ctrl, nightGlows, hubModal, beaconDiscSp,
                 out var landladyNpc, out var groundBackpackObj, out var groundBoxObj);
-            BuildInteriorDormRoomP204(quad, tiledShader, displayBold, shadowSprite, ctrl, nightGlows, out var roomPlacedBoxObj);
+            BuildInteriorDormRoomP204(quad, tiledShader, displayBold, shadowSprite, ctrl, nightGlows, hubModal, beaconDiscSp,
+                out var roomPlacedBoxObj, out var deskStoredBackpackObj);
 
             var bpDown = AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "backpack-down.png");
             var bpUp = AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "backpack-up.png");
@@ -184,11 +200,16 @@ namespace HocKyDauTien.Game.Editor
                 objTitleTxt, objDetailTxt,
                 sleepRoot, sleepInfo, napBtn, morningBtn, closeSleepBtn,
                 busRoot, busInfo, campusBtn, campusLbl, q7Btn, closeBusBtn,
-                practiceRoot, practiceBtns, practiceLbls, closePracticeBtn);
+                null, null, null, null);
 
-            // ===== 5. WIRE PERSON A MINIGAME HUB (ALL 6 ILLUSTRATED 32-BIT STAGES: Q1-Q4, Q7, Q8!) =====
+            ctrl.WireHomeUtilityReferences(
+                deskStoredBackpackObj,
+                fridgeRoot, fridgeInfo, fridgeEatBtn, closeFridgeBtn,
+                kitchenRoot, kitchenInfo, kitchenCookHomeBtn, kitchenCookNoodleBtn, closeKitchenBtn);
+
+            // ===== 5. WIRE PERSON A & PERSON B MINIGAME HUBS =====
             const string MgArt = "Assets/Game/Art/Minigames/";
-            var roundedSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.RoundedSpritePath);
+            const string Ch2Art = "Assets/Game/Art/Chapter2/";
             var hubGo = new GameObject("PersonAMinigameHub");
             var mgHub = hubGo.AddComponent<PersonAMinigameHub>();
             mgHub.WireReferences(
@@ -220,6 +241,23 @@ namespace HocKyDauTien.Game.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-cart.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-bag.png"));
 
+            var hubBGo = new GameObject("PersonBMinigameHub");
+            var mgHubB = hubBGo.AddComponent<PersonBMinigameHub>();
+            mgHubB.WireReferences(
+                canvas, displayBold, bodyFont, bodyBold,
+                modalFrameSp, sectionBoxSp, woodBtnNormalSp, greenBtnSp, roundedSp,
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q6-rice-tray.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q10-iced-tea.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-coffee-phin.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q12-motorbike-topdown.png"),
+                new[]
+                {
+                    AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-peach-tea.png"),
+                    AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-fresh-milk.png"),
+                    AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-ice-cubes.png"),
+                    AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-mint-leaf.png")
+                });
+
             detector.RefreshRegistry();
 
             EditorSceneManager.SaveScene(scene, DormStreetScenePath);
@@ -232,6 +270,7 @@ namespace HocKyDauTien.Game.Editor
 
         static void BuildExteriorHcmcStreet(Mesh quad, Shader tiledShader, TMP_FontAsset displayBold,
             Sprite shadowSprite, DormStreetController ctrl, List<GameObject> nightGlows,
+            LocationHubModalUI hubModal, Sprite beaconDiscSp,
             out NpcInteractable landladyNpc, out GameObject groundBackpackObj, out GameObject groundBoxObj)
         {
             var root = new GameObject("Zone_Exterior_HcmcDormStreet").transform;
@@ -268,6 +307,8 @@ namespace HocKyDauTien.Game.Editor
             var shelter1 = Chapter1SceneBuilder.PlaceCampusProp(root, "BusShelter_08_West", DormArt + "bus-shelter-hcmc.png",
                 new Vector3(-13.8f, 0.85f, 0f), 1.32f, true, new Vector2(3.8f, 1.15f), new Vector2(0f, 0.75f));
             shelter1.AddComponent<BusStop08Interactable>().Configure(ctrl);
+            shelter1.AddComponent<WorldQuestBeacon>().Configure(
+                new[] { GameIds.RQ_07 }, new Vector3(0f, 2.05f, -0.05f), displayBold, beaconDiscSp);
 
             var shelter2 = Chapter1SceneBuilder.PlaceCampusProp(root, "BusShelter_08_East", DormArt + "bus-shelter-hcmc.png",
                 new Vector3(-5.8f, 0.85f, 0f), 1.32f, true, new Vector2(3.8f, 1.15f), new Vector2(0f, 0.75f));
@@ -284,11 +325,51 @@ namespace HocKyDauTien.Game.Editor
             BuildAnimatedVinBus(root, "VinBus_Electric_2", new Vector3(-18.5f, -6.45f, 0f), 1.48f,
                 hasCollider: false, isPatrolBus: true, stopX: -5.8f, shadowSprite);
 
-            // 3. HORIZONTAL SAIGON DRINK CART + SEPARATE FOLDING CAFE TABLE SETS (x = +3.6)
+            // 3. HORIZONTAL SAIGON DRINK CART + 2-TAB HUB (RQ-10 + VISUAL DRINK SHOP)
             var drinkCart = Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonDrinkCart_Horiz", DormArt + "saigon-drink-cart.png",
                 new Vector3(3.6f, 0.95f, 0f), 1.25f, true, new Vector2(2.6f, 1.05f), new Vector2(0f, 0.65f));
-            drinkCart.AddComponent<SaigonDrinkKioskInteractable>().Configure(ctrl);
-            CreateWorldLabel(root, "Label_DrinkKiosk", "QUÁN NƯỚC SINH VIÊN (Q10)", displayBold, new Vector3(3.6f, 4.25f, 0f));
+            var drinkBeacon = drinkCart.AddComponent<WorldQuestBeacon>();
+            drinkBeacon.Configure(new[] { GameIds.RQ_10 }, new Vector3(0f, 1.95f, -0.05f), displayBold, beaconDiscSp);
+            drinkCart.AddComponent<LocationHubInteractable>().Configure(
+                "HUB_DORM_DRINK_STALL",
+                "Quán Nước Vỉa Hè",
+                "Ngồi hóng gió uống trà đá hồi Tinh thần hoặc nhận việc phụ quán",
+                new[] { GameIds.RQ_10 },
+                new[]
+                {
+                    new LocationShopItemSpec
+                    {
+                        itemId = "ITEM_TRADA",
+                        itemName = "Trà đá vỉa hè",
+                        effectSummary = "+25 Tinh thần · Giải nhiệt tức thì",
+                        priceCoins = 10,
+                        restoreStamina = 0f,
+                        restoreSanity = 25f,
+                        icon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Minigames/q10-iced-tea.png")
+                    },
+                    new LocationShopItemSpec
+                    {
+                        itemId = "ITEM_CAPHESUA",
+                        itemName = "Cà phê sữa đá",
+                        effectSummary = "+20 Thể lực · +20 Tinh thần",
+                        priceCoins = 15,
+                        restoreStamina = 20f,
+                        restoreSanity = 20f,
+                        icon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Minigames/q11-coffee-phin.png")
+                    },
+                    new LocationShopItemSpec
+                    {
+                        itemId = "ITEM_TRASUA",
+                        itemName = "Trà sữa trân châu",
+                        effectSummary = "+35 Thể lực · +30 Tinh thần",
+                        priceCoins = 25,
+                        restoreStamina = 35f,
+                        restoreSanity = 30f,
+                        icon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Chapter2/cup-milk-tea-ice.png")
+                    }
+                },
+                hubModal, drinkBeacon);
+            CreateWorldLabel(root, "Label_DrinkKiosk", "QUÁN NƯỚC VỈA HÈ", displayBold, new Vector3(3.6f, 4.25f, 0f));
 
             // Separate table + stool props placed cleanly on both sides of the drink cart
             Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonCafeTable_Left", DormArt + "saigon-cafe-table.png",
@@ -301,10 +382,16 @@ namespace HocKyDauTien.Game.Editor
                 new Vector3(16.8f, 1.25f, 0f), 1.50f, true, new Vector2(5.2f, 2.2f), new Vector2(0f, 1.6f));
             CreateWorldLabel(root, "Label_DormBuilding", "DÃY PHÒNG TRỌ P.204", displayBold, new Vector3(16.8f, 7.95f, 0f));
 
-            // Portal into Personal Dorm Room P.204
+            // Welcome doormat & clickable trigger portal into Personal Dorm Room P.204
+            Chapter1SceneBuilder.PlaceSolidQuad(root, "DormExt_EntranceMat", new Vector2(16.5f, 1.22f), new Vector2(2.0f, 0.55f),
+                new Color(0.76f, 0.50f, 0.24f, 0.92f), -8680, quad);
             var dormDoor = new GameObject("Portal_EnterDormP204");
             dormDoor.transform.SetParent(root, false);
-            dormDoor.transform.position = new Vector3(16.5f, 0.85f, 0f);
+            dormDoor.transform.position = new Vector3(16.5f, 1.15f, 0f);
+            var doorCol = dormDoor.AddComponent<BoxCollider2D>();
+            doorCol.isTrigger = true;
+            doorCol.size = new Vector2(2.4f, 2.4f);
+            doorCol.offset = new Vector2(0f, 0.45f);
             dormDoor.AddComponent<DormDoorPortalInteractable>().Configure(
                 "PORTAL_ENTER_DORM", "Vào Phòng Trọ Cá Nhân P.204",
                 DormStreetZone.DormRoomInterior, needsUnlock: true, ctrl);
@@ -318,12 +405,6 @@ namespace HocKyDauTien.Game.Editor
             // Trash Bin & Streetlamp at dorm alley (target for Q8!)
             Chapter1SceneBuilder.PlaceCampusProp(root, "TrashBinAndLamp_Alley", DormArt + "trash-bin-lamp-hcmc.png",
                 new Vector3(22.0f, 0.45f, 0f), 1.15f, true, new Vector2(1.1f, 0.7f), new Vector2(0f, 0.35f));
-
-            // MVP Practice Board right by dorm alley (Quick-Launch all 6 Person A Minigames!)
-            var board = Chapter1SceneBuilder.PlaceCampusProp(root, "MvpPracticeBoard_6Minigames", "Assets/Game/Art/Chapter2/club-board-khtn.png",
-                new Vector3(10.5f, 0.65f, 0f), 1.15f, true, new Vector2(1.1f, 0.6f), new Vector2(0f, 0.35f));
-            board.AddComponent<MvpPracticeBoardInteractable>().Configure(ctrl);
-            CreateWorldLabel(root, "Label_PracticeBoard", "BẢNG VIỆC LÀM (6 MINIGAME)", displayBold, new Vector3(10.5f, 2.55f, 0f));
 
             // Street trees (genuine 32-bit campus trees) & night lamp glow halos
             float[] treeXs = { -13.5f, -1.8f, 9.6f, 24.5f };
@@ -348,7 +429,9 @@ namespace HocKyDauTien.Game.Editor
         // ==================== ZONE B: PERSONAL DORM ROOM P.204 (INTERIOR) ====================
 
         static void BuildInteriorDormRoomP204(Mesh quad, Shader tiledShader, TMP_FontAsset displayBold,
-            Sprite shadowSprite, DormStreetController ctrl, List<GameObject> nightGlows, out GameObject roomPlacedBoxObj)
+            Sprite shadowSprite, DormStreetController ctrl, List<GameObject> nightGlows,
+            LocationHubModalUI hubModal, Sprite beaconDiscSp,
+            out GameObject roomPlacedBoxObj, out GameObject deskStoredBackpackObj)
         {
             const float cx = 120f;
             var root = new GameObject("Zone_Interior_DormRoomP204").transform;
@@ -399,14 +482,16 @@ namespace HocKyDauTien.Game.Editor
                 new Vector3(cx - 2.40f, 2.05f, 0f), 0.96f, true, new Vector2(0.7f, 0.55f), new Vector2(0f, 0.3f));
             AttachPropContactShadow(fan.transform, shadowSprite, new Vector3(0f, 0.08f, 0f), new Vector3(0.95f, 0.38f, 1f), -4420);
 
-            // 3. Study Desk with Open Black Laptop + Hometown Styrofoam Box (Top-Center, strictly orthogonal!)
+            // 3. Study Desk with Open Black Laptop + Stored Backpack spot + Hometown Food Box drop spot
             var desk = Chapter1SceneBuilder.PlaceCampusProp(root, "Dorm_StudyDesk_BlackLaptop", DormArt + "dorm-desk-laptop.png",
                 new Vector3(cx - 0.10f, 1.80f, 0f), 1.18f, true, new Vector2(2.15f, 1.0f), new Vector2(0f, 0.55f));
             AttachPropContactShadow(desk.transform, shadowSprite, new Vector3(0f, 0.10f, 0f), new Vector3(2.30f, 0.62f, 1f), -4420);
-            var deskSr = desk.GetComponent<SpriteRenderer>();
-            desk.AddComponent<NpcInteractable>().Configure("PROP_DORM_DESK", "Bàn học & Laptop đen",
-                "Xem Sổ tay 4 chỉ số & Kỷ vật quê nhà", "Content/Dialogues/dorm_desk_guide",
-                deskSr, deskSr.sprite, deskSr.sprite, deskSr.sprite, isStaticProp: true);
+            desk.AddComponent<DormDeskInteractable>().Configure(ctrl);
+
+            deskStoredBackpackObj = Chapter1SceneBuilder.PlaceCampusProp(root, "Dorm_StoredBackpack", DormArt + "prop-student-backpack.png",
+                new Vector3(cx - 1.38f, 1.55f, 0f), 0.85f, false, Vector2.zero, Vector2.zero);
+            AttachPropContactShadow(deskStoredBackpackObj.transform, shadowSprite, new Vector3(0f, 0.05f, 0f), new Vector3(0.75f, 0.30f, 1f), -4420);
+            deskStoredBackpackObj.SetActive(false);
 
             roomPlacedBoxObj = Chapter1SceneBuilder.PlaceCampusProp(root, "Dorm_HometownStyrofoamBox", DormArt + "prop-styrofoam-box.png",
                 new Vector3(cx + 1.85f, 1.95f, 0f), 0.92f, true, new Vector2(0.95f, 0.55f), new Vector2(0f, 0.3f));
@@ -416,6 +501,9 @@ namespace HocKyDauTien.Game.Editor
             var dropBoxSpot = new GameObject("Trigger_PlaceBoxInDorm");
             dropBoxSpot.transform.SetParent(root, false);
             dropBoxSpot.transform.position = new Vector3(cx + 1.85f, 1.45f, 0f);
+            var dropCol = dropBoxSpot.AddComponent<BoxCollider2D>();
+            dropCol.isTrigger = true;
+            dropCol.size = new Vector2(1.6f, 1.2f);
             dropBoxSpot.AddComponent<PlaceBoxInDormInteractable>().Configure(ctrl);
 
             // 4. Strictly Orthogonal Sliding Glass Balcony Door with Tied Trash Bag (flush on North Wall Top-Right -> Q8!)
@@ -425,23 +513,42 @@ namespace HocKyDauTien.Game.Editor
             var balconyTrigger = new GameObject("Trigger_Balcony_Q8");
             balconyTrigger.transform.SetParent(root, false);
             balconyTrigger.transform.position = new Vector3(cx + 4.45f, 2.25f, 0f);
+            var balCol = balconyTrigger.AddComponent<BoxCollider2D>();
+            balCol.isTrigger = true;
+            balCol.size = new Vector2(1.8f, 1.5f);
+            balCol.offset = new Vector2(0f, 0.25f);
             balconyTrigger.AddComponent<BalconyTrashInteractable>().Configure(ctrl);
+            balconyTrigger.AddComponent<WorldQuestBeacon>().Configure(
+                new[] { GameIds.RQ_08 }, new Vector3(0f, 1.45f, -0.05f), displayBold, beaconDiscSp);
 
-            // 5. Mini Student Fridge flush against the RIGHT WALL facing the bed!
+            // 5. Mini Student Fridge flush against the RIGHT WALL facing the bed! (stores hometown food box + cold snacks)
             var fridge = Chapter1SceneBuilder.PlaceCampusProp(root, "Dorm_MiniFridge_RightWall", DormArt + "dorm-mini-fridge.png",
                 new Vector3(cx + 5.80f, -0.15f, 0f), 1.12f, true, new Vector2(1.1f, 0.95f), new Vector2(0f, 0.55f));
             AttachPropContactShadow(fridge.transform, shadowSprite, new Vector3(-0.06f, 0.10f, 0f), new Vector3(1.32f, 0.52f, 1f), -4420);
+            fridge.AddComponent<DormFridgeInteractable>().Configure(ctrl);
 
-            // 6. Mini Coffee Corner below Fridge on right wall (Person B's Q11 anchor — static prop, NEVER flips!)
+            // 5b. Mini Kitchen Counter (Khu bếp mini P.204) in South-West corner
+            EnsureDormHiBitSpriteImport(DormArt + "dorm-kitchen-corner.png");
+            var kitchen = Chapter1SceneBuilder.PlaceCampusProp(root, "Dorm_KitchenCorner", DormArt + "dorm-kitchen-corner.png",
+                new Vector3(cx - 5.45f, -2.85f, 0f), 1.15f, true, new Vector2(1.55f, 0.95f), new Vector2(0f, 0.48f));
+            AttachPropContactShadow(kitchen.transform, shadowSprite, new Vector3(0f, 0.08f, 0f), new Vector3(1.65f, 0.50f, 1f), -4420);
+            kitchen.AddComponent<DormKitchenInteractable>().Configure(ctrl);
+
+            // 6. Mini Coffee Corner below Fridge on right wall (Q11 Hub!)
             var coffee = Chapter1SceneBuilder.PlaceCampusProp(root, "Dorm_CoffeeCorner_Q11", DormArt + "dorm-coffee-corner.png",
                 new Vector3(cx + 5.65f, -2.90f, 0f), 1.10f, true, new Vector2(1.15f, 0.85f), new Vector2(0f, 0.45f));
             AttachPropContactShadow(coffee.transform, shadowSprite, new Vector3(0f, 0.08f, 0f), new Vector3(1.28f, 0.48f, 1f), -4420);
-            var coffeeSr = coffee.GetComponent<SpriteRenderer>();
-            coffee.AddComponent<NpcInteractable>().Configure("PROP_DORM_COFFEE_Q11", "Góc Pha Chế Mini",
-                "Góc Pha Chế Cà Phê Trọ (Chờ Q11)", "Content/Dialogues/dorm_coffee_placeholder",
-                coffeeSr, coffeeSr.sprite, coffeeSr.sprite, coffeeSr.sprite, isStaticProp: true);
+            var coffeeBeacon = coffee.AddComponent<WorldQuestBeacon>();
+            coffeeBeacon.Configure(new[] { GameIds.RQ_11 }, new Vector3(0f, 1.35f, -0.05f), displayBold, beaconDiscSp);
+            coffee.AddComponent<LocationHubInteractable>().Configure(
+                "HUB_DORM_COFFEE_CORNER",
+                "Góc Pha Chế Cà Phê Trọ",
+                "Nhận đơn pha chế đồ uống giao cho bạn cùng khu trọ kiếm thêm Xu",
+                new[] { GameIds.RQ_11 },
+                Array.Empty<LocationShopItemSpec>(),
+                hubModal, coffeeBeacon);
 
-            CreateWorldLabel(root, "Label_DormRoom", "PHÒNG TRỌ CÁ NHÂN P.204 (SAVE POINT)", displayBold, new Vector3(cx, 5.10f, 0f));
+            CreateWorldLabel(root, "Label_DormRoom", "PHÒNG TRỌ CÁ NHÂN P.204", displayBold, new Vector3(cx, 5.10f, 0f));
 
             // Exit door back to Exterior Dorm Street
             Chapter1SceneBuilder.PlaceSolidQuad(root, "DormInt_ExitMat", new Vector2(cx, -4.15f), new Vector2(2.4f, 0.6f),
@@ -449,8 +556,11 @@ namespace HocKyDauTien.Game.Editor
             var exitDoor = new GameObject("Portal_ExitDormP204");
             exitDoor.transform.SetParent(root, false);
             exitDoor.transform.position = new Vector3(cx, -3.95f, 0f);
+            var exitCol = exitDoor.AddComponent<BoxCollider2D>();
+            exitCol.isTrigger = true;
+            exitCol.size = new Vector2(2.4f, 1.4f);
             exitDoor.AddComponent<DormDoorPortalInteractable>().Configure(
-                "PORTAL_EXIT_DORM", "Ra lại Xóm Trọ (Scene_DormStreet)",
+                "PORTAL_EXIT_DORM", "Ra lại Xóm Trọ",
                 DormStreetZone.ExteriorStreet, needsUnlock: false, ctrl);
 
             // Interior room boundaries
@@ -547,48 +657,156 @@ namespace HocKyDauTien.Game.Editor
             modalRoot.SetActive(false);
         }
 
-        static void BuildPracticeBoardModal(Transform canvasRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyBold,
-            Sprite modalFrameSp, Sprite sectionBoxSp, Sprite slotNormalSp, Sprite woodBtnSp,
-            out GameObject modalRoot, out Button[] questBtns, out TextMeshProUGUI[] questLbls, out Button closeBtn)
+        static void BuildFridgeModal(Transform canvasRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold,
+            Sprite modalFrameSp, Sprite sectionBoxSp, Sprite woodBtnSp, Sprite greenBtnSp,
+            out GameObject modalRoot, out TextMeshProUGUI infoText, out Button eatColdBtn, out Button closeBtn)
         {
-            var dim = UiFactory.CreatePanel("PracticeBoardModalOverlay", canvasRoot, new Color(0.06f, 0.05f, 0.04f, 0.62f), null, true);
-            UiFactory.StretchFill(dim.rectTransform);
-            var card = UiFactory.CreatePanel("PracticeCard", dim.transform, Color.white, modalFrameSp, false, 1.3f);
-            card.rectTransform.anchorMin = card.rectTransform.anchorMax = card.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            card.rectTransform.sizeDelta = new Vector2(760f, 520f);
+            BuildHomeUtilityModal("FridgeModalOverlay", "TỦ LẠNH MINI P.204 — ĐỒ ĂN QUÊ NHÀ",
+                canvasRoot, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
+                "Ăn ngay 1 phần đồ quê (+25 Thể lực, +20 Tinh thần)", "BtnFridgeEatCold",
+                null, null, "BtnCloseFridge",
+                out modalRoot, out infoText, out eatColdBtn, out _, out closeBtn);
+        }
 
-            var title = UiFactory.CreateText("Title", card.transform, "BẢNG LUYỆN TẬP & VIỆC LÀM (6 MINIGAME NGƯỜI A)",
+        static void BuildKitchenModal(Transform canvasRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold,
+            Sprite modalFrameSp, Sprite sectionBoxSp, Sprite woodBtnSp, Sprite woodSelSp, Sprite greenBtnSp,
+            out GameObject modalRoot, out TextMeshProUGUI infoText,
+            out Button cookHomeBtn, out Button cookNoodleBtn, out Button closeBtn)
+        {
+            BuildHomeUtilityModal("KitchenModalOverlay", "KHU BẾP MINI P.204 — NẤU ĂN TẠI NHÀ",
+                canvasRoot, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
+                "Nấu bữa cơm quê nóng hổi (1 phần tủ lạnh → +65 TL, +45 TT)", "BtnKitchenCookHome",
+                "Nấu mì trứng nhanh (10 Xu → +35 Thể lực, +15 Tinh thần)", "BtnKitchenCookNoodle", "BtnCloseKitchen",
+                out modalRoot, out infoText, out cookHomeBtn, out cookNoodleBtn, out closeBtn, woodSelSp);
+        }
+
+        static void BuildHomeUtilityModal(
+            string rootName, string heading,
+            Transform canvasRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold,
+            Sprite modalFrameSp, Sprite sectionBoxSp, Sprite woodBtnSp, Sprite greenBtnSp,
+            string primaryLabel, string primaryObjName,
+            string secondaryLabel, string secondaryObjName, string closeObjName,
+            out GameObject modalRoot, out TextMeshProUGUI infoText,
+            out Button primaryBtn, out Button secondaryBtn, out Button closeBtn, Sprite secondarySprite = null)
+        {
+            var dim = UiFactory.CreatePanel(rootName, canvasRoot, new Color(0.06f, 0.05f, 0.04f, 0.62f), null, true);
+            UiFactory.StretchFill(dim.rectTransform);
+            var card = UiFactory.CreatePanel("Card", dim.transform, Color.white, modalFrameSp, false, 1.3f);
+            card.rectTransform.anchorMin = card.rectTransform.anchorMax = card.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            card.rectTransform.sizeDelta = new Vector2(660f, string.IsNullOrEmpty(secondaryLabel) ? 350f : 395f);
+
+            var title = UiFactory.CreateText("Title", card.transform, heading,
                 displayBold, 20f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
             title.rectTransform.anchorMin = new Vector2(0f, 1f); title.rectTransform.anchorMax = new Vector2(1f, 1f);
             title.rectTransform.pivot = new Vector2(0.5f, 1f); title.rectTransform.anchoredPosition = new Vector2(0f, -24f);
             title.rectTransform.sizeDelta = new Vector2(-48f, 34f);
 
             var inner = UiFactory.CreatePanel("Inner", card.transform, Color.white, sectionBoxSp, false, 1.3f);
-            UiFactory.StretchFill(inner.rectTransform, 40f, 36f, 40f, 76f);
+            UiFactory.StretchFill(inner.rectTransform, 42f, 34f, 42f, 76f);
             var vlg = inner.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(20, 20, 14, 14);
-            vlg.spacing = 8f;
+            vlg.padding = new RectOffset(22, 22, 16, 16);
+            vlg.spacing = 10f;
             vlg.childControlWidth = true; vlg.childControlHeight = true; vlg.childForceExpandHeight = false;
 
-            questBtns = new Button[6];
-            questLbls = new TextMeshProUGUI[6];
-            for (int i = 0; i < 6; i++)
+            infoText = UiFactory.CreateText("Info", inner.transform, "", bodyFont, 14.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
+            infoText.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
+
+            primaryBtn = UiFactory.CreateCozyButton(primaryObjName, inner.transform, primaryLabel,
+                bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 14.5f, 1.4f, true);
+            primaryBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
+
+            secondaryBtn = null;
+            if (!string.IsNullOrEmpty(secondaryLabel) && !string.IsNullOrEmpty(secondaryObjName))
             {
-                var btn = UiFactory.CreateCozyButton($"BtnPracticeQ_{i}", inner.transform, "",
-                    bodyBold, slotNormalSp, UiTheme.InkPrimary, out var lbl, 14.5f, 1.3f, false);
-                lbl.alignment = TextAlignmentOptions.MidlineLeft;
-                UiFactory.StretchFill(lbl.rectTransform, 18f, 2f, 18f, 2f);
-                btn.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
-                questBtns[i] = btn;
-                questLbls[i] = lbl;
+                secondaryBtn = UiFactory.CreateCozyButton(secondaryObjName, inner.transform, secondaryLabel,
+                    bodyBold, secondarySprite ?? woodBtnSp, secondarySprite != null ? UiTheme.InkPrimary : UiTheme.InkOnWood, out _, 14.5f, 1.4f, true);
+                secondaryBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
             }
 
-            closeBtn = UiFactory.CreateCozyButton("BtnClosePractice", inner.transform, "Đóng Bảng (Esc)",
-                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 15f, 1.4f, true);
-            closeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            closeBtn = UiFactory.CreateCozyButton(closeObjName, inner.transform, "Đóng (Esc)",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 14.5f, 1.4f, true);
+            closeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 38f;
 
             modalRoot = dim.gameObject;
             modalRoot.SetActive(false);
+        }
+
+        static void EnsureDormHiBitSpriteImport(string assetPath)
+        {
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null) return;
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 48f;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.spritePivot = new Vector2(0.5f, 0f);
+            importer.SaveAndReimport();
+        }
+
+        internal static Sprite EnsureQuestBeaconDiscSprite()
+        {
+            const string DiscPath = "Assets/Game/Generated/quest-beacon-disc.png";
+            var existing = AssetDatabase.LoadAssetAtPath<Sprite>(DiscPath);
+            if (existing != null) return existing;
+
+            const int Size = 48;
+            var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
+            float center = (Size - 1) * 0.5f;
+            float radiusSq = 21.5f * 21.5f;
+            for (int y = 0; y < Size; y++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    bool inside = (dx * dx + dy * dy) <= radiusSq;
+                    tex.SetPixel(x, y, inside ? Color.white : Color.clear);
+                }
+            }
+            tex.Apply();
+            string absDiscPath = Path.Combine(Application.dataPath, "Game/Generated/quest-beacon-disc.png");
+            Directory.CreateDirectory(Path.GetDirectoryName(absDiscPath) ?? "");
+            File.WriteAllBytes(absDiscPath, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+
+            AssetDatabase.ImportAsset(DiscPath, ImportAssetOptions.ForceSynchronousImport);
+            var importer = AssetImporter.GetAtPath(DiscPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 48f;
+                importer.filterMode = FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(DiscPath);
+        }
+
+        internal static QuestThumbnailBinding[] LoadAllQuestThumbnails()
+        {
+            const string MgArt = "Assets/Game/Art/Minigames/";
+            return new[]
+            {
+                new QuestThumbnailBinding { questId = GameIds.RQ_01, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-library-stage.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_02, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q2-park-stage.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_03, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Chapter1/chalkboard-khtn.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_04, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q4-laptop-stage.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_05, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Chapter1/door-classroom-khtn.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_06, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q6-rice-tray.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_07, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "vinbus-body.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_08, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-balcony-stage.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_09, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/NPC/Vy/portrait.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_10, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q10-iced-tea.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_11, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-coffee-phin.png") },
+                new QuestThumbnailBinding { questId = GameIds.RQ_12, thumbnail = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q12-motorbike-topdown.png") },
+            };
         }
 
         static void CreateWorldLabel(Transform parent, string name, string text, TMP_FontAsset font, Vector3 pos)

@@ -450,8 +450,11 @@ namespace HocKyDauTien.Game.UI
                 if (statusNoticeText != null) statusNoticeText.text = "Không thể lưu lượt chơi mới. Vui lòng thử lại.";
                 return false;
             }
-            if (!string.IsNullOrEmpty(session.NextSceneAfterCreate) && Application.CanStreamedLevelBeLoaded(session.NextSceneAfterCreate))
-                SceneManager.LoadScene(session.NextSceneAfterCreate);
+            string targetScene = !string.IsNullOrEmpty(session.NextSceneAfterCreate) && Application.CanStreamedLevelBeLoaded(session.NextSceneAfterCreate)
+                ? session.NextSceneAfterCreate
+                : GameIds.SCENE_DORM_STREET;
+            if (Application.CanStreamedLevelBeLoaded(targetScene))
+                SceneManager.LoadScene(targetScene);
             return true;
         }
 

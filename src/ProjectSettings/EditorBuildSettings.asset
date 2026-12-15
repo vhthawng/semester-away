@@ -15,6 +15,9 @@ EditorBuildSettings:
     path: Assets/Game/Scenes/GamePlayground.unity
     guid: 6dac91db292c99a46a9ae52674493c13
   - enabled: 1
+    path: Assets/Game/Scenes/Scene_HometownStation.unity
+    guid: f52dd92d48103706aa21a9ec5c51e633
+  - enabled: 1
     path: Assets/Game/Scenes/Scene_DormStreet.unity
     guid: 7d5fc1c5a7c6cec43b45ef2f8f1adb8b
   - enabled: 1

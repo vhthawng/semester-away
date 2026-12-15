@@ -29,6 +29,8 @@ namespace HocKyDauTien.Game.Contracts
         public const float DefaultMaxSanity = 100f;
         public const int PassingKnowledgeThreshold = 300;
         public const float DayDurationSeconds = 720f;
+        public const int FoodBoxResupplyIntervalDays = 15;
+        public const int FoodBoxServingsPerDelivery = 5;
 
         public int schemaVersion = CurrentSchemaVersion;
         public int slotIndex = 1;
@@ -53,6 +55,14 @@ namespace HocKyDauTien.Game.Contracts
         public bool hasStudentCard;
         public bool fastTravelDormUnlocked;
         public bool isReadyToGoHome;
+
+        public int fridgeFoodServings;
+        public int lastFoodBoxDeliveryDay = 1;
+        public bool pendingFoodBoxOutside = true;
+        public bool backpackStoredAtDesk;
+
+        public int nextRainDay;
+        public bool isRainingToday;
 
         public List<QuestCooldownEntry> questCooldowns = new List<QuestCooldownEntry>();
 
@@ -107,7 +117,13 @@ namespace HocKyDauTien.Game.Contracts
                 knowledge = 0,
                 friendlyPoints = 0,
                 dayIndex = 1,
-                dayElapsedSeconds = 0f
+                dayElapsedSeconds = 0f,
+                fridgeFoodServings = 0,
+                lastFoodBoxDeliveryDay = 1,
+                pendingFoodBoxOutside = true,
+                backpackStoredAtDesk = false,
+                nextRainDay = 0,
+                isRainingToday = false
             };
             return data;
         }
@@ -135,6 +151,12 @@ namespace HocKyDauTien.Game.Contracts
                 hasStudentCard = hasStudentCard,
                 fastTravelDormUnlocked = fastTravelDormUnlocked,
                 isReadyToGoHome = isReadyToGoHome,
+                fridgeFoodServings = fridgeFoodServings,
+                lastFoodBoxDeliveryDay = lastFoodBoxDeliveryDay,
+                pendingFoodBoxOutside = pendingFoodBoxOutside,
+                backpackStoredAtDesk = backpackStoredAtDesk,
+                nextRainDay = nextRainDay,
+                isRainingToday = isRainingToday,
                 questCooldowns = new List<QuestCooldownEntry>(),
                 activeQuests = new List<string>(activeQuests),
                 completedQuests = new List<string>(completedQuests),
@@ -200,6 +222,8 @@ namespace HocKyDauTien.Game.Contracts
             if (friendlyPoints < 0) friendlyPoints = 0;
             if (dayIndex < 1) dayIndex = 1;
             if (dayElapsedSeconds < 0f) dayElapsedSeconds = 0f;
+            if (fridgeFoodServings < 0) fridgeFoodServings = 0;
+            if (lastFoodBoxDeliveryDay < 1) lastFoodBoxDeliveryDay = 1;
 
             schemaVersion = CurrentSchemaVersion;
         }

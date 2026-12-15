@@ -154,6 +154,12 @@ namespace HocKyDauTien.Game.Quests
                 return false;
             }
 
+            if (DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep)
+            {
+                failReason = "Đã quá 17:30 chiều — hãy về Phòng trọ P.204 lên giường ngủ để bắt đầu ngày mới!";
+                return false;
+            }
+
             float cd = GetRemainingCooldown(questId);
             if (cd > 0.01f)
             {

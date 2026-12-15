@@ -115,6 +115,7 @@ namespace HocKyDauTien.Game.UI.Survival
             GameEventManager.OnStatChanged += HandleStatChanged;
             GameEventManager.OnShiftChanged += HandleShiftChanged;
             GameEventManager.OnDayAdvanced += HandleDayAdvanced;
+            GameEventManager.OnCurfewChanged += HandleCurfewChanged;
             GameEventManager.OnExhaustedChanged += HandleExhaustedChanged;
             GameEventManager.OnOverthinkingChanged += HandleOverthinkingChanged;
             GameEventManager.OnStudentCardChanged += HandleStudentCardChanged;
@@ -126,6 +127,7 @@ namespace HocKyDauTien.Game.UI.Survival
             GameEventManager.OnStatChanged -= HandleStatChanged;
             GameEventManager.OnShiftChanged -= HandleShiftChanged;
             GameEventManager.OnDayAdvanced -= HandleDayAdvanced;
+            GameEventManager.OnCurfewChanged -= HandleCurfewChanged;
             GameEventManager.OnExhaustedChanged -= HandleExhaustedChanged;
             GameEventManager.OnOverthinkingChanged -= HandleOverthinkingChanged;
             GameEventManager.OnStudentCardChanged -= HandleStudentCardChanged;
@@ -283,6 +285,11 @@ namespace HocKyDauTien.Game.UI.Survival
             var cycle = DayCycleManager.Instance;
             UpdateShiftVisuals(cycle != null ? cycle.CurrentShift : DayShiftId.Morning, day);
         }
+        void HandleCurfewChanged(bool _)
+        {
+            var cycle = DayCycleManager.Instance;
+            if (cycle != null) UpdateShiftVisuals(cycle.CurrentShift, cycle.DayIndex);
+        }
 
         void HandleExhaustedChanged(bool exhausted)
         {
@@ -360,8 +367,15 @@ namespace HocKyDauTien.Game.UI.Survival
 
         void UpdateShiftVisuals(DayShiftId shift, int dayIndex)
         {
+            bool mustReturnHome = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
             if (dayShiftText != null)
-                dayShiftText.text = $"Ngày {dayIndex} · {GameIds.DayShiftDisplayName(shift)}";
+                dayShiftText.text = mustReturnHome
+                    ? $"Ngày {dayIndex} · Về nhà ngủ"
+                    : $"Ngày {dayIndex} · {GameIds.DayShiftDisplayName(shift)}";
+            if (clockTimeText != null)
+                clockTimeText.color = mustReturnHome
+                    ? new Color(1.0f, 0.80f, 0.34f, 1f)
+                    : UiTheme.BannerGold;
             if (shiftIconImage != null)
             {
                 shiftIconImage.sprite = shift switch

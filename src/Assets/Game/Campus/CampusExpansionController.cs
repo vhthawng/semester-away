@@ -48,7 +48,13 @@ namespace HocKyDauTien.Game.Campus
         [SerializeField] TextMeshProUGUI boardBusLabel;
         [SerializeField] Button btnCloseBus;
 
+        const string CurfewObjectiveMsg =
+            "• Đã quá 17:30 chiều! Hãy ra Trạm VinBus 08 (Cổng trường) đón xe về Phòng trọ P.204 ngủ kết thúc ngày.";
+
         Func<string, IMinigame> boundFallbackResolver;
+        TextMeshProUGUI objectiveDetailText;
+        string cachedDefaultObjectiveText = "";
+        readonly System.Collections.Generic.List<GameObject> campusFriendObjects = new System.Collections.Generic.List<GameObject>();
 
         public bool IsCanteenModalOpen => canteenModalRoot != null && canteenModalRoot.activeSelf;
         public bool IsBusModalOpen => busModalRoot != null && busModalRoot.activeSelf;
@@ -99,6 +105,18 @@ namespace HocKyDauTien.Game.Campus
             if (busModalRoot != null) busModalRoot.SetActive(false);
         }
 
+        void OnEnable()
+        {
+            GameEventManager.OnCurfewChanged += HandleCurfewChanged;
+            GameEventManager.OnDayAdvanced += HandleDayAdvanced;
+        }
+
+        void OnDisable()
+        {
+            GameEventManager.OnCurfewChanged -= HandleCurfewChanged;
+            GameEventManager.OnDayAdvanced -= HandleDayAdvanced;
+        }
+
         void Start()
         {
             if (player != null)
@@ -115,8 +133,81 @@ namespace HocKyDauTien.Game.Campus
                 questMgr.FallbackResolver = boundFallbackResolver;
             }
 
+            objectiveDetailText = GameObject.Find("ObjectiveCard")?.transform.Find("ObjectiveDetail")?.GetComponent<TextMeshProUGUI>();
+            DayCycleManager.Instance?.EnsureRainScheduleInitialized();
+            CacheCampusFriends();
+            AttachCurfewBusBeacon();
+            RefreshCurfewObjectiveText();
+            RefreshFriendsVisibility();
+
             RegisterCampusQuestMarkers();
             interactionDetector?.RefreshRegistry();
+        }
+
+        void AttachCurfewBusBeacon()
+        {
+            var busStop = FindAnyObjectByType<CampusBus08Interactable>();
+            if (busStop == null || busStop.GetComponent<WorldQuestBeacon>() != null) return;
+
+            var sr = busStop.GetComponent<SpriteRenderer>();
+            float sy = Mathf.Abs(busStop.transform.localScale.y) > 0.001f ? busStop.transform.localScale.y : 1f;
+            float worldTopY = (sr != null && sr.sprite != null) ? sr.sprite.bounds.max.y * sy : 1.8f;
+            float localY = Mathf.Max(worldTopY + 0.55f, 2.65f) / sy;
+            TMP_FontAsset beaconFont = busInfoText != null ? busInfoText.font : objectiveDetailText?.font;
+            busStop.gameObject.AddComponent<WorldQuestBeacon>()
+                .ConfigureCurfewBeacon(new Vector3(0f, localY, -0.05f), beaconFont, null);
+        }
+
+        void HandleCurfewChanged(bool _)
+        {
+            RefreshCurfewObjectiveText();
+            RefreshFriendsVisibility();
+        }
+
+        void HandleDayAdvanced(int _)
+        {
+            RefreshCurfewObjectiveText();
+            RefreshFriendsVisibility();
+        }
+
+        void CacheCampusFriends()
+        {
+            campusFriendObjects.Clear();
+            string[] names = { "BgStudent_Bookworm", "BgStudent_Gamer", "NPC_Vy", "NPC_Tuan" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var go = GameObject.Find(names[i]);
+                if (go != null)
+                    campusFriendObjects.Add(go);
+            }
+        }
+
+        public void RefreshFriendsVisibility()
+        {
+            bool hideFriends = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
+            for (int i = 0; i < campusFriendObjects.Count; i++)
+            {
+                var go = campusFriendObjects[i];
+                if (go != null && go.activeSelf == hideFriends)
+                    go.SetActive(!hideFriends);
+            }
+            interactionDetector?.RefreshRegistry();
+        }
+
+        void RefreshCurfewObjectiveText()
+        {
+            if (objectiveDetailText == null) return;
+            bool mustReturn = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
+            if (mustReturn)
+            {
+                if (objectiveDetailText.text != CurfewObjectiveMsg)
+                    cachedDefaultObjectiveText = objectiveDetailText.text;
+                objectiveDetailText.text = CurfewObjectiveMsg;
+            }
+            else if (objectiveDetailText.text == CurfewObjectiveMsg && !string.IsNullOrEmpty(cachedDefaultObjectiveText))
+            {
+                objectiveDetailText.text = cachedDefaultObjectiveText;
+            }
         }
 
         void OnDestroy()
@@ -142,14 +233,14 @@ namespace HocKyDauTien.Game.Campus
         public void RegisterCampusQuestMarkers()
         {
             if (minimapHud == null) return;
-            minimapHud.RegisterQuestMarker(GameIds.RQ_01, new Vector2(4.0f, 10.6f));     // Tòa B4.2 / Thư viện
+            minimapHud.RegisterQuestMarker(GameIds.RQ_01, new Vector2(-19.0f, -0.3f));   // Thư viện Tòa C
             minimapHud.RegisterQuestMarker(GameIds.RQ_02, new Vector2(21.2f, -1.4f));    // Hồ trung tâm
             minimapHud.RegisterQuestMarker(GameIds.RQ_03, new Vector2(-30.5f, 0.0f));    // Tòa B / B204
-            minimapHud.RegisterQuestMarker(GameIds.RQ_04, new Vector2(6.8f, 10.6f));     // Đăng ký tín chỉ (B4.2)
-            minimapHud.RegisterQuestMarker(GameIds.RQ_05, new Vector2(-24.8f, -2.5f));   // Sân dãy Tòa B–C
-            minimapHud.RegisterQuestMarker(GameIds.RQ_06, new Vector2(-10.2f, 9.6f));    // Căn-tin
-            minimapHud.RegisterQuestMarker(GameIds.RQ_09, new Vector2(16.8f, 1.6f));     // Vườn Điều
-            minimapHud.RegisterQuestMarker(GameIds.RQ_12, new Vector2(-16.0f, -16.8f));  // Bãi giữ xe 1
+            minimapHud.RegisterQuestMarker(GameIds.RQ_04, new Vector2(-19.0f, -0.3f));   // Đăng ký tín chỉ (Tòa C)
+            minimapHud.RegisterQuestMarker(GameIds.RQ_05, new Vector2(-27.8f, -0.4f));   // Trong dãy Tòa B–C
+            minimapHud.RegisterQuestMarker(GameIds.RQ_06, new Vector2(-7.5f, 10.9f));    // Tòa nhà Căn-tin
+            minimapHud.RegisterQuestMarker(GameIds.RQ_09, new Vector2(16.8f, 1.6f));     // Sân Vườn Điều
+            minimapHud.RegisterQuestMarker(GameIds.RQ_12, new Vector2(-16.0f, -18.3f));  // Cổng Bãi giữ xe 1
         }
 
         public void ClaimStudentCard()
@@ -247,14 +338,19 @@ namespace HocKyDauTien.Game.Campus
         {
             var stats = PlayerStatsManager.EnsureInstance();
             bool fast = stats.FastTravelDormUnlocked;
+            bool mustSleep = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
             if (busInfoText != null)
             {
-                busInfoText.text = fast
+                string curfewLead = mustSleep
+                    ? "<color=#944819><b>Đã quá 17:30 chiều!</b></color> Hãy lên VinBus 08 về Xóm trọ và lên giường P.204 ngủ để bắt đầu ngày mới.\n\n"
+                    : "";
+                string routeBody = fast
                     ? "<b>Tuyến VinBus 08 · Fast-Travel đã mở khóa!</b>\n" +
                       "Bạn đã mở khóa quyền đi thẳng về trước cửa Xóm trọ miễn phí bất cứ lúc nào."
                     : $"<b>Tuyến VinBus 08 · Cổng KHTN CS2 → Xóm trọ & Bến xe Miền Đông</b>\n" +
                       $"Giá vé lượt thường: <b>{BusNormalFareCoins} Xu</b> (hỗ trợ miễn phí nếu bạn đang cạn Xu). " +
                       "Hoàn thành minigame Q7 ở Trạm Xóm trọ để mở Fast-Travel miễn phí!";
+                busInfoText.text = curfewLead + routeBody;
             }
             if (boardBusLabel != null)
             {

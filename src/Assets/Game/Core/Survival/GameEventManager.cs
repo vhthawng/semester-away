@@ -72,6 +72,9 @@ namespace HocKyDauTien.Game.Core.Survival
         public static event Action<string, MinigameResult> OnQuestCompleted;
         public static event Action<string, float> OnQuestCooldownUpdated;
         public static event Action<string, ToastSeverity> OnSystemToastRequested;
+        public static event Action<bool> OnCurfewChanged;
+        public static event Action<int> OnFoodBoxDelivered;
+        public static event Action<bool> OnWeatherChanged;
 
         public static void RaiseStatChanged(StatChangedEvent e) => OnStatChanged?.Invoke(e);
         public static void RaiseShiftChanged(ShiftChangedEvent e) => OnShiftChanged?.Invoke(e);
@@ -83,6 +86,9 @@ namespace HocKyDauTien.Game.Core.Survival
         public static void RaiseQuestCompleted(string questId, MinigameResult result) => OnQuestCompleted?.Invoke(questId, result);
         public static void RaiseQuestCooldownUpdated(string questId, float remainingSeconds) => OnQuestCooldownUpdated?.Invoke(questId, remainingSeconds);
         public static void RaiseSystemToast(string message, ToastSeverity severity = ToastSeverity.Info) => OnSystemToastRequested?.Invoke(message, severity);
+        public static void RaiseCurfewChanged(bool mustReturnHome) => OnCurfewChanged?.Invoke(mustReturnHome);
+        public static void RaiseFoodBoxDelivered(int dayIndex) => OnFoodBoxDelivered?.Invoke(dayIndex);
+        public static void RaiseWeatherChanged(bool isRaining) => OnWeatherChanged?.Invoke(isRaining);
 
         public static void ClearAllListeners()
         {
@@ -96,6 +102,9 @@ namespace HocKyDauTien.Game.Core.Survival
             OnQuestCompleted = null;
             OnQuestCooldownUpdated = null;
             OnSystemToastRequested = null;
+            OnCurfewChanged = null;
+            OnFoodBoxDelivered = null;
+            OnWeatherChanged = null;
         }
     }
 }
