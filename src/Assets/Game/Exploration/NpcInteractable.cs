@@ -17,6 +17,7 @@ namespace HocKyDauTien.Game.Exploration
         [SerializeField] Sprite downSprite;
         [SerializeField] Sprite upSprite;
         [SerializeField] Sprite sideSprite;
+        [SerializeField] bool lockFacing;
 
         public string InteractableId => npcId;
         public string DisplayName => displayName;
@@ -33,7 +34,7 @@ namespace HocKyDauTien.Game.Exploration
         }
 
         public void Configure(string id, string name, string prompt, string dialoguePath,
-            SpriteRenderer sr, Sprite down, Sprite up, Sprite side)
+            SpriteRenderer sr, Sprite down, Sprite up, Sprite side, bool isStaticProp = false)
         {
             npcId = id;
             displayName = name;
@@ -43,14 +44,15 @@ namespace HocKyDauTien.Game.Exploration
             downSprite = down;
             upSprite = up;
             sideSprite = side;
-            SetFacing(Vector2.down);
+            lockFacing = isStaticProp;
+            if (!lockFacing) SetFacing(Vector2.down);
             UpdateSortingOrder();
         }
 
         void Start()
         {
             if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-            SetFacing(Vector2.down);
+            if (!lockFacing) SetFacing(Vector2.down);
             UpdateSortingOrder();
         }
 
@@ -84,7 +86,7 @@ namespace HocKyDauTien.Game.Exploration
 
         public void Interact(PlayerExplorer player)
         {
-            if (player != null)
+            if (!lockFacing && player != null)
             {
                 Vector2 toPlayer = (Vector2)(player.transform.position - transform.position);
                 if (toPlayer.sqrMagnitude > 0.001f)

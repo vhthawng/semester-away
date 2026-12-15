@@ -42,16 +42,20 @@ namespace HocKyDauTien.Game.Editor
                 return;
             }
 
-            if (assetPath.StartsWith("Assets/Game/Art/Memories/"))
+            if (assetPath.StartsWith("Assets/Game/Art/Memories/")
+                || assetPath.StartsWith("Assets/Game/Art/Survival/")
+                || assetPath.StartsWith("Assets/Game/Art/Minigames/"))
             {
                 ConfigureSprite(importer, 48f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
                 return;
             }
 
-            if (assetPath.StartsWith("Assets/Game/Art/Chapter1/") || assetPath.StartsWith("Assets/Game/Art/Chapter2/"))
+            if (assetPath.StartsWith("Assets/Game/Art/Chapter1/")
+                || assetPath.StartsWith("Assets/Game/Art/Chapter2/")
+                || assetPath.StartsWith("Assets/Game/Art/DormStreet/"))
             {
                 bool isTile = assetPath.Contains("/tile-") || assetPath.Contains("railing-32bit");
-                bool isUiIcon = assetPath.Contains("/cup-") || assetPath.Contains("/ing-");
+                bool isUiIcon = assetPath.Contains("/cup-") || assetPath.Contains("/ing-") || assetPath.Contains("vinbus-wheel");
                 if (isTile)
                 {
                     importer.textureType = TextureImporterType.Default;

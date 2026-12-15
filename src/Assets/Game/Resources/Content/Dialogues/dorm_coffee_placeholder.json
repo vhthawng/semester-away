@@ -1,0 +1,14 @@
+{
+  "dialogueId": "DIA_DORM_COFFEE_CORNER",
+  "startNodeId": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "speakerId": "",
+      "speakerName": "Góc Pha Chế Mini",
+      "text": "Phin cà phê inox và ấm siêu tốc đã sẵn sàng! (Khu vực này được chừa sẵn để tích hợp minigame Q11 — Pha chế cà phê trọ của Người B.)",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}

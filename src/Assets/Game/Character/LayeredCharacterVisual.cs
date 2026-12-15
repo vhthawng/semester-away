@@ -28,7 +28,18 @@ namespace HocKyDauTien.Game.Character
         Vector3 layersHome;
         bool homeCaptured;
         SpriteRenderer heldItemRenderer;
+        SpriteRenderer backpackRenderer;
+        SpriteRenderer carriedBoxRenderer;
+        Sprite bpDownSprite, bpUpSprite, bpSideSprite;
+        Sprite boxDownSprite, boxUpSprite, boxSideSprite;
+        bool isSprinting;
+        bool wearingBackpack;
+        bool carryingBox;
         int lastBaseOrder;
+
+        public bool IsWearingBackpack => wearingBackpack;
+        public bool IsCarryingBox => carryingBox;
+        public bool IsSprintingVisual => isSprinting;
 
         public SpriteRenderer OutfitRenderer => outfitRenderer;
         public SpriteRenderer HairRenderer => hairRenderer;
@@ -85,9 +96,121 @@ namespace HocKyDauTien.Game.Character
         {
             lastBaseOrder = baseOrder;
             if (outfitRenderer != null) outfitRenderer.sortingOrder = baseOrder;
-            if (hairRenderer != null) hairRenderer.sortingOrder = baseOrder + 1;
-            if (eyesRenderer != null) eyesRenderer.sortingOrder = baseOrder + 2;
+            if (hairRenderer != null) hairRenderer.sortingOrder = baseOrder + 2;
+            if (eyesRenderer != null) eyesRenderer.sortingOrder = baseOrder + 3;
             UpdateHeldItemPose();
+            UpdateBackpackAndBoxPoses();
+        }
+
+        public void SetSprintVisual(bool sprinting)
+        {
+            isSprinting = sprinting;
+        }
+
+        public void SetWearingBackpack(bool wearing, Sprite downSpr = null, Sprite upSpr = null, Sprite sideSpr = null)
+        {
+            if (downSpr != null) bpDownSprite = downSpr;
+            if (upSpr != null) bpUpSprite = upSpr;
+            if (sideSpr != null) bpSideSprite = sideSpr;
+
+            wearingBackpack = wearing && (bpDownSprite != null || bpUpSprite != null || bpSideSprite != null);
+            if (!wearingBackpack)
+            {
+                if (backpackRenderer != null) backpackRenderer.gameObject.SetActive(false);
+                return;
+            }
+            if (backpackRenderer == null)
+            {
+                var go = new GameObject("WornBackpackSprite");
+                go.transform.SetParent(layersRoot != null ? layersRoot : transform, false);
+                backpackRenderer = go.AddComponent<SpriteRenderer>();
+            }
+            backpackRenderer.gameObject.SetActive(true);
+            UpdateBackpackAndBoxPoses();
+        }
+
+        public void SetCarryingStyrofoamBox(bool carrying, Sprite downSpr = null, Sprite upSpr = null, Sprite sideSpr = null)
+        {
+            if (downSpr != null) boxDownSprite = downSpr;
+            if (upSpr != null) boxUpSprite = upSpr;
+            if (sideSpr != null) boxSideSprite = sideSpr;
+
+            carryingBox = carrying && (boxDownSprite != null || boxUpSprite != null || boxSideSprite != null);
+            if (!carryingBox)
+            {
+                if (carriedBoxRenderer != null) carriedBoxRenderer.gameObject.SetActive(false);
+                return;
+            }
+            if (carriedBoxRenderer == null)
+            {
+                var go = new GameObject("CarriedStyrofoamBoxSprite");
+                go.transform.SetParent(layersRoot != null ? layersRoot : transform, false);
+                carriedBoxRenderer = go.AddComponent<SpriteRenderer>();
+            }
+            carriedBoxRenderer.gameObject.SetActive(true);
+            UpdateBackpackAndBoxPoses();
+        }
+
+        void UpdateBackpackAndBoxPoses()
+        {
+            if (backpackRenderer != null && backpackRenderer.gameObject.activeSelf)
+            {
+                if (facing == 1) // Up: full detailed back view prominently on back (pivot = BottomCenter)
+                {
+                    backpackRenderer.sprite = bpUpSprite != null ? bpUpSprite : bpDownSprite;
+                    backpackRenderer.transform.localPosition = new Vector3(0f, 0.44f, 0f);
+                    backpackRenderer.transform.localScale = Vector3.one * 0.86f;
+                    backpackRenderer.sortingOrder = lastBaseOrder + 4;
+                    backpackRenderer.flipX = false;
+                }
+                else if (facing == 2) // Side: slim curved side-profile flush on back + shoulder strap on shirt!
+                {
+                    float backDir = flipX ? 1f : -1f;
+                    backpackRenderer.sprite = bpSideSprite != null ? bpSideSprite : bpUpSprite;
+                    backpackRenderer.transform.localPosition = new Vector3(0.15f * backDir, 0.44f, 0f);
+                    backpackRenderer.transform.localScale = Vector3.one * 0.86f;
+                    backpackRenderer.sortingOrder = lastBaseOrder + 1;
+                    backpackRenderer.flipX = flipX;
+                }
+                else // Down: front shoulder straps over shirt (above outfit, below hair)
+                {
+                    backpackRenderer.sprite = bpDownSprite != null ? bpDownSprite : bpUpSprite;
+                    backpackRenderer.transform.localPosition = new Vector3(0f, 0.46f, 0f);
+                    backpackRenderer.transform.localScale = Vector3.one * 0.84f;
+                    backpackRenderer.sortingOrder = bpDownSprite != null ? lastBaseOrder + 1 : lastBaseOrder - 1;
+                    backpackRenderer.flipX = false;
+                }
+            }
+
+            if (carriedBoxRenderer != null && carriedBoxRenderer.gameObject.activeSelf)
+            {
+                float boxBob = (currentFrame == 1 || currentFrame == 3) ? 0.032f : 0f;
+                if (facing == 1) // Up: clean top-back edge peeking naturally past elbows (no fake hands!)
+                {
+                    carriedBoxRenderer.sprite = boxUpSprite != null ? boxUpSprite : boxDownSprite;
+                    carriedBoxRenderer.transform.localPosition = new Vector3(0f, 0.56f + boxBob, 0f);
+                    carriedBoxRenderer.transform.localScale = Vector3.one * 0.84f;
+                    carriedBoxRenderer.sortingOrder = lastBaseOrder - 1;
+                    carriedBoxRenderer.flipX = false;
+                }
+                else if (facing == 2) // Side: clean hand-free side box tucked neatly in front of torso
+                {
+                    float frontDir = flipX ? -1f : 1f;
+                    carriedBoxRenderer.sprite = boxSideSprite != null ? boxSideSprite : boxDownSprite;
+                    carriedBoxRenderer.transform.localPosition = new Vector3(0.22f * frontDir, 0.48f + boxBob, 0f);
+                    carriedBoxRenderer.transform.localScale = Vector3.one * 0.86f;
+                    carriedBoxRenderer.sortingOrder = lastBaseOrder + 5;
+                    carriedBoxRenderer.flipX = flipX;
+                }
+                else // Down: clean hand-free foam box held snugly at waist-chest height
+                {
+                    carriedBoxRenderer.sprite = boxDownSprite != null ? boxDownSprite : boxUpSprite;
+                    carriedBoxRenderer.transform.localPosition = new Vector3(0f, 0.44f + boxBob, 0f);
+                    carriedBoxRenderer.transform.localScale = Vector3.one * 0.86f;
+                    carriedBoxRenderer.sortingOrder = lastBaseOrder + 5;
+                    carriedBoxRenderer.flipX = false;
+                }
+            }
         }
 
         public void SetHeldItemSprite(Sprite itemSprite)
@@ -151,9 +274,28 @@ namespace HocKyDauTien.Game.Character
                 }
                 if (layersRoot != null)
                 {
-                    float bob = Mathf.Abs(Mathf.Sin(animTimer * Mathf.PI * 0.5f)) * walkBobHeight;
+                    float bobMult = isSprinting ? 2.1f : (carryingBox ? 1.35f : 1f);
+                    float bob = Mathf.Abs(Mathf.Sin(animTimer * Mathf.PI * 0.5f)) * walkBobHeight * bobMult;
                     layersRoot.localPosition = layersHome + Vector3.up * bob;
+
+                    float targetTilt = 0f;
+                    if (isSprinting)
+                    {
+                        float dirTilt = facing == 2 ? (flipX ? 9.5f : -9.5f) : (Mathf.Sin(animTimer * Mathf.PI) * 5.5f);
+                        targetTilt = dirTilt;
+                    }
+                    else if (carryingBox)
+                    {
+                        targetTilt = Mathf.Sin(animTimer * Mathf.PI * 0.5f) * 3.0f;
+                    }
+                    layersRoot.localRotation = Quaternion.Lerp(layersRoot.localRotation, Quaternion.Euler(0f, 0f, targetTilt), deltaTime * 16f);
+
+                    Vector3 targetScale = isSprinting
+                        ? new Vector3(1.04f, 0.96f + Mathf.Abs(Mathf.Sin(animTimer * Mathf.PI)) * 0.06f, 1f)
+                        : Vector3.one;
+                    layersRoot.localScale = Vector3.Lerp(layersRoot.localScale, targetScale, deltaTime * 14f);
                 }
+                UpdateBackpackAndBoxPoses();
             }
             else
             {
@@ -164,7 +306,12 @@ namespace HocKyDauTien.Game.Character
                     RefreshSprites();
                 }
                 if (layersRoot != null)
+                {
                     layersRoot.localPosition = Vector3.Lerp(layersRoot.localPosition, layersHome, deltaTime * 18f);
+                    layersRoot.localRotation = Quaternion.Lerp(layersRoot.localRotation, Quaternion.identity, deltaTime * 16f);
+                    layersRoot.localScale = Vector3.Lerp(layersRoot.localScale, Vector3.one, deltaTime * 16f);
+                }
+                UpdateBackpackAndBoxPoses();
             }
         }
 
@@ -190,6 +337,7 @@ namespace HocKyDauTien.Game.Character
                 eyesRenderer.flipX = flipX;
             }
             UpdateHeldItemPose();
+            UpdateBackpackAndBoxPoses();
         }
     }
 }

@@ -1,0 +1,25 @@
+{
+  "dialogueId": "DIA_DORM_LANDLADY_UNLOCK",
+  "startNodeId": "n1",
+  "nodes": [
+    {
+      "id": "n1",
+      "speakerId": "",
+      "speakerName": "Cô Chủ Trọ",
+      "text": "Chào {playerName}, con mới từ {hometown} lên hả? Cô dọn sẵn phòng P.204 có máy quạt Senko, bàn học với tủ lạnh mini cho con rồi đó!",
+      "nextNodeId": "n2",
+      "choices": []
+    },
+    {
+      "id": "n2",
+      "speakerId": "",
+      "speakerName": "Cô Chủ Trọ",
+      "text": "Chìa khóa đây nghe con. Về trễ nhớ ngủ nghỉ cho lại Thể lực và Tinh thần, ban công tầng 2 có thể đổ rác xuống xe rác đầu hẻm. Còn muốn ra KHTN thì ra Trạm Xe Buýt điện 08 ngay phía trái nha!",
+      "nextNodeId": "",
+      "choices": [],
+      "onFinishEffect": {
+        "setFlag": "DORM_UNLOCKED"
+      }
+    }
+  ]
+}

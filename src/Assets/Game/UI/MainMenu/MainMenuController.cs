@@ -319,8 +319,14 @@ namespace HocKyDauTien.Game.UI
 
             GameSession.Instance.LoadSlot(sum.data);
             string targetScene;
-            if (sum.data.currentChapter >= 2 && Application.CanStreamedLevelBeLoaded("Chapter2_Integration"))
+            if (sum.data.currentAreaId == GameIds.SCENE_DORM_STREET && Application.CanStreamedLevelBeLoaded(GameIds.SCENE_DORM_STREET))
+                targetScene = GameIds.SCENE_DORM_STREET;
+            else if (sum.data.currentAreaId == GameIds.SCENE_CAMPUS && Application.CanStreamedLevelBeLoaded(GameIds.SCENE_CAMPUS))
+                targetScene = GameIds.SCENE_CAMPUS;
+            else if (sum.data.currentChapter >= 2 && Application.CanStreamedLevelBeLoaded("Chapter2_Integration"))
                 targetScene = "Chapter2_Integration";
+            else if (!sum.data.hasStudentCard && Application.CanStreamedLevelBeLoaded(GameIds.SCENE_DORM_STREET))
+                targetScene = GameIds.SCENE_DORM_STREET;
             else if (Application.CanStreamedLevelBeLoaded("Chapter1_FirstDay"))
                 targetScene = "Chapter1_FirstDay";
             else
@@ -389,9 +395,9 @@ namespace HocKyDauTien.Game.UI
 
         void LaunchCharacterCreate(int slotIndex, SaveSlotData existingSlot)
         {
-            string nextGameplayScene = Application.CanStreamedLevelBeLoaded("Chapter1_FirstDay")
-                ? "Chapter1_FirstDay"
-                : "GamePlayground";
+            string nextGameplayScene = Application.CanStreamedLevelBeLoaded(GameIds.SCENE_DORM_STREET)
+                ? GameIds.SCENE_DORM_STREET
+                : (Application.CanStreamedLevelBeLoaded("Chapter1_FirstDay") ? "Chapter1_FirstDay" : "GamePlayground");
             GameSession.Instance.BeginNewCharacterFlow(slotIndex, existingSlot, "MainMenu", nextGameplayScene);
             if (Application.CanStreamedLevelBeLoaded("CharacterCreate"))
                 SceneManager.LoadScene("CharacterCreate");
