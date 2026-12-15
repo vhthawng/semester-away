@@ -110,3 +110,14 @@ Ghi rõ tỉnh và tên địa điểm cho từng bộ ảnh. Cả hai nhánh đ
 Không cần thu thập ảnh thực riêng cho phiếu món, phiếu pha nước, biểu tượng tương tác, khung giao diện và sổ. Chữ, số phòng và nhãn nội dung có thể dàn riêng.
 
 Chín minh họa Kỷ niệm có thể dựng từ cảnh và sprite đã tạo: cửa lớp, gặp bạn, ly nước, bữa căng tin, cuốn sách, góc ôn bài, dự án nhóm, góc sân và chợ quê. Nhân vật người chơi, hai NPC chính và gia đình thuộc bộ hình nhân vật; không bắt buộc dùng ảnh người thật.
+
+## Bổ sung tham chiếu Giai đoạn 1 & 2 (Member B3)
+
+Đã tra cứu tham chiếu thực tế từ web cho các điểm tương tác KHTN Cơ sở 2 (Linh Trung / Đông Hòa) và minigame Phase 2:
+
+- [x] **Bàn Công tác Sinh viên & Thẻ SV nhựa HCMUS**: Dây đeo thẻ đặc trưng màu xanh dương HCMUS (`uscihub.vn`, quy định đeo thẻ `hcmus.edu.vn`), bàn tiếp nhận sinh viên đầu khóa đặt thẻ nhựa, dây đeo xanh và laptop. Sprite xem trước: [campus-student-id-desk-v1.png](previews/campus-student-id-desk-v1.png).
+- [x] **Quầy cơm nóng Căn-tin KHTN Cơ sở 2**: Quầy ăn bình dân khu nhà ăn Linh Trung (`hcmus.edu.vn`) với tủ kính inox nhiều khay cơm tấm, sườn nướng, trứng chiên, canh rau phục vụ giờ cao điểm. Sprite xem trước: [campus-canteen-counter-v1.png](previews/campus-canteen-counter-v1.png).
+- [x] **Khay cơm tấm sườn trứng inox căn-tin (Q6)**: Khay inox chia ngăn 4–5 ô đựng cơm tấm, sườn nướng, trứng ốp la lòng đào, đồ chua và chén canh (`bepcongnghiepbvc.com`, `giacongsatinox.com`). Sprite xem trước: [mg-q6-rice-tray-v1.png](previews/mg-q6-rice-tray-v1.png).
+- [x] **Quầy đăng ký tín chỉ & Biển chạy bộ hồ trung tâm**: Kiosk máy tính bàn gỗ tra cứu lịch học và biển gỗ chỉ dẫn chạy bộ quanh hồ sinh thái. Sprite xem trước: [campus-reg-kiosk-v1.png](previews/campus-reg-kiosk-v1.png), [campus-jogging-sign-v1.png](previews/campus-jogging-sign-v1.png).
+- [x] **Trà đá vỉa hè & Cà phê phin (Q10, Q11)**: Ghế nhựa xanh thấp làm bàn trà đá, cốc trà đá chanh và đĩa hạt hướng dương (`nguoihanoi.vn`); phin nhôm cà phê nhỏ giọt xuống ly sữa đặc (`nonlagames.com`). Sprite xem trước: [mg-q10-iced-tea-v1.png](previews/mg-q10-iced-tea-v1.png), [mg-q11-coffee-phin-v1.png](previews/mg-q11-coffee-phin-v1.png).
+- [x] **Xe máy số sinh viên Việt Nam (Q12)**: Dáng xe máy số phổ thông (Honda Wave đỏ-trắng) nhìn từ trên xuống cho lưới xếp xe bãi giữ xe. Sprite xem trước: [mg-q12-motorbike-topdown-v1.png](previews/mg-q12-motorbike-topdown-v1.png).
