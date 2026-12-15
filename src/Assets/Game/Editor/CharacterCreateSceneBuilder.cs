@@ -146,8 +146,36 @@ namespace HocKyDauTien.Game.Editor
             subtitle = subtitle,
             icon = LoadRequiredSprite($"{CharArtRoot}/Outfits/{id}/icon.png"),
             lightSkin = LoadDirSet($"{CharArtRoot}/Outfits/{id}/light"),
-            tanSkin = LoadDirSet($"{CharArtRoot}/Outfits/{id}/tan")
+            tanSkin = LoadDirSet($"{CharArtRoot}/Outfits/{id}/tan"),
+            ridingLightSkin = LoadRidingDirSet($"{CharArtRoot}/Outfits/{id}/light"),
+            ridingTanSkin = LoadRidingDirSet($"{CharArtRoot}/Outfits/{id}/tan")
         };
+
+        public static void RefreshRidingSpritesOnCatalog(CharacterAppearanceCatalog catalog)
+        {
+            if (catalog == null || catalog.outfits == null) return;
+            foreach (var outfit in catalog.outfits)
+            {
+                if (outfit == null || string.IsNullOrEmpty(outfit.id)) continue;
+                outfit.ridingLightSkin = LoadRidingDirSet($"{CharArtRoot}/Outfits/{outfit.id}/light");
+                outfit.ridingTanSkin = LoadRidingDirSet($"{CharArtRoot}/Outfits/{outfit.id}/tan");
+            }
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+        }
+
+        static DirectionSpriteSet LoadRidingDirSet(string folder)
+        {
+            var set = new DirectionSpriteSet();
+            for (int i = 0; i < 4; i++)
+            {
+                int f = i % 2;
+                set.down[i] = AssetDatabase.LoadAssetAtPath<Sprite>($"{folder}/ride-down-{f}.png");
+                set.up[i] = AssetDatabase.LoadAssetAtPath<Sprite>($"{folder}/ride-up-{f}.png");
+                set.side[i] = AssetDatabase.LoadAssetAtPath<Sprite>($"{folder}/ride-side-{f}.png");
+            }
+            return set;
+        }
 
         static DirectionSpriteSet LoadDirSet(string folder)
         {

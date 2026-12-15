@@ -244,6 +244,38 @@ MonoBehaviour:
       - {fileID: 21300000, guid: 083a69d71bfe25941b8035656b4ee0ff, type: 3}
       - {fileID: 21300000, guid: cd8992a041bc19148a338f3993108d7f, type: 3}
       - {fileID: 21300000, guid: ec09731c18fc1bd4e9c0e95fe404b829, type: 3}
+    ridingLightSkin:
+      down:
+      - {fileID: 21300000, guid: feb796c39a769344f9623289718114d6, type: 3}
+      - {fileID: 21300000, guid: eeacfc6846e448c4c8c52f1beea49a7d, type: 3}
+      - {fileID: 21300000, guid: feb796c39a769344f9623289718114d6, type: 3}
+      - {fileID: 21300000, guid: eeacfc6846e448c4c8c52f1beea49a7d, type: 3}
+      up:
+      - {fileID: 21300000, guid: 44eab17d987b58a4893d8d081a48b7df, type: 3}
+      - {fileID: 21300000, guid: 3be5bcc104f2fec4eb0cfa95dc4f9857, type: 3}
+      - {fileID: 21300000, guid: 44eab17d987b58a4893d8d081a48b7df, type: 3}
+      - {fileID: 21300000, guid: 3be5bcc104f2fec4eb0cfa95dc4f9857, type: 3}
+      side:
+      - {fileID: 21300000, guid: 42f477fd5be92614ab73d89a574e4aa1, type: 3}
+      - {fileID: 21300000, guid: b0d0c481b0c605b4193092e743025190, type: 3}
+      - {fileID: 21300000, guid: 42f477fd5be92614ab73d89a574e4aa1, type: 3}
+      - {fileID: 21300000, guid: b0d0c481b0c605b4193092e743025190, type: 3}
+    ridingTanSkin:
+      down:
+      - {fileID: 21300000, guid: 1873c46838bdc104891b1591e9778a1c, type: 3}
+      - {fileID: 21300000, guid: ab5589d0c15a6544eb3161decf74b044, type: 3}
+      - {fileID: 21300000, guid: 1873c46838bdc104891b1591e9778a1c, type: 3}
+      - {fileID: 21300000, guid: ab5589d0c15a6544eb3161decf74b044, type: 3}
+      up:
+      - {fileID: 21300000, guid: 7a0abf14bf33ade4e84e600635ee7559, type: 3}
+      - {fileID: 21300000, guid: b69968b1e016362429a03d72ca55008e, type: 3}
+      - {fileID: 21300000, guid: 7a0abf14bf33ade4e84e600635ee7559, type: 3}
+      - {fileID: 21300000, guid: b69968b1e016362429a03d72ca55008e, type: 3}
+      side:
+      - {fileID: 21300000, guid: 82d4b29851cc6ef4b9639d50874b0c1d, type: 3}
+      - {fileID: 21300000, guid: 32d2f05e82d73aa4c8d4ad1c670db3b7, type: 3}
+      - {fileID: 21300000, guid: 82d4b29851cc6ef4b9639d50874b0c1d, type: 3}
+      - {fileID: 21300000, guid: 32d2f05e82d73aa4c8d4ad1c670db3b7, type: 3}
   - id: outfit_khtn_white
     displayName: "Polo Tr\u1EAFng"
     subtitle: "Polo tr\u1EAFng tay xanh KHTN"
@@ -280,6 +312,38 @@ MonoBehaviour:
       - {fileID: 21300000, guid: cf7379ae4feb76744a14c8a58068f45a, type: 3}
       - {fileID: 21300000, guid: 76f1fe51f58af4546aa89c971fa79195, type: 3}
       - {fileID: 21300000, guid: be1c356c20c50e142a292766bdff6765, type: 3}
+    ridingLightSkin:
+      down:
+      - {fileID: 21300000, guid: b3dec2b0e468a4b4686f48f64b44f24c, type: 3}
+      - {fileID: 21300000, guid: 01247af68606ce0498f019f851ef4b58, type: 3}
+      - {fileID: 21300000, guid: b3dec2b0e468a4b4686f48f64b44f24c, type: 3}
+      - {fileID: 21300000, guid: 01247af68606ce0498f019f851ef4b58, type: 3}
+      up:
+      - {fileID: 21300000, guid: 0115c18ffd2468145a9f88c8bef4fece, type: 3}
+      - {fileID: 21300000, guid: 3bc2925bc22228d4388eb1bba93fe9db, type: 3}
+      - {fileID: 21300000, guid: 0115c18ffd2468145a9f88c8bef4fece, type: 3}
+      - {fileID: 21300000, guid: 3bc2925bc22228d4388eb1bba93fe9db, type: 3}
+      side:
+      - {fileID: 21300000, guid: 8b7209808bd05b54fb5db6fba1c7c4e8, type: 3}
+      - {fileID: 21300000, guid: 6027d0c2e954cc94f8110f9729f81dbe, type: 3}
+      - {fileID: 21300000, guid: 8b7209808bd05b54fb5db6fba1c7c4e8, type: 3}
+      - {fileID: 21300000, guid: 6027d0c2e954cc94f8110f9729f81dbe, type: 3}
+    ridingTanSkin:
+      down:
+      - {fileID: 21300000, guid: ac6fb4e9514787a438e896b1f8ea52df, type: 3}
+      - {fileID: 21300000, guid: 8c254741689e8034b8feaf819af3a1c8, type: 3}
+      - {fileID: 21300000, guid: ac6fb4e9514787a438e896b1f8ea52df, type: 3}
+      - {fileID: 21300000, guid: 8c254741689e8034b8feaf819af3a1c8, type: 3}
+      up:
+      - {fileID: 21300000, guid: c259067fe278493479e75d63b891a957, type: 3}
+      - {fileID: 21300000, guid: f6ad46eb5e947544e847f41733256d0a, type: 3}
+      - {fileID: 21300000, guid: c259067fe278493479e75d63b891a957, type: 3}
+      - {fileID: 21300000, guid: f6ad46eb5e947544e847f41733256d0a, type: 3}
+      side:
+      - {fileID: 21300000, guid: b446edb7f8b0db642a26c36d281ee02b, type: 3}
+      - {fileID: 21300000, guid: 343ca23b1fe213047a21a6621fac426a, type: 3}
+      - {fileID: 21300000, guid: b446edb7f8b0db642a26c36d281ee02b, type: 3}
+      - {fileID: 21300000, guid: 343ca23b1fe213047a21a6621fac426a, type: 3}
   - id: outfit_fit_cntt
     displayName: FIT CNTT
     subtitle: "\xC1o Khoa CNTT fit@hcmus"
@@ -316,6 +380,38 @@ MonoBehaviour:
       - {fileID: 21300000, guid: 2f25d32c56e44ec4b9277f5bdf02f0d5, type: 3}
       - {fileID: 21300000, guid: 9d79cc7d4c3f12a4fafde99ce3f9be27, type: 3}
       - {fileID: 21300000, guid: 16029bf82209b63479e5d2c6dfefcc34, type: 3}
+    ridingLightSkin:
+      down:
+      - {fileID: 21300000, guid: 5def46637d25b5d47af54ce56712793f, type: 3}
+      - {fileID: 21300000, guid: 04a8313e4d234384687ac5efce49f898, type: 3}
+      - {fileID: 21300000, guid: 5def46637d25b5d47af54ce56712793f, type: 3}
+      - {fileID: 21300000, guid: 04a8313e4d234384687ac5efce49f898, type: 3}
+      up:
+      - {fileID: 21300000, guid: 90f4030a97052ad4f9ee84d33e0bb09a, type: 3}
+      - {fileID: 21300000, guid: 134649789c84825438ab4a0420add1cf, type: 3}
+      - {fileID: 21300000, guid: 90f4030a97052ad4f9ee84d33e0bb09a, type: 3}
+      - {fileID: 21300000, guid: 134649789c84825438ab4a0420add1cf, type: 3}
+      side:
+      - {fileID: 21300000, guid: 6a376c0e28d894d4e9f18b15158114f0, type: 3}
+      - {fileID: 21300000, guid: 055804cce55c2b54d8ef6addd67a56a8, type: 3}
+      - {fileID: 21300000, guid: 6a376c0e28d894d4e9f18b15158114f0, type: 3}
+      - {fileID: 21300000, guid: 055804cce55c2b54d8ef6addd67a56a8, type: 3}
+    ridingTanSkin:
+      down:
+      - {fileID: 21300000, guid: 8bd45a5ee390ea548bc72b7a18454279, type: 3}
+      - {fileID: 21300000, guid: c7a74fda4aba7e343b671964e490febe, type: 3}
+      - {fileID: 21300000, guid: 8bd45a5ee390ea548bc72b7a18454279, type: 3}
+      - {fileID: 21300000, guid: c7a74fda4aba7e343b671964e490febe, type: 3}
+      up:
+      - {fileID: 21300000, guid: 11f8ac9bb909f204790c864e9d61488f, type: 3}
+      - {fileID: 21300000, guid: be9f32a3eca7c0b43a4d0144f682ed75, type: 3}
+      - {fileID: 21300000, guid: 11f8ac9bb909f204790c864e9d61488f, type: 3}
+      - {fileID: 21300000, guid: be9f32a3eca7c0b43a4d0144f682ed75, type: 3}
+      side:
+      - {fileID: 21300000, guid: ca24fc3cdbe30254ba5ca6adb566651e, type: 3}
+      - {fileID: 21300000, guid: 7c212fe9af662834e8bbfb674c2a51f7, type: 3}
+      - {fileID: 21300000, guid: ca24fc3cdbe30254ba5ca6adb566651e, type: 3}
+      - {fileID: 21300000, guid: 7c212fe9af662834e8bbfb674c2a51f7, type: 3}
   - id: outfit_red_polo
     displayName: "Polo \u0110\u1ECF"
     subtitle: "\xC1o \u0111\u1ED3ng ph\u1EE5c \u0111\u1ECF HSV"
@@ -352,6 +448,38 @@ MonoBehaviour:
       - {fileID: 21300000, guid: 82150895007d02443bea72814c33bdd5, type: 3}
       - {fileID: 21300000, guid: 1eb13c14176bfb44a88048989b3447e9, type: 3}
       - {fileID: 21300000, guid: 35c108bdecf1470439389351c8334513, type: 3}
+    ridingLightSkin:
+      down:
+      - {fileID: 21300000, guid: 244d6a1ccee66074c86717c4d4cb11f2, type: 3}
+      - {fileID: 21300000, guid: 3f9279ebe3dd66e439cbda26bd75a971, type: 3}
+      - {fileID: 21300000, guid: 244d6a1ccee66074c86717c4d4cb11f2, type: 3}
+      - {fileID: 21300000, guid: 3f9279ebe3dd66e439cbda26bd75a971, type: 3}
+      up:
+      - {fileID: 21300000, guid: 3559c49e1c13a4e4bae618dacbb20697, type: 3}
+      - {fileID: 21300000, guid: d17d3c394410d8d4faeb00df858f06ad, type: 3}
+      - {fileID: 21300000, guid: 3559c49e1c13a4e4bae618dacbb20697, type: 3}
+      - {fileID: 21300000, guid: d17d3c394410d8d4faeb00df858f06ad, type: 3}
+      side:
+      - {fileID: 21300000, guid: 2e6642715da924742b38f6dd9b9d4e3e, type: 3}
+      - {fileID: 21300000, guid: 4c3c411a3a52cd64d810f669fbedb13e, type: 3}
+      - {fileID: 21300000, guid: 2e6642715da924742b38f6dd9b9d4e3e, type: 3}
+      - {fileID: 21300000, guid: 4c3c411a3a52cd64d810f669fbedb13e, type: 3}
+    ridingTanSkin:
+      down:
+      - {fileID: 21300000, guid: b8d085e7026d774488f0a3f11d8b9e16, type: 3}
+      - {fileID: 21300000, guid: df2b101fde7b6494b8cc2ad716c86482, type: 3}
+      - {fileID: 21300000, guid: b8d085e7026d774488f0a3f11d8b9e16, type: 3}
+      - {fileID: 21300000, guid: df2b101fde7b6494b8cc2ad716c86482, type: 3}
+      up:
+      - {fileID: 21300000, guid: 42cb60344a50ad349b1be6794172f3c6, type: 3}
+      - {fileID: 21300000, guid: f9ee9cd883a8a324294bba41ced527ac, type: 3}
+      - {fileID: 21300000, guid: 42cb60344a50ad349b1be6794172f3c6, type: 3}
+      - {fileID: 21300000, guid: f9ee9cd883a8a324294bba41ced527ac, type: 3}
+      side:
+      - {fileID: 21300000, guid: 4939de0061fbdc746a08e5e61950a5b2, type: 3}
+      - {fileID: 21300000, guid: 73c16e274e0083945bf203a354ea567e, type: 3}
+      - {fileID: 21300000, guid: 4939de0061fbdc746a08e5e61950a5b2, type: 3}
+      - {fileID: 21300000, guid: 73c16e274e0083945bf203a354ea567e, type: 3}
   - id: outfit_bio_polo
     displayName: "Sinh h\u1ECDc"
     subtitle: "\xC1o Khoa Sinh h\u1ECDc \u2013 CNSH"
@@ -388,6 +516,38 @@ MonoBehaviour:
       - {fileID: 21300000, guid: efd7e964368bced4fa8f559cdfb8c65d, type: 3}
       - {fileID: 21300000, guid: 3b245b58c8e83c643b7362140bb7adca, type: 3}
       - {fileID: 21300000, guid: f01d9a78c24ed724e8b931f2bbe56ac5, type: 3}
+    ridingLightSkin:
+      down:
+      - {fileID: 21300000, guid: bd78985ade3644d4db1dfc4ff7f550ee, type: 3}
+      - {fileID: 21300000, guid: 7af907280386e084aad75fa918cefdf2, type: 3}
+      - {fileID: 21300000, guid: bd78985ade3644d4db1dfc4ff7f550ee, type: 3}
+      - {fileID: 21300000, guid: 7af907280386e084aad75fa918cefdf2, type: 3}
+      up:
+      - {fileID: 21300000, guid: 79b00699762c3bb42a58bb7535cbdf66, type: 3}
+      - {fileID: 21300000, guid: 0e5214cee0219ba4998e47865c013403, type: 3}
+      - {fileID: 21300000, guid: 79b00699762c3bb42a58bb7535cbdf66, type: 3}
+      - {fileID: 21300000, guid: 0e5214cee0219ba4998e47865c013403, type: 3}
+      side:
+      - {fileID: 21300000, guid: 3bae7f5ff324d1d478205d3ca1b281c3, type: 3}
+      - {fileID: 21300000, guid: 32a9103c3f76f344298b371796c7b791, type: 3}
+      - {fileID: 21300000, guid: 3bae7f5ff324d1d478205d3ca1b281c3, type: 3}
+      - {fileID: 21300000, guid: 32a9103c3f76f344298b371796c7b791, type: 3}
+    ridingTanSkin:
+      down:
+      - {fileID: 21300000, guid: b74e48a7ed8b50d4f866b61cdffa561d, type: 3}
+      - {fileID: 21300000, guid: 9accb34eff8bb9f4db3764b21b59973d, type: 3}
+      - {fileID: 21300000, guid: b74e48a7ed8b50d4f866b61cdffa561d, type: 3}
+      - {fileID: 21300000, guid: 9accb34eff8bb9f4db3764b21b59973d, type: 3}
+      up:
+      - {fileID: 21300000, guid: 96d46d84b99636c4a9c8e6453f448791, type: 3}
+      - {fileID: 21300000, guid: 9a07c1dad10c9a54fb663dc0c774e478, type: 3}
+      - {fileID: 21300000, guid: 96d46d84b99636c4a9c8e6453f448791, type: 3}
+      - {fileID: 21300000, guid: 9a07c1dad10c9a54fb663dc0c774e478, type: 3}
+      side:
+      - {fileID: 21300000, guid: 6daf4ae3f69ee1349a092890c8209c6c, type: 3}
+      - {fileID: 21300000, guid: 2843a13ca65538b428458f6118347939, type: 3}
+      - {fileID: 21300000, guid: 6daf4ae3f69ee1349a092890c8209c6c, type: 3}
+      - {fileID: 21300000, guid: 2843a13ca65538b428458f6118347939, type: 3}
   - id: outfit_blue_jacket
     displayName: "Kho\xE1c xanh"
     subtitle: "\xC1o kho\xE1c sinh vi\xEAn"
@@ -424,5 +584,37 @@ MonoBehaviour:
       - {fileID: 21300000, guid: b511d7aa251753c4696e4036d1ee1ef3, type: 3}
       - {fileID: 21300000, guid: 7734e587b0ce3a64498d7c4e8dd59ef7, type: 3}
       - {fileID: 21300000, guid: 0eea54a9b3e759744aadc91ae8a820e7, type: 3}
+    ridingLightSkin:
+      down:
+      - {fileID: 21300000, guid: ad4d8b0f835a2f04b998b50c4e03f2d0, type: 3}
+      - {fileID: 21300000, guid: 7349767e48517af47b597171f81092bb, type: 3}
+      - {fileID: 21300000, guid: ad4d8b0f835a2f04b998b50c4e03f2d0, type: 3}
+      - {fileID: 21300000, guid: 7349767e48517af47b597171f81092bb, type: 3}
+      up:
+      - {fileID: 21300000, guid: 34ddef4ec4304f14995c7e1c1379ebc5, type: 3}
+      - {fileID: 21300000, guid: ce9ae7c1f85e64045822a600a202a75c, type: 3}
+      - {fileID: 21300000, guid: 34ddef4ec4304f14995c7e1c1379ebc5, type: 3}
+      - {fileID: 21300000, guid: ce9ae7c1f85e64045822a600a202a75c, type: 3}
+      side:
+      - {fileID: 21300000, guid: c3c0347ba8c4a434fba26cd7d4f8ae1e, type: 3}
+      - {fileID: 21300000, guid: c55fe089af8f9eb4ca2b849ae28f9d16, type: 3}
+      - {fileID: 21300000, guid: c3c0347ba8c4a434fba26cd7d4f8ae1e, type: 3}
+      - {fileID: 21300000, guid: c55fe089af8f9eb4ca2b849ae28f9d16, type: 3}
+    ridingTanSkin:
+      down:
+      - {fileID: 21300000, guid: f860914aa0228444d86b613831c6143c, type: 3}
+      - {fileID: 21300000, guid: fb69104453f509a4e901d06cb768cf28, type: 3}
+      - {fileID: 21300000, guid: f860914aa0228444d86b613831c6143c, type: 3}
+      - {fileID: 21300000, guid: fb69104453f509a4e901d06cb768cf28, type: 3}
+      up:
+      - {fileID: 21300000, guid: 81a5a1b9075167f4db879f48e448a1f6, type: 3}
+      - {fileID: 21300000, guid: 16432552c0591f64c82c0d06ed82b962, type: 3}
+      - {fileID: 21300000, guid: 81a5a1b9075167f4db879f48e448a1f6, type: 3}
+      - {fileID: 21300000, guid: 16432552c0591f64c82c0d06ed82b962, type: 3}
+      side:
+      - {fileID: 21300000, guid: b63cae11678bad9458304dc1ede5ae7b, type: 3}
+      - {fileID: 21300000, guid: 04ea495f5087a9d4daa3b57f1cf89d87, type: 3}
+      - {fileID: 21300000, guid: b63cae11678bad9458304dc1ede5ae7b, type: 3}
+      - {fileID: 21300000, guid: 04ea495f5087a9d4daa3b57f1cf89d87, type: 3}
   binhDinhIcon: {fileID: 21300000, guid: 6c0b73e3f0f85984390cf0502293113d, type: 3}
   quangNgaiIcon: {fileID: 21300000, guid: c17a13e0d49fd2a40aec42ba4e9aa074, type: 3}

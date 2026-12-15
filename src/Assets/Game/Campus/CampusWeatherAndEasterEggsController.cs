@@ -33,6 +33,11 @@ namespace HocKyDauTien.Game.Campus
         [SerializeField] Sprite muStudentSprite;
         [SerializeField] Sprite t1FakerWheelchairSprite;
         [SerializeField] Sprite ronaldoStudentSprite;
+        [SerializeField] Sprite[] muWalkFrames;
+        [SerializeField] Sprite[] t1WalkFrames;
+        [SerializeField] Sprite[] ronaldoWalkFrames;
+
+        static readonly int[] EggWalkSequence = { 1, 2, 3, 0 };
 
         sealed class PeriodicEggAgent
         {
@@ -56,6 +61,8 @@ namespace HocKyDauTien.Game.Campus
             public GameObject bubbleGo;
             public AudioSource audioSource;
             public AudioClip audioClip;
+            public Sprite[] walkFrames;
+            public float walkAnimTimer;
             public bool isActive;
             public bool movingAToB;
             public float timer;
@@ -85,6 +92,10 @@ namespace HocKyDauTien.Game.Campus
         public bool IsMuStudentActive => periodicEggs != null && periodicEggs.Length > 0 && periodicEggs[0].isActive;
         public bool IsT1FakerActive => periodicEggs != null && periodicEggs.Length > 1 && periodicEggs[1].isActive;
         public bool IsRonaldoStudentActive => periodicEggs != null && periodicEggs.Length > 2 && periodicEggs[2].isActive;
+        public bool HasAnimatedEasterEggFrames =>
+            muWalkFrames != null && muWalkFrames.Length >= 4 && muWalkFrames[0] != null
+            && t1WalkFrames != null && t1WalkFrames.Length >= 4 && t1WalkFrames[0] != null
+            && ronaldoWalkFrames != null && ronaldoWalkFrames.Length >= 4 && ronaldoWalkFrames[0] != null;
 
         public void Configure(
             PlayerExplorer explorerRef,
@@ -102,6 +113,13 @@ namespace HocKyDauTien.Game.Campus
             muStudentSprite = muSprite;
             t1FakerWheelchairSprite = t1FakerSprite;
             ronaldoStudentSprite = ronaldoSprite;
+        }
+
+        public void ConfigureWalkFrames(Sprite[] muFrames, Sprite[] t1Frames, Sprite[] ronaldoFrames)
+        {
+            muWalkFrames = muFrames;
+            t1WalkFrames = t1Frames;
+            ronaldoWalkFrames = ronaldoFrames;
         }
 
         void Awake()
@@ -306,11 +324,13 @@ namespace HocKyDauTien.Game.Campus
             };
 
             Sprite[] sprites = { muStudentSprite, t1FakerWheelchairSprite, ronaldoStudentSprite };
+            Sprite[][] frameSets = { muWalkFrames, t1WalkFrames, ronaldoWalkFrames };
             float[] scales = { 1.12f, 1.12f, 1.12f };
 
             for (int i = 0; i < periodicEggs.Length; i++)
             {
                 var egg = periodicEggs[i];
+                egg.walkFrames = frameSets[i];
                 var go = new GameObject(egg.id);
                 go.transform.SetParent(transform, false);
                 go.transform.position = egg.pointA;
@@ -319,7 +339,9 @@ namespace HocKyDauTien.Game.Campus
                 var visGo = new GameObject("Visual");
                 visGo.transform.SetParent(go.transform, false);
                 var sr = visGo.AddComponent<SpriteRenderer>();
-                sr.sprite = sprites[i];
+                sr.sprite = (egg.walkFrames != null && egg.walkFrames.Length > 0 && egg.walkFrames[0] != null)
+                    ? egg.walkFrames[0]
+                    : sprites[i];
                 sr.sortingOrder = Mathf.RoundToInt(-egg.pointA.y * 100f);
                 egg.visualTr = visGo.transform;
 
@@ -428,7 +450,7 @@ namespace HocKyDauTien.Game.Campus
                     else
                     {
                         Vector3 next = Vector3.MoveTowards(pos, target, egg.speed * dt);
-                        float bob = Mathf.Abs(Mathf.Sin(Time.time * 7f)) * 0.03f;
+                        float bob = Mathf.Abs(Mathf.Sin(Time.time * 7.5f + i)) * 0.025f;
                         egg.rootGo.transform.position = new Vector3(next.x, next.y, 0f);
                         int order = Mathf.RoundToInt(-next.y * 100f);
                         if (egg.shadowRenderer != null)
@@ -438,6 +460,16 @@ namespace HocKyDauTien.Game.Campus
                             egg.spriteRenderer.sortingOrder = order;
                             if (egg.flipWhenMovingLeft)
                                 egg.spriteRenderer.flipX = delta.x < -0.02f;
+
+                            if (egg.walkFrames != null && egg.walkFrames.Length >= 4)
+                            {
+                                float animFps = i == 1 ? 8.5f : 7.5f;
+                                egg.walkAnimTimer += dt * animFps;
+                                int seqIdx = Mathf.FloorToInt(egg.walkAnimTimer) % EggWalkSequence.Length;
+                                Sprite nextFrame = egg.walkFrames[EggWalkSequence[seqIdx]];
+                                if (nextFrame != null)
+                                    egg.spriteRenderer.sprite = nextFrame;
+                            }
                         }
                         if (egg.visualTr != null)
                             egg.visualTr.localPosition = new Vector3(0f, bob, 0f);

@@ -276,9 +276,10 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(vyGo != null && vyGo.activeSelf && tuanGo != null && tuanGo.activeSelf
                 && bookwormGo != null && bookwormGo.activeSelf && gamerGo != null && gamerGo.activeSelf,
                 "Campus friends (Vy, Anh Tuấn, Bookworm, Gamer) are present before 17:30");
-            Assert(trafficCtrl != null && trafficCtrl.CommuterCount == 3 && trafficCtrl.PedestrianCount == 3
+            Assert(trafficCtrl != null && trafficCtrl.CommuterCount >= 6 && trafficCtrl.PedestrianCount >= 20
+                && trafficCtrl.HasModularMotorbikeSprites
                 && !trafficCtrl.IsTrafficSuspendedForCurfew,
-                "Ambient campus traffic configured (3 motorbike commuters + 3 pedestrians) and active before curfew");
+                $"Ambient campus traffic configured ({trafficCtrl?.CommuterCount} modular motorbike commuters + {trafficCtrl?.PedestrianCount} distributed pedestrians) and active before curfew");
 
             var cycle = DayCycleManager.EnsureInstance();
             var busBeacon = busStop.GetComponent<WorldQuestBeacon>();
@@ -314,8 +315,9 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 "Morning 06:00 restores campus friends and ambient student traffic");
 
             weatherCtrl.ForceSpawnEasterEggsForTesting();
-            Assert(weatherCtrl.IsMuStudentActive && weatherCtrl.IsT1FakerActive && weatherCtrl.IsRonaldoStudentActive,
-                "All 3 periodic Easter Egg students (MU, T1 Faker Wheelchair, Ronaldo) spawn cleanly");
+            Assert(weatherCtrl.IsMuStudentActive && weatherCtrl.IsT1FakerActive && weatherCtrl.IsRonaldoStudentActive
+                && weatherCtrl.HasAnimatedEasterEggFrames,
+                "All 3 periodic Easter Egg students (MU, T1 Faker Wheelchair, Ronaldo) spawn cleanly with 4-frame movement animations");
 
             var auraClip = Resources.Load<AudioClip>("Audio/EasterEggs/aura_farming");
             var muClip = Resources.Load<AudioClip>("Audio/EasterEggs/glory_glory_mu");

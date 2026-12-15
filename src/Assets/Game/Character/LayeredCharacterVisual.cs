@@ -14,8 +14,8 @@ namespace HocKyDauTien.Game.Character
 
         static readonly int[] WalkSequence = { 1, 2, 3, 0 };
 
-        CharacterAppearanceCatalog catalog;
-        PlayerProfile activeProfile;
+        [SerializeField] CharacterAppearanceCatalog catalog;
+        [SerializeField] PlayerProfile activeProfile;
         HairOption activeHair;
         OutfitOption activeOutfit;
         EyeOption activeEye;
@@ -35,11 +35,14 @@ namespace HocKyDauTien.Game.Character
         bool isSprinting;
         bool wearingBackpack;
         bool carryingBox;
+        bool isRidingMotorbike;
+        int rideAnimFrame;
         int lastBaseOrder;
 
         public bool IsWearingBackpack => wearingBackpack;
         public bool IsCarryingBox => carryingBox;
         public bool IsSprintingVisual => isSprinting;
+        public bool IsRidingMotorbike => isRidingMotorbike;
 
         public SpriteRenderer OutfitRenderer => outfitRenderer;
         public SpriteRenderer HairRenderer => hairRenderer;
@@ -68,6 +71,19 @@ namespace HocKyDauTien.Game.Character
                 layersHome = layersRoot.localPosition;
                 homeCaptured = true;
             }
+            EnsureProfileBound();
+        }
+
+        void EnsureProfileBound()
+        {
+            if (catalog == null) return;
+            if (activeOutfit != null && activeHair != null) return;
+            if (activeProfile == null) activeProfile = new PlayerProfile();
+            var skin = catalog.FindSkin(activeProfile.skinId);
+            isTanSkin = skin != null && skin.isTan;
+            activeHair = catalog.FindHair(activeProfile.hairId, activeProfile.gender);
+            activeOutfit = catalog.FindOutfit(activeProfile.outfitId);
+            activeEye = catalog.FindEye(activeProfile.eyeId);
         }
 
         public void ApplyProfile(PlayerProfile profile, CharacterAppearanceCatalog appearanceCatalog)
@@ -105,6 +121,15 @@ namespace HocKyDauTien.Game.Character
         public void SetSprintVisual(bool sprinting)
         {
             isSprinting = sprinting;
+        }
+
+        public void SetRidingMotorbike(bool riding, int frameIndex = 0)
+        {
+            int clamped = ((frameIndex % 2) + 2) % 2;
+            if (isRidingMotorbike == riding && rideAnimFrame == clamped) return;
+            isRidingMotorbike = riding;
+            rideAnimFrame = clamped;
+            RefreshSprites();
         }
 
         public void SetWearingBackpack(bool wearing, Sprite downSpr = null, Sprite upSpr = null, Sprite sideSpr = null)
@@ -317,20 +342,23 @@ namespace HocKyDauTien.Game.Character
 
         void RefreshSprites()
         {
+            EnsureProfileBound();
             if (outfitRenderer != null && activeOutfit != null)
             {
-                outfitRenderer.sprite = activeOutfit.GetForSkin(isTanSkin).GetFrame(facing, currentFrame);
+                outfitRenderer.sprite = isRidingMotorbike
+                    ? activeOutfit.GetRidingForSkin(isTanSkin).GetFrame(facing, rideAnimFrame)
+                    : activeOutfit.GetForSkin(isTanSkin).GetFrame(facing, currentFrame);
                 outfitRenderer.flipX = flipX;
             }
             if (hairRenderer != null && activeHair != null)
             {
-                hairRenderer.sprite = activeHair.GetForSkin(isTanSkin).GetFrame(facing, currentFrame);
+                hairRenderer.sprite = activeHair.GetForSkin(isTanSkin).GetFrame(facing, isRidingMotorbike ? 0 : currentFrame);
                 hairRenderer.flipX = flipX;
             }
             if (eyesRenderer != null)
             {
                 Sprite eyeSprite = activeEye != null && activeEye.overlay != null
-                    ? activeEye.overlay.GetFrame(facing, currentFrame)
+                    ? activeEye.overlay.GetFrame(facing, isRidingMotorbike ? 0 : currentFrame)
                     : null;
                 eyesRenderer.sprite = eyeSprite;
                 eyesRenderer.enabled = eyeSprite != null;
