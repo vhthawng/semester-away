@@ -53,7 +53,8 @@ namespace HocKyDauTien.Game.Editor
             if (assetPath.StartsWith("Assets/Game/Art/Chapter1/")
                 || assetPath.StartsWith("Assets/Game/Art/Chapter2/")
                 || assetPath.StartsWith("Assets/Game/Art/DormStreet/")
-                || assetPath.StartsWith("Assets/Game/Art/Campus/"))
+                || assetPath.StartsWith("Assets/Game/Art/Campus/")
+                || assetPath.StartsWith("Assets/Game/Art/Hometown/"))
             {
                 bool isTile = assetPath.Contains("/tile-") || assetPath.Contains("railing-32bit");
                 bool isUiIcon = assetPath.Contains("/cup-") || assetPath.Contains("/ing-") || assetPath.Contains("vinbus-wheel");

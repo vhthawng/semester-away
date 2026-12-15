@@ -16,10 +16,18 @@ namespace HocKyDauTien.Game.Campus
         public Vector3 InteractionAnchor => transform.position;
         public bool CanInteract => gameObject.activeInHierarchy;
 
-        public string PromptLabel =>
-            PlayerStatsManager.Instance != null && PlayerStatsManager.Instance.FastTravelDormUnlocked
-                ? "Trạm VinBus 08 · Fast-Travel về Phòng trọ (Miễn phí)"
-                : "Trạm VinBus 08 (Về Xóm trọ / Bến xe Miền Đông)";
+        public string PromptLabel
+        {
+            get
+            {
+                if (DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep)
+                    return "Trạm VinBus 08 · [!] Đón xe về Phòng trọ ngủ (E / Click)";
+
+                return PlayerStatsManager.Instance != null && PlayerStatsManager.Instance.FastTravelDormUnlocked
+                    ? "Trạm VinBus 08 · Fast-Travel về Phòng trọ (Miễn phí)"
+                    : "Trạm VinBus 08 (Về Xóm trọ / Bến xe Miền Đông)";
+            }
+        }
 
         public void Configure(CampusExpansionController ctrl) => controller = ctrl;
 

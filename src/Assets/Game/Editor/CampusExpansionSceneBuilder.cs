@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using Object = UnityEngine.Object;
 using HocKyDauTien.Game.Campus;
 using HocKyDauTien.Game.Chapter1;
 using HocKyDauTien.Game.Character;
@@ -45,6 +47,7 @@ namespace HocKyDauTien.Game.Editor
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Minigames");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Chapter2");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Campus");
+            CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Campus/EasterEggs");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Survival");
             RepeatableQuestAssetGenerator.GenerateOrUpdateAll();
 
@@ -58,7 +61,10 @@ namespace HocKyDauTien.Game.Editor
             var detector = explorer != null ? explorer.GetComponent<InteractionDetector>() : Object.FindAnyObjectByType<InteractionDetector>();
 
             if (explorer != null)
+            {
                 explorer.SurvivalModeEnabled = true;
+                explorer.gameObject.AddComponent<WorldClickInteractor>().Configure(explorer, cam);
+            }
 
             // Reflow top-left / bottom HUD anchors so SurvivalStatsPanel never overlaps Chapter 1 cards
             var studentCard = canvas.transform.Find("StudentCard") as RectTransform;
@@ -85,11 +91,11 @@ namespace HocKyDauTien.Game.Editor
             if (bottomBar != null)
             {
                 bottomBar.anchoredPosition = new Vector2(40f, 16f);
-                bottomBar.sizeDelta = new Vector2(660f, 40f);
+                bottomBar.sizeDelta = new Vector2(720f, 40f);
                 var hintTxt = bottomBar.Find("HintText")?.GetComponent<TextMeshProUGUI>();
                 if (hintTxt != null)
                 {
-                    hintTxt.text = "WASD (8 hướng) · Shift: Chạy nhanh · E: Tương tác · P: Điện thoại · Tab: Sổ · Esc: Tạm dừng";
+                    hintTxt.text = "WASD (8 hướng) · Shift: Chạy nhanh · E / Click: Tương tác · P: Điện thoại · Tab: Sổ · Esc: Tạm dừng";
                     hintTxt.fontSize = 12f;
                 }
             }
@@ -108,12 +114,15 @@ namespace HocKyDauTien.Game.Editor
             var woodBtnNormalSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.WoodButtonNormalPath);
             var woodBtnSelectedSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.WoodButtonSelectedPath);
             var greenBtnSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.GreenButtonPrimaryPath);
+            var slotNormalSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.SlotTileNormalPath);
             var roundedSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.RoundedSpritePath);
             var shadowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CampusPrototype/Art/Tiles/shadow-oval-32bit.png");
 
-            BuildCanteenModal(canvas.transform, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp,
-                woodBtnNormalSp, greenBtnSp,
-                out var canteenRoot, out var canteenInfo, out var banhMiBtn, out var comSuonBtn, out var comboBtn, out var closeCanteenBtn);
+            var beaconDiscSp = DormStreetSceneBuilder.EnsureQuestBeaconDiscSprite();
+            var hubModal = LocationHubModalUI.Create(
+                canvas.transform, displayBold, bodyFont, bodyBold,
+                modalFrameSp, sectionBoxSp, slotNormalSp, woodBtnNormalSp, woodBtnSelectedSp, greenBtnSp,
+                roundedSp, DormStreetSceneBuilder.LoadAllQuestThumbnails());
 
             BuildBusReturnModal(canvas.transform, displayBold, bodyFont, modalFrameSp, sectionBoxSp,
                 woodBtnNormalSp, greenBtnSp,
@@ -121,6 +130,9 @@ namespace HocKyDauTien.Game.Editor
 
             var sysGo = new GameObject("CampusExpansionSystems");
             var ctrl = sysGo.AddComponent<CampusExpansionController>();
+            if (explorer == null)
+                sysGo.AddComponent<WorldClickInteractor>().Configure(null, cam);
+
             var mgHub = WirePersonAMinigameHub(sysGo, canvas, catalog, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnNormalSp, greenBtnSp, roundedSp, shadowSprite);
             WirePersonBMinigameHub(sysGo, canvas, displayBold, bodyFont, bodyBold,
@@ -128,10 +140,15 @@ namespace HocKyDauTien.Game.Editor
 
             ctrl.WireReferences(
                 explorer, survivalHud, minimapHud, mgHub, detector,
-                canteenRoot, canteenInfo, banhMiBtn, comSuonBtn, comboBtn, closeCanteenBtn,
+                null, null, null, null, null, null,
                 busRoot, busInfo, boardBusBtn, boardBusLbl, closeBusBtn);
 
-            BuildCampusExpansionInteractables(ctrl, catalog, bodyBold, shadowSprite);
+            if (cam != null && cam.GetComponent<AudioListener>() == null)
+                cam.gameObject.AddComponent<AudioListener>();
+
+            OpenMainGatePassage();
+            var zoneRoot = BuildCampusExpansionInteractables(ctrl, catalog, bodyBold, shadowSprite, hubModal, beaconDiscSp);
+            BuildAmbientTrafficAndEasterEggs(sysGo, explorer, catalog, bodyBold, shadowSprite, zoneRoot);
 
             if (detector != null)
                 detector.RefreshRegistry();
@@ -210,65 +227,140 @@ namespace HocKyDauTien.Game.Editor
             return hub;
         }
 
-        static void BuildCampusExpansionInteractables(
+        static Transform BuildCampusExpansionInteractables(
             CampusExpansionController ctrl,
             CharacterAppearanceCatalog catalog,
             TMP_FontAsset labelFont,
-            Sprite shadowSprite)
+            Sprite shadowSprite,
+            LocationHubModalUI hubModal,
+            Sprite beaconDiscSp)
         {
             var root = new GameObject("Zone_DongHoa_CampusExpansion").transform;
-            const string CampusArt = "Assets/Game/Art/Campus/";
-            const string Ch2Art = "Assets/Game/Art/Chapter2/";
             const string DormArt = "Assets/Game/Art/DormStreet/";
+            const string Ch2Art = "Assets/Game/Art/Chapter2/";
+            const string CampusArt = "Assets/Game/Art/Campus/";
+            const string MgArt = "Assets/Game/Art/Minigames/";
 
-            // 1. Main Gate: Student ID Card Desk & VinBus 08 Return Stop
-            var idDeskGo = SpawnStationVisual("Campus_StudentIdDesk", CampusArt + "student-id-desk.png",
-                new Vector3(13.2f, -17.2f, 0f), 1.75f, true, root);
-            AddWorldLabel(idDeskGo.transform, "Bàn Thẻ SV", labelFont, new Vector3(0f, 1.55f, 0f));
+            // 1. Tòa Nhà Điều Hành (Thẻ SV trigger-only) & VinBus 08 Outside Gate in front of ĐHKHTN Sign
+            var idDeskGo = new GameObject("Campus_StudentIdDesk");
+            idDeskGo.transform.SetParent(root, false);
+            idDeskGo.transform.position = new Vector3(28.5f, -18.4f, 0f);
+            var idCol = idDeskGo.AddComponent<BoxCollider2D>();
+            idCol.isTrigger = true;
+            idCol.size = new Vector2(5.2f, 2.2f);
+            AddWorldLabel(idDeskGo.transform, "Tòa Điều Hành · Thẻ SV", labelFont, new Vector3(0f, 1.85f, 0f));
             idDeskGo.AddComponent<StudentIdDeskInteractable>().Configure(ctrl);
 
             var busStopGo = SpawnStationVisual("Campus_VinBus08Stop", DormArt + "bus-shelter-hcmc.png",
-                new Vector3(6.8f, -17.2f, 0f), 3.4f, true, root);
+                new Vector3(0.2f, -21.5f, 0f), 3.4f, true, root);
             AddWorldLabel(busStopGo.transform, "VinBus 08", labelFont, new Vector3(0f, 2.05f, 0f));
             busStopGo.AddComponent<CampusBus08Interactable>().Configure(ctrl);
 
             SpawnStationVisual("Campus_VinBus08_Vehicle", DormArt + "vinbus-08-hcmc.png",
-                new Vector3(6.2f, -22.4f, 0f), 4.0f, false, root);
+                new Vector3(4.4f, -22.1f, 0f), 4.0f, false, root);
 
-            // 2. Canteen: Hot-Food Recovery Counter & RQ-06 Tray Balance
-            var canteenCounterGo = SpawnStationVisual("Campus_CanteenFoodCounter", CampusArt + "canteen-food-counter.png",
-                new Vector3(-4.2f, 9.6f, 0f), 2.15f, true, root);
-            AddWorldLabel(canteenCounterGo.transform, "Quầy Cơm Căn-tin", labelFont, new Vector3(0f, 2.05f, 0f));
-            canteenCounterGo.AddComponent<CanteenFoodCounterInteractable>().Configure(ctrl);
+            // 2. Canteen Hub: Unified RQ-06 Quest + Visual Food/Drink Shop with yellow "!" beacon
+            var canteenShopItems = new[]
+            {
+                new LocationShopItemSpec
+                {
+                    itemId = "CANTEEN_PEACHTEA",
+                    itemName = "Trà đào mát lạnh",
+                    effectSummary = "+25 Thể lực · +5 Tinh thần",
+                    priceCoins = 15,
+                    restoreStamina = 25f,
+                    restoreSanity = 5f,
+                    icon = AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "cup-peach-tea-ice.png")
+                },
+                new LocationShopItemSpec
+                {
+                    itemId = "CANTEEN_COMSUON",
+                    itemName = "Cơm tấm sườn trứng",
+                    effectSummary = "+55 Thể lực · No bụng học bài",
+                    priceCoins = 30,
+                    restoreStamina = 55f,
+                    restoreSanity = 0f,
+                    icon = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q6-rice-tray.png")
+                },
+                new LocationShopItemSpec
+                {
+                    itemId = "CANTEEN_COMBO",
+                    itemName = "Combo Cơm + Trà sữa",
+                    effectSummary = "+80 Thể lực · +15 Tinh thần",
+                    priceCoins = 45,
+                    restoreStamina = 80f,
+                    restoreSanity = 15f,
+                    icon = AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "cup-milk-tea-ice.png")
+                }
+            };
+            var canteenGo = SpawnQuestHub(
+                "Campus_CanteenFoodCounter", "HUB_CAMPUS_CANTEEN",
+                "Căn-tin Đại Học KHTN", "Nhận việc bưng khay cơm (RQ-06) hoặc chọn món ăn hồi phục Thể lực",
+                new[] { GameIds.RQ_06 }, canteenShopItems,
+                null, new Vector3(-7.5f, 10.9f, 0f), 1.0f,
+                "Căn-tin KHTN", labelFont, hubModal, beaconDiscSp, root, addCollider: false);
+            var canteenCol = canteenGo.AddComponent<BoxCollider2D>();
+            canteenCol.isTrigger = true;
+            canteenCol.size = new Vector2(5.2f, 2.2f);
 
-            SpawnQuestStation("Quest_RQ06_CanteenTray", GameIds.RQ_06, Ch2Art + "club-table-khtn.png",
-                new Vector3(-10.2f, 9.6f, 0f), 1.45f, 1.35f, labelFont, root);
+            // 3. Thư viện thuộc Tòa C: Unified Library & Registration Hub (RQ-01 & RQ-04)
+            var libraryGo = SpawnQuestHub(
+                "Campus_LibraryHub", "HUB_CAMPUS_LIBRARY",
+                "Thư Viện & Đăng Ký Tín Chỉ (Tòa C)", "Học bài tăng Kiến thức (RQ-01) hoặc săn slot đăng ký tín chỉ (RQ-04)",
+                new[] { GameIds.RQ_01, GameIds.RQ_04 }, Array.Empty<LocationShopItemSpec>(),
+                null, new Vector3(-19.0f, -0.3f, 0f), 1.0f,
+                "Thư viện · Tòa C", labelFont, hubModal, beaconDiscSp, root, addCollider: false);
+            var libCol = libraryGo.AddComponent<BoxCollider2D>();
+            libCol.isTrigger = true;
+            libCol.size = new Vector2(4.8f, 2.2f);
 
-            // 3. Library / Building B4.2: RQ-01 Study & RQ-04 Course Registration
-            SpawnQuestStation("Quest_RQ01_LibraryStudy", GameIds.RQ_01, "Assets/Game/Art/Chapter1/desk-row-khtn.png",
-                new Vector3(4.0f, 10.6f, 0f), 1.6f, 1.25f, labelFont, root);
+            // 4. Building B & B204: RQ-03 Lecture QTE (inside B204) & RQ-05 Room Search (inside Tòa B-C hall)
+            var b204Go = SpawnQuestHub(
+                "Quest_RQ03_LectureQte", "HUB_CAMPUS_B204",
+                "Giảng Đường B204", "Nghe giảng trên lớp để tăng Kiến thức và chống cơn buồn ngủ",
+                new[] { GameIds.RQ_03 }, Array.Empty<LocationShopItemSpec>(),
+                null, new Vector3(246.4f, 2.55f, 0f), 1.0f,
+                "Bục giảng B204", labelFont, hubModal, beaconDiscSp, root, addCollider: false);
+            var b204Col = b204Go.AddComponent<BoxCollider2D>();
+            b204Col.isTrigger = true;
+            b204Col.size = new Vector2(2.4f, 1.8f);
 
-            SpawnQuestStation("Quest_RQ04_CourseReg", GameIds.RQ_04, CampusArt + "registration-kiosk.png",
-                new Vector3(6.8f, 10.6f, 0f), 1.15f, 1.80f, labelFont, root);
-
-            // 4. Building B & B204: RQ-03 Lecture QTE (inside B204) & RQ-05 Repeatable Room Search (Courtyard B-C)
-            SpawnQuestStation("Quest_RQ03_LectureQte", GameIds.RQ_03, null,
-                new Vector3(246.4f, 2.55f, 0f), 1.0f, 0.9f, labelFont, root, addCollider: false);
-
-            SpawnQuestStation("Quest_RQ05_FindRoom", GameIds.RQ_05, Ch2Art + "club-board-khtn.png",
-                new Vector3(-24.8f, -2.5f, 0f), 1.35f, 1.55f, labelFont, root);
+            var findRoomGo = SpawnQuestHub(
+                "Quest_RQ05_FindRoom", "HUB_CAMPUS_FIND_CLASSROOM",
+                "Dãy Tòa B – C", "Thử thách tìm đúng phòng học trong khuôn viên",
+                new[] { GameIds.RQ_05 }, Array.Empty<LocationShopItemSpec>(),
+                null, new Vector3(-27.8f, -0.4f, 0f), 1.0f,
+                "Tìm phòng · Tòa B–C", labelFont, hubModal, beaconDiscSp, root, addCollider: false);
+            var findRoomCol = findRoomGo.AddComponent<BoxCollider2D>();
+            findRoomCol.isTrigger = true;
+            findRoomCol.size = new Vector2(3.8f, 2.0f);
 
             // 5. Central Pond: RQ-02 Park Exercise
-            SpawnQuestStation("Quest_RQ02_ParkExercise", GameIds.RQ_02, CampusArt + "park-jogging-sign.png",
-                new Vector3(20.6f, -1.4f, 0f), 0.85f, 1.85f, labelFont, root);
+            SpawnQuestHub(
+                "Quest_RQ02_ParkExercise", "HUB_CAMPUS_POND",
+                "Hồ Sinh Thái Trung Tâm", "Chạy bộ quanh hồ tăng Thể lực tối đa vĩnh viễn và kiếm Xu",
+                new[] { GameIds.RQ_02 }, Array.Empty<LocationShopItemSpec>(),
+                CampusArt + "park-jogging-sign.png", new Vector3(20.6f, -1.4f, 0f), 0.90f,
+                "Hồ trung tâm", labelFont, hubModal, beaconDiscSp, root);
 
-            // 6. Parking Lot 1: RQ-12 Motorbike Rush Hour Puzzle
-            SpawnQuestStation("Quest_RQ12_ParkingLot", GameIds.RQ_12, Ch2Art + "club-board-khtn.png",
-                new Vector3(-16.0f, -19.2f, 0f), 1.35f, 1.35f, labelFont, root);
+            // 6. Parking Lot 1: RQ-12 Motorbike Rush Hour Puzzle (trigger-only + yellow '!' beacon, no board prop)
+            var parkingGo = SpawnQuestHub(
+                "Quest_RQ12_ParkingLot", "HUB_CAMPUS_PARKING",
+                "Bãi Giữ Xe Sinh Viên", "Xếp lại xe máy giờ tan tầm đang kẹt cứng",
+                new[] { GameIds.RQ_12 }, Array.Empty<LocationShopItemSpec>(),
+                null, new Vector3(-16.0f, -18.3f, 0f), 1.0f,
+                "Bãi giữ xe", labelFont, hubModal, beaconDiscSp, root, addCollider: false);
+            var parkCol = parkingGo.AddComponent<BoxCollider2D>();
+            parkCol.isTrigger = true;
+            parkCol.size = new Vector2(3.6f, 2.2f);
 
             // 7. Vườn Điều Courtyard: RQ-09 Make New Friends + 2 Student Props
-            SpawnQuestStation("Quest_RQ09_MakeFriends", GameIds.RQ_09, Ch2Art + "club-table-khtn.png",
-                new Vector3(16.8f, 1.6f, 0f), 1.4f, 1.05f, labelFont, root);
+            SpawnQuestHub(
+                "Quest_RQ09_MakeFriends", "HUB_CAMPUS_VUON_DIEU",
+                "Sân Vườn Điều", "Làm quen bạn mới mở rộng quan hệ sinh viên",
+                new[] { GameIds.RQ_09 }, Array.Empty<LocationShopItemSpec>(),
+                Ch2Art + "club-table-khtn.png", new Vector3(16.8f, 1.6f, 0f), 1.4f,
+                "Sân Vườn Điều", labelFont, hubModal, beaconDiscSp, root);
 
             SpawnBackgroundStudent("BgStudent_Bookworm", new Vector3(15.6f, 2.5f, 0f),
                 GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_FIT_CNTT,
@@ -276,11 +368,237 @@ namespace HocKyDauTien.Game.Editor
             SpawnBackgroundStudent("BgStudent_Gamer", new Vector3(18.0f, 2.5f, 0f),
                 GenderId.Female, GameIds.HAIR_FEMALE_BOB, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_BIO_POLO,
                 catalog, shadowSprite, root);
+            return root;
         }
 
-        static void SpawnQuestStation(
-            string goName, string questId, string spritePath, Vector3 pos,
-            float targetWidth, float labelOffsetY, TMP_FontAsset font, Transform parent, bool addCollider = true)
+        static void OpenMainGatePassage()
+        {
+            var gateGo = GameObject.Find("Cong truong");
+            if (gateGo != null)
+            {
+                var existing = gateGo.GetComponents<BoxCollider2D>();
+                for (int i = 0; i < existing.Length; i++)
+                    Object.DestroyImmediate(existing[i]);
+
+                var leftPost = gateGo.AddComponent<BoxCollider2D>();
+                leftPost.offset = new Vector2(-4.0f, 0.25f);
+                leftPost.size = new Vector2(3.8f, 0.5f);
+
+                var rightPost = gateGo.AddComponent<BoxCollider2D>();
+                rightPost.offset = new Vector2(4.0f, 0.25f);
+                rightPost.size = new Vector2(3.8f, 0.5f);
+            }
+
+            var boundsGroup = GameObject.Find("05 - Ranh gioi");
+            if (boundsGroup != null)
+            {
+                for (int i = 0; i < boundsGroup.transform.childCount; i++)
+                {
+                    var child = boundsGroup.transform.GetChild(i);
+                    if (child.position.y < -22.0f)
+                        child.position = new Vector3(child.position.x, -24.5f, child.position.z);
+                }
+            }
+        }
+
+        static void BuildAmbientTrafficAndEasterEggs(
+            GameObject sysGo,
+            PlayerExplorer explorer,
+            CharacterAppearanceCatalog catalog,
+            TMP_FontAsset labelFont,
+            Sprite shadowSprite,
+            Transform parentRoot)
+        {
+            const string MgArt = "Assets/Game/Art/Minigames/";
+            const string EasterArt = "Assets/Game/Art/Campus/EasterEggs/";
+
+            var trafficRoot = new GameObject("AmbientTrafficRoot").transform;
+            trafficRoot.SetParent(parentRoot, false);
+
+            var motoSprite = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q12-motorbike-topdown.png");
+            float motoScale = (motoSprite != null && motoSprite.bounds.size.x > 0.01f) ? (0.85f / motoSprite.bounds.size.x) : 0.7f;
+
+            var commuters = new[]
+            {
+                BuildCommuter(
+                    "Commuter_ToaC", GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN,
+                    new[] { new Vector3(-34f, -21.0f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-16.0f, -18.5f, 0f) },
+                    new Vector3(-25.5f, -15.7f, 0f),
+                    new[] { new Vector3(-16.0f, -13.0f, 0f), new Vector3(-19.0f, -10.8f, 0f), new Vector3(-19.0f, -0.3f, 0f) },
+                    new[] { new Vector3(-16.0f, -18.5f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(34f, -21.0f, 0f) },
+                    1.0f, 12f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot),
+                BuildCommuter(
+                    "Commuter_ToaD", GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_FIT_CNTT,
+                    new[] { new Vector3(34f, -21.0f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-16.0f, -18.5f, 0f) },
+                    new Vector3(-20.5f, -15.7f, 0f),
+                    new[] { new Vector3(-16.0f, -13.0f, 0f), new Vector3(-7.5f, -10.8f, 0f), new Vector3(-7.5f, -0.3f, 0f) },
+                    new[] { new Vector3(-16.0f, -18.5f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-34f, -21.0f, 0f) },
+                    6.5f, 14f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot),
+                BuildCommuter(
+                    "Commuter_Canteen", GenderId.Male, GameIds.HAIR_MALE_BUZZ, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_BIO_POLO,
+                    new[] { new Vector3(-34f, -21.0f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-16.0f, -18.5f, 0f) },
+                    new Vector3(-11.0f, -15.7f, 0f),
+                    new[] { new Vector3(-16.0f, -13.0f, 0f), new Vector3(-7.5f, -10.8f, 0f), new Vector3(-12.5f, 7.5f, 0f), new Vector3(-7.5f, 10.6f, 0f) },
+                    new[] { new Vector3(-16.0f, -18.5f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(34f, -21.0f, 0f) },
+                    12.0f, 11f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot)
+            };
+
+            var pedestrians = new[]
+            {
+                BuildPedestrian(
+                    "Ped_SpineToAdmin", GenderId.Female, GameIds.HAIR_FEMALE_BOB, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN,
+                    new[] { new Vector3(10.6f, -15.0f, 0f), new Vector3(10.6f, -18.4f, 0f), new Vector3(28.5f, -18.4f, 0f) },
+                    2.0f, 9f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_CourtyardToCanteen", GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_GLASSES, GameIds.SKIN_TAN, GameIds.OUTFIT_FIT_CNTT,
+                    new[] { new Vector3(-19.0f, -0.3f, 0f), new Vector3(-12.5f, 7.5f, 0f), new Vector3(-7.5f, 10.6f, 0f) },
+                    5.5f, 10f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_HallBToD", GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_BIO_POLO,
+                    new[] { new Vector3(-30.5f, -0.3f, 0f), new Vector3(-19.0f, -3.5f, 0f), new Vector3(-7.5f, -0.3f, 0f) },
+                    8.5f, 11f, catalog, shadowSprite, trafficRoot)
+            };
+
+            var trafficCtrl = sysGo.AddComponent<CampusAmbientTrafficController>();
+            trafficCtrl.ConfigureAgents(commuters, pedestrians);
+
+            // Aura Farming rainy-day walker (Parking Lot 1 end-to-end)
+            var auraVisual = CharacterCreateSceneBuilder.CreateLayeredCharacter(
+                "Student_AuraFarming", new Vector3(-36.5f, -15.7f, 0f), 1.12f, shadowSprite);
+            auraVisual.transform.SetParent(parentRoot, true);
+            if (catalog != null)
+            {
+                auraVisual.ApplyProfile(new PlayerProfile
+                {
+                    playerName = "AuraFarming",
+                    gender = GenderId.Male,
+                    hairId = GameIds.HAIR_MALE_BUZZ,
+                    eyeId = GameIds.EYE_GLASSES,
+                    skinId = GameIds.SKIN_TAN,
+                    outfitId = GameIds.OUTFIT_FIT_CNTT
+                }, catalog);
+                auraVisual.SetPose(2, false, 0);
+            }
+            auraVisual.gameObject.SetActive(false);
+
+            var weatherCtrl = sysGo.AddComponent<CampusWeatherAndEasterEggsController>();
+            weatherCtrl.Configure(
+                explorer,
+                auraVisual,
+                labelFont,
+                shadowSprite,
+                AssetDatabase.LoadAssetAtPath<Sprite>(EasterArt + "easter-mu-student.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(EasterArt + "easter-t1-faker-wheelchair.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(EasterArt + "easter-ronaldo-student.png"));
+        }
+
+        static CampusAmbientTrafficController.CommuterAgent BuildCommuter(
+            string id,
+            GenderId gender, string hairId, string eyeId, string skinId, string outfitId,
+            Vector3[] approachPath,
+            Vector3 parkSpot,
+            Vector3[] walkToBuildingPath,
+            Vector3[] exitPath,
+            float startDelay,
+            float stayDuration,
+            Sprite motoSprite,
+            float motoScale,
+            CharacterAppearanceCatalog catalog,
+            Sprite shadowSprite,
+            Transform parent)
+        {
+            var motoGo = new GameObject(id + "_Bike");
+            motoGo.transform.SetParent(parent, false);
+            motoGo.transform.localScale = new Vector3(motoScale, motoScale, 1f);
+            var motoSr = motoGo.AddComponent<SpriteRenderer>();
+            motoSr.sprite = motoSprite;
+            motoGo.SetActive(false);
+
+            var visual = CharacterCreateSceneBuilder.CreateLayeredCharacter(id, parkSpot, 1.12f, shadowSprite);
+            visual.transform.SetParent(parent, true);
+            if (catalog != null)
+            {
+                visual.ApplyProfile(new PlayerProfile
+                {
+                    playerName = id,
+                    gender = gender,
+                    hairId = hairId,
+                    eyeId = eyeId,
+                    skinId = skinId,
+                    outfitId = outfitId
+                }, catalog);
+                visual.SetPose(0, false, 0);
+            }
+            visual.gameObject.SetActive(false);
+
+            return new CampusAmbientTrafficController.CommuterAgent
+            {
+                label = id,
+                studentVisual = visual,
+                motorbikeGo = motoGo,
+                motorbikeSr = motoSr,
+                bikeApproachPath = approachPath,
+                parkSpot = parkSpot,
+                walkToBuildingPath = walkToBuildingPath,
+                bikeExitPath = exitPath,
+                startDelay = startDelay,
+                stayDuration = stayDuration
+            };
+        }
+
+        static CampusAmbientTrafficController.PedestrianAgent BuildPedestrian(
+            string id,
+            GenderId gender, string hairId, string eyeId, string skinId, string outfitId,
+            Vector3[] outboundPath,
+            float startDelay,
+            float stayDuration,
+            CharacterAppearanceCatalog catalog,
+            Sprite shadowSprite,
+            Transform parent)
+        {
+            var visual = CharacterCreateSceneBuilder.CreateLayeredCharacter(id, outboundPath[0], 1.12f, shadowSprite);
+            visual.transform.SetParent(parent, true);
+            if (catalog != null)
+            {
+                visual.ApplyProfile(new PlayerProfile
+                {
+                    playerName = id,
+                    gender = gender,
+                    hairId = hairId,
+                    eyeId = eyeId,
+                    skinId = skinId,
+                    outfitId = outfitId
+                }, catalog);
+                visual.SetPose(0, false, 0);
+            }
+            visual.gameObject.SetActive(false);
+
+            return new CampusAmbientTrafficController.PedestrianAgent
+            {
+                label = id,
+                studentVisual = visual,
+                outboundPath = outboundPath,
+                startDelay = startDelay,
+                stayDuration = stayDuration
+            };
+        }
+
+        static GameObject SpawnQuestHub(
+            string goName,
+            string hubId,
+            string locationTitle,
+            string locationSubtitle,
+            string[] questIds,
+            LocationShopItemSpec[] shopItems,
+            string spritePath,
+            Vector3 pos,
+            float targetWidth,
+            string worldLabel,
+            TMP_FontAsset font,
+            LocationHubModalUI hubModal,
+            Sprite beaconDiscSp,
+            Transform parent,
+            bool addCollider = true)
         {
             var go = string.IsNullOrEmpty(spritePath)
                 ? new GameObject(goName)
@@ -292,10 +610,18 @@ namespace HocKyDauTien.Game.Editor
                 go.transform.position = pos;
             }
 
-            var label = AddWorldLabel(go.transform, questId, font, new Vector3(0f, labelOffsetY, 0f));
-            var asset = Resources.Load<RepeatableQuestDataSO>("Quests/" + questId);
-            var rq = go.AddComponent<RepeatableQuestInteractable>();
-            rq.Configure(questId, asset, label);
+            var sr = go.GetComponent<SpriteRenderer>();
+            float sy = Mathf.Abs(go.transform.localScale.y) > 0.001f ? go.transform.localScale.y : 1f;
+            float spriteTopWorld = (sr != null && sr.sprite != null) ? sr.sprite.bounds.max.y * sy : 0.9f;
+
+            var beacon = go.AddComponent<WorldQuestBeacon>();
+            beacon.Configure(questIds, new Vector3(0f, (spriteTopWorld + 0.55f) / sy, -0.05f), font, beaconDiscSp);
+
+            go.AddComponent<LocationHubInteractable>().Configure(
+                hubId, locationTitle, locationSubtitle, questIds, shopItems, hubModal, beacon);
+
+            AddWorldLabel(go.transform, worldLabel, font, new Vector3(0f, spriteTopWorld + 1.25f, 0f));
+            return go;
         }
 
         static GameObject SpawnStationVisual(
@@ -369,61 +695,6 @@ namespace HocKyDauTien.Game.Editor
                 visual.SetPose(0, false, 0);
                 visual.SetBaseSortingOrder(Mathf.RoundToInt(-pos.y * 100f));
             }
-        }
-
-        static void BuildCanteenModal(
-            Transform canvasRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold,
-            Sprite modalFrameSp, Sprite sectionBoxSp, Sprite woodBtnSp, Sprite greenBtnSp,
-            out GameObject root, out TextMeshProUGUI infoTxt,
-            out Button banhMiBtn, out Button comSuonBtn, out Button comboBtn, out Button closeBtn)
-        {
-            var dim = UiFactory.CreatePanel("CampusCanteenModal", canvasRoot, new Color(0.08f, 0.06f, 0.04f, 0.62f), null, true);
-            UiFactory.StretchFill(dim.rectTransform);
-            root = dim.gameObject;
-
-            var box = UiFactory.CreatePanel("CanteenBox", dim.transform, Color.white, modalFrameSp, true, 1.15f);
-            box.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            box.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            box.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            box.rectTransform.sizeDelta = new Vector2(680f, 440f);
-
-            var banner = UiFactory.CreateText("Banner", box.transform, "QUẦY CƠM CĂN-TIN KHTN",
-                displayBold, 22f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            banner.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            banner.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            banner.rectTransform.pivot = new Vector2(0.5f, 1f);
-            banner.rectTransform.anchoredPosition = new Vector2(0f, -34f);
-            banner.rectTransform.sizeDelta = new Vector2(420f, 34f);
-
-            var inner = UiFactory.CreatePanel("Inner", box.transform, Color.white, sectionBoxSp, false, 1.3f);
-            UiFactory.StretchFill(inner.rectTransform, 44f, 40f, 44f, 96f);
-            var vlg = inner.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(22, 22, 18, 18);
-            vlg.spacing = 10f;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandHeight = false;
-
-            infoTxt = UiFactory.CreateText("CanteenInfo", inner.transform, "", bodyFont, 15f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
-            infoTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 72f;
-
-            banhMiBtn = UiFactory.CreateCozyButton("BtnMealBanhMi", inner.transform, "Bánh mì trứng — 15 Xu (+25 Thể lực)",
-                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 15.5f, 1.5f, true);
-            banhMiBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
-
-            comSuonBtn = UiFactory.CreateCozyButton("BtnMealComSuon", inner.transform, "Cơm tấm sườn trứng — 30 Xu (+55 Thể lực)",
-                bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 15.5f, 1.5f, true);
-            comSuonBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
-
-            comboBtn = UiFactory.CreateCozyButton("BtnMealCombo", inner.transform, "Combo Cơm + Trà đá — 45 Xu (+80 Thể lực, +15 Tinh thần)",
-                bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 15.5f, 1.5f, true);
-            comboBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
-
-            closeBtn = UiFactory.CreateCozyButton("BtnCloseCanteen", inner.transform, "Đóng (Esc)",
-                displayBold, woodBtnSp, UiTheme.InkOnWood, out _, 15.5f, 1.5f, true);
-            closeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
-
-            root.SetActive(false);
         }
 
         static void BuildBusReturnModal(

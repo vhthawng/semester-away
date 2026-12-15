@@ -76,6 +76,7 @@ namespace HocKyDauTien.Game.Contracts
         // Scene Names
         public const string SCENE_MAIN_MENU = "MainMenu";
         public const string SCENE_CHARACTER_CREATE = "CharacterCreate";
+        public const string SCENE_HOMETOWN_STATION = "Scene_HometownStation";
         public const string SCENE_DORM_STREET = "Scene_DormStreet";
         public const string SCENE_CAMPUS = "Scene_Campus";
         public const string SCENE_CHAPTER1_FIRST_DAY = "Chapter1_FirstDay";
@@ -131,6 +132,7 @@ namespace HocKyDauTien.Game.Contracts
         public const string FLAG_CHALK_TRACE_AREA03 = "CHALK_TRACE_AREA03";
         public const string FLAG_CH1_MOM_TRANSITION_SEEN = "CH1_MOM_TRANSITION_SEEN";
         public const string FLAG_PROLOGUE_DONE = "PROLOGUE_DONE";
+        public const string FLAG_HOMETOWN_DEPARTED = "HOMETOWN_DEPARTED";
         public const string FLAG_DORM_UNLOCKED = "DORM_UNLOCKED";
         public const string FLAG_HAS_STUDENT_CARD = "HAS_STUDENT_CARD";
         public const string FLAG_CH2_INTRO_SEEN = "CH2_INTRO_SEEN";

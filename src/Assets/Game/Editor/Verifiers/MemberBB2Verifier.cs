@@ -7,7 +7,9 @@ using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Core.Survival;
+using HocKyDauTien.Game.DormStreet;
 using HocKyDauTien.Game.Minigames.PersonA;
+using HocKyDauTien.Game.Minigames.PersonB;
 using HocKyDauTien.Game.Quests;
 using HocKyDauTien.Game.Save;
 using HocKyDauTien.Game.UI.Survival;
@@ -29,6 +31,7 @@ namespace HocKyDauTien.Game.Editor.Verifiers
     public static class MemberBB2Verifier
     {
         const string ActiveKey = "HKDT_MemberBB2Verify_Active";
+        const string ModeKey = "HKDT_MemberBB2Verify_Mode";
         const string BatchKey = "HKDT_MemberBB2Verify_Batch";
         const string SaveRootKey = "HKDT_MemberBB2Verify_SaveRoot";
         const string OutDirKey = "HKDT_MemberBB2Verify_OutDir";
@@ -41,27 +44,48 @@ namespace HocKyDauTien.Game.Editor.Verifiers
         static MemberBB2Verifier() => EditorApplication.update += Tick;
 
         [MenuItem("Học Kỳ Đầu Tiên/10 - Verify Member B2 Scene_Campus (Play Mode)")]
-        public static void RunFromMenu() => StartVerify(Path.Combine(Path.GetTempPath(), "MemberBB2Verify"), false);
+        public static void RunFromMenu() => StartVerify(Path.Combine(Path.GetTempPath(), "MemberBB2Verify"), false, "Campus");
+
+        [MenuItem("Học Kỳ Đầu Tiên/12 - Verify DormStreet P.204 & Hubs (Play Mode)")]
+        public static void RunDormFromMenu() => StartVerify(Path.Combine(Path.GetTempPath(), "MemberBB2Verify"), false, "DormStreet");
 
         public static void Run()
         {
             string outDir = Environment.GetEnvironmentVariable("CAMPUS_VERIFY_OUT");
             if (string.IsNullOrEmpty(outDir))
                 outDir = Path.Combine(Path.GetTempPath(), "MemberBB2Verify");
-            StartVerify(outDir, Application.isBatchMode);
+            StartVerify(outDir, Application.isBatchMode, "Campus");
         }
 
-        static void StartVerify(string outDir, bool exitBatch)
+        public static void VerifyDormStreetQuick()
+        {
+            string outDir = Environment.GetEnvironmentVariable("CAMPUS_VERIFY_OUT");
+            if (string.IsNullOrEmpty(outDir))
+                outDir = Path.Combine(Path.GetTempPath(), "MemberBB2Verify");
+            StartVerify(outDir, Application.isBatchMode, "DormStreet");
+        }
+
+        static void StartVerify(string outDir, bool exitBatch, string mode)
         {
             Directory.CreateDirectory(outDir);
             string tempSave = Path.Combine(outDir, "TempSaves_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempSave);
 
-            if (!File.Exists(CampusExpansionSceneBuilder.CampusScenePath))
-                CampusExpansionSceneBuilder.BuildCampusScene();
+            if (mode == "DormStreet")
+            {
+                if (!File.Exists(DormStreetSceneBuilder.DormStreetScenePath))
+                    DormStreetSceneBuilder.BuildDormStreetScene();
+                EditorSceneManager.OpenScene(DormStreetSceneBuilder.DormStreetScenePath, OpenSceneMode.Single);
+            }
+            else
+            {
+                if (!File.Exists(CampusExpansionSceneBuilder.CampusScenePath))
+                    CampusExpansionSceneBuilder.BuildCampusScene();
+                EditorSceneManager.OpenScene(CampusExpansionSceneBuilder.CampusScenePath, OpenSceneMode.Single);
+            }
 
-            EditorSceneManager.OpenScene(CampusExpansionSceneBuilder.CampusScenePath, OpenSceneMode.Single);
             SessionState.SetBool(ActiveKey, true);
+            SessionState.SetString(ModeKey, mode);
             SessionState.SetBool(BatchKey, exitBatch);
             SessionState.SetString(SaveRootKey, tempSave);
             SessionState.SetString(OutDirKey, outDir);
@@ -83,7 +107,12 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             ticksWaited++;
             if (ticksWaited < 5) return;
 
-            try { RunAllChecks(); }
+            string mode = SessionState.GetString(ModeKey, "Campus");
+            try
+            {
+                if (mode == "DormStreet") RunDormStreetChecks();
+                else RunAllChecks();
+            }
             catch (Exception ex) { failed++; log.Add("  [FAIL] Unhandled exception: " + ex); }
             finally { Finish(); }
         }
@@ -148,17 +177,44 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(stats.HasStudentCard && activeSlot != null && activeSlot.storyFlags.Contains(GameIds.FLAG_HAS_STUDENT_CARD),
                 "StudentIdDeskInteractable grants plastic Student ID and sets FLAG_HAS_STUDENT_CARD");
 
-            // 2. Canteen Food Counter Modal & Stamina recovery
-            var canteen = UnityEngine.Object.FindAnyObjectByType<CanteenFoodCounterInteractable>();
-            Assert(canteen != null, "CanteenFoodCounterInteractable present at Canteen");
-            canteen.Interact(explorer);
-            Assert(ctrl.IsCanteenModalOpen && InputContextManager.Current == InputContext.Pause,
-                "Canteen counter opens modal and locks exploration input");
-            bool bought = ctrl.BuyMeal(30, 55f, 0f, "Cơm tấm sườn trứng");
-            ctrl.CloseAllModals();
+            // 2. Unified Canteen Location Hub: Quest Tab (RQ-06) + Visual Food Shop Tab & Yellow "!" Beacon
+            var clickInteractor = UnityEngine.Object.FindAnyObjectByType<WorldClickInteractor>();
+            Assert(clickInteractor != null, "WorldClickInteractor present on Scene_Campus for E / Mouse Click interaction");
+
+            var allHubs = UnityEngine.Object.FindObjectsByType<LocationHubInteractable>(FindObjectsSortMode.None);
+            LocationHubInteractable canteenHub = null, libraryHub = null;
+            for (int i = 0; i < allHubs.Length; i++)
+            {
+                if (allHubs[i].HubId == "HUB_CAMPUS_CANTEEN") canteenHub = allHubs[i];
+                else if (allHubs[i].HubId == "HUB_CAMPUS_LIBRARY") libraryHub = allHubs[i];
+            }
+            Assert(allHubs.Length == 7 && canteenHub != null && libraryHub != null,
+                $"All 7 LocationHubInteractable stations placed in Scene_Campus (found {allHubs.Length})");
+
+            var hubModal = UnityEngine.Object.FindAnyObjectByType<LocationHubModalUI>(FindObjectsInactive.Include);
+            var canteenBeacon = canteenHub != null ? canteenHub.GetComponent<WorldQuestBeacon>() : null;
+            var libraryBeacon = libraryHub != null ? libraryHub.GetComponent<WorldQuestBeacon>() : null;
+            Assert(hubModal != null && canteenBeacon != null && canteenBeacon.IsBeaconVisible && libraryBeacon != null && libraryBeacon.IsBeaconVisible,
+                "Yellow '!' WorldQuestBeacon active above Canteen and Library hubs");
+
+            canteenHub.Interact(explorer);
+            Assert(hubModal.IsOpen && hubModal.ActiveTabIndex == 0 && hubModal.VisibleQuestCardCount == 1
+                && InputContextManager.Current == InputContext.Pause,
+                "Canteen hub opens 2-tab LocationHubModalUI on Quests tab (RQ-06) and locks exploration input");
+            string questsShot = CaptureScreen("scene_campus_canteen_quests.png", 1440, 900);
+            Assert(File.Exists(questsShot) && new FileInfo(questsShot).Length > 1024, "Captured 1440x900 Canteen visual quests modal screenshot");
+
+            hubModal.SelectTab(1);
+            Assert(hubModal.ActiveTabIndex == 1 && hubModal.VisibleShopCardCount == 3,
+                $"Canteen Shop tab shows 3 illustrated food/drink product cards (visible={hubModal.VisibleShopCardCount})");
+            string shopShot = CaptureScreen("scene_campus_canteen_shop.png", 1440, 900);
+            Assert(File.Exists(shopShot) && new FileInfo(shopShot).Length > 1024, "Captured 1440x900 Canteen visual shop modal screenshot");
+
+            bool bought = hubModal.TryBuyShopItemAtIndex(1);
+            hubModal.Close();
             Assert(bought && stats.Coins == 70 && Mathf.Approximately(stats.Stamina, 85f)
-                && !ctrl.IsCanteenModalOpen && InputContextManager.Current == InputContext.Exploration,
-                "Canteen meal deducts 30 Coins, restores +55 Stamina, and closes cleanly to Exploration");
+                && !hubModal.IsOpen && InputContextManager.Current == InputContext.Exploration,
+                "Canteen Shop item deducts 30 Coins, restores +55 Stamina, and closes cleanly to Exploration");
 
             // 3. VinBus 08 Return Modal (before & after Fast-Travel unlock)
             var busStop = UnityEngine.Object.FindAnyObjectByType<CampusBus08Interactable>();
@@ -176,28 +232,312 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 && !ctrl.IsBusModalOpen && InputContextManager.Current == InputContext.Exploration,
                 $"VinBus 08 modal switches ticket label on Fast-Travel unlock ('{beforeFastText}' -> '{afterFastText}')");
 
-            // 4. RQ-01 Library Study launch via RepeatableQuestInteractable -> PersonAMinigameHub
-            RepeatableQuestInteractable rq01Trigger = null;
-            var allRq = UnityEngine.Object.FindObjectsByType<RepeatableQuestInteractable>(FindObjectsSortMode.None);
-            for (int i = 0; i < allRq.Length; i++)
-            {
-                if (allRq[i].QuestId == GameIds.RQ_01)
-                {
-                    rq01Trigger = allRq[i];
-                    break;
-                }
-            }
-            Assert(rq01Trigger != null && allRq.Length == 8, $"All 8 RepeatableQuestInteractable stations placed in Scene_Campus (found {allRq.Length})");
+            // 4. Library Hub (RQ-01 & RQ-04) launch via LocationHubModalUI -> PersonAMinigameHub
+            libraryHub.Interact(explorer);
+            Assert(hubModal.IsOpen && hubModal.VisibleQuestCardCount == 2,
+                $"Library hub lists both RQ-01 & RQ-04 quest cards (visible={hubModal.VisibleQuestCardCount})");
 
-            rq01Trigger.Interact(explorer);
+            bool startedRq01 = hubModal.TryStartQuestAtIndex(0);
             var rq01Mg = UnityEngine.Object.FindAnyObjectByType<RQ01_LibraryStudyMinigame>();
-            Assert(questMgr.IsAnyMinigameRunning && rq01Mg != null && rq01Mg.IsRunning
+            Assert(startedRq01 && questMgr.IsAnyMinigameRunning && rq01Mg != null && rq01Mg.IsRunning
                 && InputContextManager.Current == InputContext.MinigameUI,
-                "RQ-01 station launches Member A's RQ01_LibraryStudyMinigame cleanly via RepeatableQuestManager");
+                "Library hub launches Member A's RQ01_LibraryStudyMinigame cleanly via RepeatableQuestManager");
 
             rq01Mg.CancelMinigame();
             Assert(!questMgr.IsAnyMinigameRunning && InputContextManager.Current == InputContext.Exploration,
                 "Cancelling RQ-01 restores Exploration input cleanly");
+
+            // 5. Landmark Relocation, Open Gate, Outside VinBus, Living Traffic & Post-17:30 Curfew
+            Assert(GameObject.Find("Campus_LibraryDeskDecor") == null,
+                "Old standalone Library desk decor prop removed");
+            AssertTriggerOnlyLandmark("Campus_CanteenFoodCounter", new Vector2(-7.5f, 10.9f), "Căn-tin KHTN");
+            AssertTriggerOnlyLandmark("Campus_LibraryHub", new Vector2(-19.0f, -0.3f), "Thư viện · Tòa C");
+            AssertTriggerOnlyLandmark("Quest_RQ05_FindRoom", new Vector2(-27.8f, -0.4f), "Tìm phòng · Tòa B–C");
+            AssertTriggerOnlyLandmark("Quest_RQ12_ParkingLot", new Vector2(-16.0f, -18.3f), "Bãi giữ xe");
+            AssertTriggerOnlyLandmark("Campus_StudentIdDesk", new Vector2(28.5f, -18.4f), "Tòa Điều Hành · Thẻ SV");
+
+            var parkingBeacon = GameObject.Find("Quest_RQ12_ParkingLot")?.GetComponent<WorldQuestBeacon>();
+            Assert(parkingBeacon != null && parkingBeacon.IsBeaconVisible,
+                "Parking Lot 1 keeps yellow '!' WorldQuestBeacon active before curfew");
+
+            var gateGo = GameObject.Find("Cong truong");
+            Assert(gateGo != null && gateGo.GetComponents<BoxCollider2D>().Length == 2,
+                "Main gate Cong truong uses 2 split post colliders with open center passage");
+            Assert(busStop.transform.position.y < -20.5f && Mathf.Abs(busStop.transform.position.x - 0.2f) < 1.0f,
+                "VinBus 08 shelter sits outside campus gate in front of Bang hieu ĐHKHTN");
+
+            var vyGo = GameObject.Find("NPC_Vy");
+            var tuanGo = GameObject.Find("NPC_Tuan");
+            var bookwormGo = GameObject.Find("BgStudent_Bookworm");
+            var gamerGo = GameObject.Find("BgStudent_Gamer");
+            var trafficCtrl = UnityEngine.Object.FindAnyObjectByType<CampusAmbientTrafficController>();
+            var weatherCtrl = UnityEngine.Object.FindAnyObjectByType<CampusWeatherAndEasterEggsController>();
+
+            Assert(vyGo != null && vyGo.activeSelf && tuanGo != null && tuanGo.activeSelf
+                && bookwormGo != null && bookwormGo.activeSelf && gamerGo != null && gamerGo.activeSelf,
+                "Campus friends (Vy, Anh Tuấn, Bookworm, Gamer) are present before 17:30");
+            Assert(trafficCtrl != null && trafficCtrl.CommuterCount == 3 && trafficCtrl.PedestrianCount == 3
+                && !trafficCtrl.IsTrafficSuspendedForCurfew,
+                "Ambient campus traffic configured (3 motorbike commuters + 3 pedestrians) and active before curfew");
+
+            var cycle = DayCycleManager.EnsureInstance();
+            var busBeacon = busStop.GetComponent<WorldQuestBeacon>();
+            Assert(busBeacon != null && !busBeacon.IsBeaconVisible,
+                "Campus VinBus 08 curfew beacon stays hidden before 17:30");
+
+            cycle.AdvanceSeconds(470f);
+            Assert(cycle.IsPastCurfew && cycle.MustReturnHomeToSleep
+                && !canteenBeacon.IsBeaconVisible && busBeacon.IsBeaconVisible
+                && busStop.PromptLabel.Contains("về Phòng trọ ngủ"),
+                $"Past 17:30 hides Canteen quest beacon, activates VinBus 08 beacon, and updates prompt ('{busStop.PromptLabel}')");
+            Assert(!vyGo.activeSelf && !tuanGo.activeSelf && !bookwormGo.activeSelf && !gamerGo.activeSelf
+                && trafficCtrl.IsTrafficSuspendedForCurfew,
+                "Past 17:30 curfew hides all campus friends and suspends ambient student traffic");
+
+            busStop.Interact(explorer);
+            Assert(ctrl.IsBusModalOpen, "Past 17:30 VinBus 08 return modal remains accessible to ride home");
+            ctrl.CloseAllModals();
+
+            // 6. Random 2-5 Day Rain Schedule, Aura Farming Student, 3 Easter Eggs & Proximity Audio Clips
+            cycle.EnsureRainScheduleInitialized();
+            var slotAfterInit = GameSession.Instance.CurrentSlot;
+            Assert(slotAfterInit != null && slotAfterInit.nextRainDay >= 3 && slotAfterInit.nextRainDay <= 6,
+                $"Rain schedule initializes within 2-5 days from Day 1 (nextRainDay={slotAfterInit?.nextRainDay})");
+
+            for (int d = 0; d < 6 && !cycle.IsRainingToday; d++)
+                cycle.SleepUntilMorning();
+
+            Assert(cycle.IsRainingToday && weatherCtrl != null
+                && weatherCtrl.IsRainingVisualActive && weatherCtrl.IsAuraFarmingActive,
+                $"Random rain activates within 2-5 days (day={cycle.DayIndex}) and spawns Parking Lot Aura Farming student");
+            Assert(vyGo.activeSelf && tuanGo.activeSelf && !trafficCtrl.IsTrafficSuspendedForCurfew,
+                "Morning 06:00 restores campus friends and ambient student traffic");
+
+            weatherCtrl.ForceSpawnEasterEggsForTesting();
+            Assert(weatherCtrl.IsMuStudentActive && weatherCtrl.IsT1FakerActive && weatherCtrl.IsRonaldoStudentActive,
+                "All 3 periodic Easter Egg students (MU, T1 Faker Wheelchair, Ronaldo) spawn cleanly");
+
+            var auraClip = Resources.Load<AudioClip>("Audio/EasterEggs/aura_farming");
+            var muClip = Resources.Load<AudioClip>("Audio/EasterEggs/glory_glory_mu");
+            var cr7Clip = Resources.Load<AudioClip>("Audio/EasterEggs/ronaldo_siuuu");
+            Assert(auraClip != null && auraClip.length > 5f
+                && muClip != null && muClip.length > 5f
+                && cr7Clip != null && cr7Clip.length > 5f,
+                "Easter Egg AudioClips loaded from Resources/Audio/EasterEggs/");
+        }
+
+        static void AssertTriggerOnlyLandmark(string goName, Vector2 expectedPos, string label)
+        {
+            var go = GameObject.Find(goName);
+            var col = go != null ? go.GetComponent<BoxCollider2D>() : null;
+            Assert(go != null && go.GetComponent<SpriteRenderer>() == null
+                && col != null && col.isTrigger
+                && Vector2.Distance(go.transform.position, expectedPos) < 0.5f,
+                $"Landmark '{label}' ({goName}) is trigger-only without extra prop at {expectedPos}");
+        }
+
+        static void RunDormStreetChecks()
+        {
+            passed = 0;
+            failed = 0;
+            log.Clear();
+
+            string saveRoot = SessionState.GetString(SaveRootKey, "");
+            SaveSlotManager.SetCustomSaveRootForTesting(saveRoot);
+            InputContextManager.ResetToExploration();
+
+            var slot = SaveSlotData.CreateNew(2, new PlayerProfile
+            {
+                playerName = "Lê Thị Bình",
+                gender = GenderId.Female,
+                hairId = GameIds.HAIR_FEMALE_BOB,
+                eyeId = GameIds.EYE_ROUND,
+                skinId = GameIds.SKIN_LIGHT,
+                outfitId = GameIds.OUTFIT_KHTN,
+                hometown = HometownId.QuangNgai
+            });
+            slot.coins = 100;
+            slot.stamina = 80f;
+            slot.sanity = 60f;
+            slot.currentAreaId = GameIds.SCENE_DORM_STREET;
+            GameSession.Instance.LoadSlot(slot);
+            SaveSlotManager.SaveSlot(slot);
+
+            var stats = PlayerStatsManager.EnsureInstance();
+            stats.SyncFromCurrentSlot(emitEvents: true);
+            UnityEngine.Object.FindAnyObjectByType<SurvivalHudUI>()?.RefreshAllFromManagers(instant: true);
+            var activeSlot = GameSession.Instance.CurrentSlot;
+
+            var explorer = UnityEngine.Object.FindAnyObjectByType<PlayerExplorer>();
+            var clickInteractor = UnityEngine.Object.FindAnyObjectByType<WorldClickInteractor>();
+            var hubModal = UnityEngine.Object.FindAnyObjectByType<LocationHubModalUI>(FindObjectsInactive.Include);
+            Assert(explorer != null && clickInteractor != null && hubModal != null,
+                "Scene_DormStreet has PlayerExplorer, WorldClickInteractor, and LocationHubModalUI");
+
+            // 1. Test-only practice board & modal completely removed
+            Assert(GameObject.Find("MvpPracticeBoard_6Minigames") == null
+                && GameObject.Find("PracticeBoardModalOverlay") == null,
+                "Test-only MvpPracticeBoard_6Minigames and PracticeBoardModalOverlay removed from Scene_DormStreet");
+
+            // 2. Drink Stall & Interior Coffee Hubs + Yellow Beacons
+            var hubs = UnityEngine.Object.FindObjectsByType<LocationHubInteractable>(FindObjectsSortMode.None);
+            LocationHubInteractable drinkHub = null, coffeeHub = null;
+            for (int i = 0; i < hubs.Length; i++)
+            {
+                if (hubs[i].HubId == "HUB_DORM_DRINK_STALL") drinkHub = hubs[i];
+                else if (hubs[i].HubId == "HUB_DORM_COFFEE_CORNER") coffeeHub = hubs[i];
+            }
+            var drinkBeacon = drinkHub != null ? drinkHub.GetComponent<WorldQuestBeacon>() : null;
+            var coffeeBeacon = coffeeHub != null ? coffeeHub.GetComponent<WorldQuestBeacon>() : null;
+            Assert(drinkHub != null && drinkBeacon != null && drinkBeacon.IsBeaconVisible
+                && drinkHub.QuestIds != null && drinkHub.QuestIds.Length == 1 && drinkHub.QuestIds[0] == GameIds.RQ_10
+                && drinkHub.ShopItems != null && drinkHub.ShopItems.Length == 3,
+                "HUB_DORM_DRINK_STALL has visible yellow '!' beacon, RQ-10, and 3 drink shop cards");
+            Assert(coffeeHub != null && coffeeBeacon != null && coffeeBeacon.IsBeaconVisible
+                && coffeeHub.QuestIds != null && coffeeHub.QuestIds.Length == 1 && coffeeHub.QuestIds[0] == GameIds.RQ_11,
+                "HUB_DORM_COFFEE_CORNER has visible yellow '!' beacon and RQ-11");
+
+            // 3. Portal_EnterDormP204 collider, lock gate, and P.204 interior transition
+            var enterObj = GameObject.Find("Portal_EnterDormP204");
+            var enterPortal = enterObj != null ? enterObj.GetComponent<DormDoorPortalInteractable>() : null;
+            var enterCol = enterObj != null ? enterObj.GetComponent<BoxCollider2D>() : null;
+            Assert(enterPortal != null && enterCol != null && enterCol.isTrigger,
+                "Portal_EnterDormP204 has valid DormDoorPortalInteractable and trigger BoxCollider2D");
+
+            enterPortal.Interact(explorer);
+            Assert(explorer.transform.position.x < 50f && (activeSlot == null || activeSlot.safeSpawnId != "dorm_room_p204"),
+                "Portal_EnterDormP204 stays locked before FLAG_DORM_UNLOCKED is set");
+
+            activeSlot.storyFlags.Add(GameIds.FLAG_DORM_UNLOCKED);
+            enterPortal.Interact(explorer);
+            Assert(explorer.transform.position.x > 100f && activeSlot.safeSpawnId == "dorm_room_p204",
+                $"Portal_EnterDormP204 enters Dorm P.204 after unlock (playerX={explorer.transform.position.x:0.0})");
+
+            string dormShot = CaptureScreen("scene_dormstreet_p204_preview.png", 1440, 900);
+            Assert(File.Exists(dormShot) && new FileInfo(dormShot).Length > 1024, "Captured 1440x900 Dorm P.204 preview screenshot");
+
+            // 4. Test launching Q11 from Dorm Coffee Hub & buying drink at Drink Stall Hub
+            coffeeHub.Interact(explorer);
+            bool startedQ11 = hubModal.TryStartQuestAtIndex(0);
+            var rq11Mg = UnityEngine.Object.FindAnyObjectByType<RQ11_DormCoffeeMakingMinigame>();
+            Assert(startedQ11 && rq11Mg != null && rq11Mg.IsRunning && InputContextManager.Current == InputContext.MinigameUI,
+                "HUB_DORM_COFFEE_CORNER launches RQ11_DormCoffeeMakingMinigame cleanly");
+            rq11Mg.CancelMinigame();
+            Assert(InputContextManager.Current == InputContext.Exploration, "Cancelling Q11 restores Exploration input");
+
+            drinkHub.Interact(explorer);
+            hubModal.SelectTab(1);
+            bool boughtDrink = hubModal.TryBuyShopItemAtIndex(0);
+            hubModal.Close();
+            Assert(boughtDrink && stats.Coins == 90 && Mathf.Approximately(stats.Sanity, 85f)
+                && !hubModal.IsOpen && InputContextManager.Current == InputContext.Exploration,
+                "Drink Stall shop item deducts 10 Coins, restores +25 Sanity, and closes cleanly");
+
+            // 5. Post-17:30 Curfew & Mandatory Overnight Sleep to End Day
+            var ctrl = UnityEngine.Object.FindAnyObjectByType<DormStreetController>();
+            var cycle = DayCycleManager.EnsureInstance();
+            var questMgr = RepeatableQuestManager.EnsureInstance();
+            var survivalHud = UnityEngine.Object.FindAnyObjectByType<SurvivalHudUI>();
+            Assert(ctrl != null && survivalHud != null, "DormStreetController and SurvivalHudUI present for curfew test");
+
+            activeSlot.dayIndex = 1;
+            activeSlot.dayElapsedSeconds = 120f;
+            survivalHud.RefreshAllFromManagers(instant: true);
+
+            var bed = UnityEngine.Object.FindAnyObjectByType<DormBedInteractable>();
+            var bedBeacon = bed != null ? bed.GetComponent<WorldQuestBeacon>() : null;
+
+            ctrl.OpenSleepModal();
+            var sleepMorningBtnBefore = GameObject.Find("BtnSleepMorning")?.GetComponent<Button>();
+            Assert(sleepMorningBtnBefore != null && !sleepMorningBtnBefore.interactable
+                && !cycle.IsPastCurfew && coffeeBeacon.IsBeaconVisible
+                && bedBeacon != null && !bedBeacon.IsBeaconVisible,
+                "Before 17:30: BtnSleepMorning disabled, bed beacon hidden, coffee quest beacon visible");
+            ctrl.CloseAllModals();
+
+            cycle.AdvanceSeconds(700f); // 120 + 700 = 820 > 720 -> clamps at 23:59 instead of auto-advancing Day
+            Assert(cycle.DayIndex == 1 && cycle.FormattedClock == "23:59"
+                && cycle.IsPastCurfew && cycle.MustReturnHomeToSleep
+                && !questMgr.CanStartQuest(GameIds.RQ_11, out _) && !coffeeBeacon.IsBeaconVisible
+                && bedBeacon != null && bedBeacon.IsBeaconVisible
+                && survivalHud.DisplayedDayShiftText.Contains("Về nhà ngủ"),
+                $"Past 17:30 clamps at Day 1 23:59, blocks quests, lights up bed beacon, and shows 'Về nhà ngủ' (clock={cycle.FormattedClock})");
+
+            cycle.BeginNightRestrictedActivity("Khu Hội Kín");
+            Assert(!cycle.MustReturnHomeToSleep && questMgr.CanStartQuest(GameIds.RQ_11, out _),
+                "BeginNightRestrictedActivity allows Restricted Zone / night exception past 17:30");
+            cycle.EndNightRestrictedActivity();
+            Assert(cycle.MustReturnHomeToSleep && !questMgr.CanStartQuest(GameIds.RQ_11, out _),
+                "EndNightRestrictedActivity restores curfew prompt until sleeping at dorm");
+
+            ctrl.OpenSleepModal();
+            var sleepMorningBtnAfter = GameObject.Find("BtnSleepMorning")?.GetComponent<Button>();
+            Assert(sleepMorningBtnAfter != null && sleepMorningBtnAfter.interactable,
+                "After 17:30: BtnSleepMorning enabled so player can sleep to end the day");
+            sleepMorningBtnAfter.onClick.Invoke();
+            Assert(cycle.DayIndex == 2 && cycle.CurrentShift == DayShiftId.Morning
+                && !cycle.IsPastCurfew && coffeeBeacon.IsBeaconVisible,
+                $"Sleeping in P.204 advances to Day {cycle.DayIndex} Morning and restores quest beacons");
+
+            // 6. P.204 Dorm Storage (Desk Backpack + Fridge Food Box), Fridge/Kitchen Recovery & 15-Day Resupply
+            var groundBox = GameObject.Find("Prop_StyrofoamBox");
+            var storedBp = GameObject.Find("Zone_Interior_DormRoomP204")?.transform.Find("Dorm_StoredBackpack")?.gameObject;
+            var deskInteract = UnityEngine.Object.FindAnyObjectByType<DormDeskInteractable>();
+            var fridgeInteract = UnityEngine.Object.FindAnyObjectByType<DormFridgeInteractable>();
+            var kitchenInteract = UnityEngine.Object.FindAnyObjectByType<DormKitchenInteractable>();
+            Assert(deskInteract != null && fridgeInteract != null && kitchenInteract != null && storedBp != null,
+                "DormDeskInteractable, DormFridgeInteractable, DormKitchenInteractable, and Dorm_StoredBackpack exist in P.204");
+
+            ctrl.PickupBackpack();
+            deskInteract.Interact(explorer);
+            Assert(!ctrl.IsWearingBackpack && activeSlot.backpackStoredAtDesk && storedBp.activeSelf,
+                "Desk stores carried backpack cleanly and sets backpackStoredAtDesk");
+
+            ctrl.PickupStyrofoamBox();
+            fridgeInteract.Interact(explorer);
+            Assert(!ctrl.IsCarryingStyrofoamBox && activeSlot.fridgeFoodServings == SaveSlotData.FoodBoxServingsPerDelivery
+                && !activeSlot.pendingFoodBoxOutside && activeSlot.storyFlags.Contains(GameIds.FLAG_PROLOGUE_DONE),
+                $"Fridge stores hometown food box (+{SaveSlotData.FoodBoxServingsPerDelivery} servings) and clears pending box outside");
+
+            stats.ModifyStamina(-75f, "TestDrain");
+            stats.ModifySanity(-65f, "TestDrain");
+            float stBeforeEat = stats.Stamina;
+            float saBeforeEat = stats.Sanity;
+
+            fridgeInteract.Interact(explorer);
+            var eatColdBtn = GameObject.Find("BtnFridgeEatCold")?.GetComponent<Button>();
+            Assert(ctrl.IsFridgeModalOpen && eatColdBtn != null && eatColdBtn.interactable,
+                "Fridge modal opens with Eat Cold action");
+            eatColdBtn.onClick.Invoke();
+            ctrl.CloseAllModals();
+            Assert(activeSlot.fridgeFoodServings == 4
+                && Mathf.Approximately(stats.Stamina, Mathf.Min(stats.MaxStamina, stBeforeEat + 25f))
+                && Mathf.Approximately(stats.Sanity, Mathf.Min(stats.MaxSanity, saBeforeEat + 20f)),
+                $"Eating cold food from Fridge leaves {activeSlot.fridgeFoodServings} servings and restores +25 Stamina / +20 Sanity");
+
+            float stBeforeCook = stats.Stamina;
+            float saBeforeCook = stats.Sanity;
+            kitchenInteract.Interact(explorer);
+            var cookHomeBtn = GameObject.Find("BtnKitchenCookHome")?.GetComponent<Button>();
+            Assert(ctrl.IsKitchenModalOpen && cookHomeBtn != null && cookHomeBtn.interactable,
+                "Kitchen modal opens with Cook Home Meal action");
+            cookHomeBtn.onClick.Invoke();
+            ctrl.CloseAllModals();
+            Assert(activeSlot.fridgeFoodServings == 3
+                && Mathf.Approximately(stats.Stamina, Mathf.Min(stats.MaxStamina, stBeforeCook + 65f))
+                && Mathf.Approximately(stats.Sanity, Mathf.Min(stats.MaxSanity, saBeforeCook + 45f)),
+                $"Cooking home meal at Kitchen leaves {activeSlot.fridgeFoodServings} servings and restores +65 Stamina / +45 Sanity");
+
+            // Advance to Day 16 (15 days after initial Day 1 delivery) via overnight sleep -> new food box delivered outside
+            activeSlot.dayIndex = 15;
+            activeSlot.lastFoodBoxDeliveryDay = 1;
+            activeSlot.pendingFoodBoxOutside = false;
+            if (groundBox != null) groundBox.SetActive(false);
+
+            cycle.SleepUntilMorning();
+            Assert(cycle.DayIndex == 16 && activeSlot.pendingFoodBoxOutside
+                && activeSlot.lastFoodBoxDeliveryDay == 16 && (groundBox == null || groundBox.activeSelf),
+                $"15-day resupply delivered new hometown food box on Day {cycle.DayIndex}");
         }
 
         static bool CheckHudRectsNonOverlapping(Transform canvasRoot)

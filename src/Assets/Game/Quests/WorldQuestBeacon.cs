@@ -1,0 +1,204 @@
+using HocKyDauTien.Game.Contracts;
+using HocKyDauTien.Game.Core;
+using HocKyDauTien.Game.Core.Survival;
+using TMPro;
+using UnityEngine;
+
+namespace HocKyDauTien.Game.Quests
+{
+    /// <summary>
+    /// Floating yellow circular "!" quest indicator mounted above campus/dorm locations
+    /// whenever at least one assigned quest is ready to play (not on cooldown or locked).
+    /// </summary>
+    public sealed class WorldQuestBeacon : MonoBehaviour
+    {
+        [SerializeField] string[] questIds;
+        [SerializeField] bool showOnlyDuringCurfew;
+        [SerializeField] bool alwaysVisible;
+        [SerializeField] GameObject badgeRoot;
+        [SerializeField] Vector3 baseLocalPos = new Vector3(0f, 1.85f, -0.05f);
+
+        static Sprite runtimeFallbackCircleSprite;
+
+        public bool IsBeaconVisible => badgeRoot != null && badgeRoot.activeSelf;
+
+        public void Configure(string[] targetQuestIds, Vector3 localOffset, TMP_FontAsset font, Sprite circleSprite)
+        {
+            showOnlyDuringCurfew = false;
+            questIds = targetQuestIds;
+            baseLocalPos = localOffset;
+            EnsureVisual(font, circleSprite);
+            RefreshVisibility();
+        }
+
+        public void ConfigureCurfewBeacon(Vector3 localOffset, TMP_FontAsset font, Sprite circleSprite = null)
+        {
+            alwaysVisible = false;
+            showOnlyDuringCurfew = true;
+            questIds = null;
+            baseLocalPos = localOffset;
+            EnsureVisual(font, circleSprite);
+            RefreshVisibility();
+        }
+
+        public void ConfigureAlwaysVisible(Vector3 localOffset, TMP_FontAsset font, Sprite circleSprite = null)
+        {
+            alwaysVisible = true;
+            showOnlyDuringCurfew = false;
+            questIds = null;
+            baseLocalPos = localOffset;
+            EnsureVisual(font, circleSprite);
+            RefreshVisibility();
+        }
+
+        void EnsureVisual(TMP_FontAsset font, Sprite circleSprite)
+        {
+            if (badgeRoot != null) return;
+            if (circleSprite == null) circleSprite = GetOrCreateRuntimeCircleSprite();
+            if (font == null) font = TMP_Settings.defaultFontAsset;
+
+            badgeRoot = new GameObject("YellowQuestBeacon");
+            badgeRoot.transform.SetParent(transform, false);
+            badgeRoot.transform.localPosition = baseLocalPos;
+
+            float invX = Mathf.Abs(transform.localScale.x) > 0.001f ? 1f / transform.localScale.x : 1f;
+            float invY = Mathf.Abs(transform.localScale.y) > 0.001f ? 1f / transform.localScale.y : 1f;
+            badgeRoot.transform.localScale = new Vector3(invX, invY, 1f);
+
+            float baseW = circleSprite != null && circleSprite.bounds.size.x > 0.01f ? circleSprite.bounds.size.x : 1f;
+
+            // Outer dark-brown rim
+            var rimGo = new GameObject("Rim");
+            rimGo.transform.SetParent(badgeRoot.transform, false);
+            rimGo.transform.localScale = Vector3.one * (0.76f / baseW);
+            var rimSr = rimGo.AddComponent<SpriteRenderer>();
+            rimSr.sprite = circleSprite;
+            rimSr.color = new Color(0.24f, 0.14f, 0.05f, 1f);
+            rimSr.sortingOrder = 26000;
+
+            // Inner bright yellow circle
+            var fillGo = new GameObject("Fill");
+            fillGo.transform.SetParent(badgeRoot.transform, false);
+            fillGo.transform.localScale = Vector3.one * (0.62f / baseW);
+            var fillSr = fillGo.AddComponent<SpriteRenderer>();
+            fillSr.sprite = circleSprite;
+            fillSr.color = new Color(1.0f, 0.80f, 0.12f, 1f);
+            fillSr.sortingOrder = 26001;
+
+            // Bold "!" glyph
+            var txtGo = new GameObject("Exclamation");
+            txtGo.transform.SetParent(badgeRoot.transform, false);
+            txtGo.transform.localPosition = new Vector3(0f, 0.01f, -0.02f);
+            var tmp = txtGo.AddComponent<TextMeshPro>();
+            tmp.font = font;
+            tmp.text = "!";
+            tmp.fontSize = 4.6f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = new Color(0.26f, 0.14f, 0.04f, 1f);
+            tmp.sortingOrder = 26002;
+            tmp.rectTransform.sizeDelta = new Vector2(1.0f, 1.0f);
+        }
+
+        void OnEnable()
+        {
+            GameEventManager.OnQuestCooldownUpdated += HandleCooldown;
+            GameEventManager.OnOverthinkingChanged += HandleBoolChanged;
+            GameEventManager.OnCurfewChanged += HandleBoolChanged;
+            GameEventManager.OnDayAdvanced += HandleDayAdvanced;
+            GameEventManager.OnQuestCompleted += HandleCompleted;
+            GameEventManager.OnStatChanged += HandleStatChanged;
+            RefreshVisibility();
+        }
+
+        void OnDisable()
+        {
+            GameEventManager.OnQuestCooldownUpdated -= HandleCooldown;
+            GameEventManager.OnOverthinkingChanged -= HandleBoolChanged;
+            GameEventManager.OnCurfewChanged -= HandleBoolChanged;
+            GameEventManager.OnDayAdvanced -= HandleDayAdvanced;
+            GameEventManager.OnQuestCompleted -= HandleCompleted;
+            GameEventManager.OnStatChanged -= HandleStatChanged;
+        }
+
+        void Update()
+        {
+            if (badgeRoot == null || !badgeRoot.activeSelf) return;
+            float bob = Mathf.Sin(Time.unscaledTime * 3.6f) * 0.09f;
+            badgeRoot.transform.localPosition = baseLocalPos + new Vector3(0f, bob, 0f);
+        }
+
+        public void RefreshVisibility()
+        {
+            if (badgeRoot == null) return;
+            badgeRoot.SetActive(HasAnyReadyQuest());
+        }
+
+        public bool HasAnyReadyQuest()
+        {
+            if (alwaysVisible)
+                return true;
+
+            if (showOnlyDuringCurfew)
+                return Application.isPlaying && DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
+
+            if (questIds == null || questIds.Length == 0) return false;
+            if (!Application.isPlaying) return true;
+            if (DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep) return false;
+            var slot = GameSession.Instance.CurrentSlot;
+            var stats = PlayerStatsManager.Instance;
+            bool overthinking = stats != null && stats.IsOverthinking;
+
+            for (int i = 0; i < questIds.Length; i++)
+            {
+                string id = questIds[i];
+                if (string.IsNullOrEmpty(id)) continue;
+
+                float cd = slot != null ? slot.GetQuestCooldown(id) : 0f;
+                if (cd > 0.05f) continue;
+
+                var data = RepeatableQuestCatalog.GetQuest(id);
+                if (data == null) continue;
+                if (overthinking && data.rewardSanity <= 0f) continue;
+
+                return true;
+            }
+            return false;
+        }
+
+        static Sprite GetOrCreateRuntimeCircleSprite()
+        {
+            if (runtimeFallbackCircleSprite != null) return runtimeFallbackCircleSprite;
+            const int Size = 48;
+            var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            float center = (Size - 1) * 0.5f;
+            float radiusSq = 21.5f * 21.5f;
+            for (int y = 0; y < Size; y++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    tex.SetPixel(x, y, (dx * dx + dy * dy) <= radiusSq ? Color.white : Color.clear);
+                }
+            }
+            tex.Apply();
+            runtimeFallbackCircleSprite = Sprite.Create(tex, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), 48f);
+            return runtimeFallbackCircleSprite;
+        }
+
+        void HandleCooldown(string _, float __) => RefreshVisibility();
+        void HandleBoolChanged(bool _) => RefreshVisibility();
+        void HandleDayAdvanced(int _) => RefreshVisibility();
+        void HandleCompleted(string _, Minigames.Common.MinigameResult __) => RefreshVisibility();
+        void HandleStatChanged(StatChangedEvent e)
+        {
+            if (e.statType == StatType.Sanity)
+                RefreshVisibility();
+        }
+    }
+}

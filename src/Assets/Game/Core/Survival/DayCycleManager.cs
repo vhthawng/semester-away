@@ -12,6 +12,8 @@ namespace HocKyDauTien.Game.Core.Survival
     {
         public const float MorningEndSec = 240f;
         public const float AfternoonEndSec = 480f;
+        public const float CurfewStartSec = 460f;
+        public const float MaxElapsedBeforeSleepSec = 719.5f;
         public const float NightDrainIntervalSec = 15f;
         public const float NightSanityDrainPerTick = 1.5f;
 
@@ -39,6 +41,9 @@ namespace HocKyDauTien.Game.Core.Survival
         DayShiftId lastObservedShift = DayShiftId.Morning;
         float nightDrainTimer;
         bool lateNightWarningSentForDay;
+        bool isNightRestrictedActivityActive;
+        bool curfewNoticeSentForDay;
+        bool lastObservedMustReturnHome;
 
         SaveSlotData Slot => GameSession.Instance.CurrentSlot;
 
@@ -48,6 +53,10 @@ namespace HocKyDauTien.Game.Core.Survival
         public float NormalizedDayProgress => Mathf.Clamp01(DayElapsedSeconds / SaveSlotData.DayDurationSeconds);
         public bool ClockPaused { get => clockPaused; set => clockPaused = value; }
         public float TimeScale { get => timeScale; set => timeScale = Mathf.Max(0f, value); }
+        public bool IsNightRestrictedActivityActive => isNightRestrictedActivityActive;
+        public bool IsPastCurfew => DayElapsedSeconds >= CurfewStartSec;
+        public bool MustReturnHomeToSleep => IsPastCurfew && !isNightRestrictedActivityActive;
+        public bool CanSleepOvernight => IsPastCurfew;
 
         /// <summary>Maps 0..720s cleanly to 06:00..24:00 (1 real minute = 1.5 in-game hours).</summary>
         public string FormattedClock
@@ -70,7 +79,29 @@ namespace HocKyDauTien.Game.Core.Survival
             }
             instance = this;
             DontDestroyOnLoad(gameObject);
-            if (Slot != null) lastObservedShift = Slot.CurrentShift;
+            if (Slot != null)
+            {
+                lastObservedShift = Slot.CurrentShift;
+                lastObservedMustReturnHome = MustReturnHomeToSleep;
+            }
+        }
+
+        public void BeginNightRestrictedActivity(string activityName = "")
+        {
+            isNightRestrictedActivityActive = true;
+            NotifyCurfewStateIfChanged();
+        }
+
+        public void EndNightRestrictedActivity()
+        {
+            isNightRestrictedActivityActive = false;
+            NotifyCurfewStateIfChanged();
+            if (IsPastCurfew)
+            {
+                GameEventManager.RaiseSystemToast(
+                    "Đã kết thúc khám phá — hãy về Phòng trọ P.204 lên giường ngủ để bắt đầu ngày mới!",
+                    ToastSeverity.Info);
+            }
         }
 
         void Update()
@@ -87,16 +118,17 @@ namespace HocKyDauTien.Game.Core.Survival
         {
             if (Slot == null || deltaSeconds <= 0f) return;
 
-            Slot.dayElapsedSeconds += deltaSeconds;
-            if (Slot.dayElapsedSeconds >= SaveSlotData.DayDurationSeconds)
+            Slot.dayElapsedSeconds = Mathf.Min(Slot.dayElapsedSeconds + deltaSeconds, MaxElapsedBeforeSleepSec);
+
+            if (Slot.dayElapsedSeconds >= CurfewStartSec && !curfewNoticeSentForDay)
             {
-                int daysAdded = Mathf.FloorToInt(Slot.dayElapsedSeconds / SaveSlotData.DayDurationSeconds);
-                Slot.dayElapsedSeconds %= SaveSlotData.DayDurationSeconds;
-                Slot.dayIndex += daysAdded;
-                lateNightWarningSentForDay = false;
-                nightDrainTimer = 0f;
-                GameEventManager.RaiseDayAdvanced(Slot.dayIndex);
-                GameEventManager.RaiseSystemToast($"Bước sang Ngày {Slot.dayIndex} — Ca Sáng!", ToastSeverity.Info);
+                curfewNoticeSentForDay = true;
+                if (!isNightRestrictedActivityActive)
+                {
+                    GameEventManager.RaiseSystemToast(
+                        "Đã quá 17:30 chiều! Hãy ra Trạm VinBus 08 đón xe về Phòng trọ P.204 lên giường ngủ để kết thúc ngày (trừ khi đi khám phá Khu vực cấm).",
+                        ToastSeverity.Warning);
+                }
             }
 
             var currentShift = Slot.CurrentShift;
@@ -127,6 +159,8 @@ namespace HocKyDauTien.Game.Core.Survival
             {
                 nightDrainTimer = 0f;
             }
+
+            NotifyCurfewStateIfChanged();
         }
 
         /// <summary>Short nap to the start of the next shift (+50 Stamina, +15 Sanity).</summary>
@@ -134,12 +168,12 @@ namespace HocKyDauTien.Game.Core.Survival
         {
             if (Slot == null) return "";
             var prev = Slot.CurrentShift;
+            if (prev == DayShiftId.Night || IsPastCurfew)
+                return SleepUntilMorning();
             if (prev == DayShiftId.Morning)
                 Slot.dayElapsedSeconds = MorningEndSec;
             else if (prev == DayShiftId.Afternoon)
                 Slot.dayElapsedSeconds = AfternoonEndSec;
-            else
-                return SleepUntilMorning();
 
             lastObservedShift = Slot.CurrentShift;
             nightDrainTimer = 0f;
@@ -150,6 +184,7 @@ namespace HocKyDauTien.Game.Core.Survival
             GameSession.Instance.SaveCurrentSlot();
 
             GameEventManager.RaiseShiftChanged(new ShiftChangedEvent(prev, lastObservedShift, Slot.dayIndex));
+            NotifyCurfewStateIfChanged();
             string summary = $"Ngày {Slot.dayIndex} · {GameIds.DayShiftDisplayName(lastObservedShift)} — Hồi +50 Thể lực, +15 Tinh thần. Đã tự động lưu!";
             GameEventManager.RaiseSystemToast(summary, ToastSeverity.Positive);
             return summary;
@@ -164,18 +199,94 @@ namespace HocKyDauTien.Game.Core.Survival
             Slot.dayElapsedSeconds = 0f;
             lastObservedShift = DayShiftId.Morning;
             lateNightWarningSentForDay = false;
+            isNightRestrictedActivityActive = false;
+            curfewNoticeSentForDay = false;
             nightDrainTimer = 0f;
 
             var stats = PlayerStatsManager.EnsureInstance();
             stats.ModifyStamina(stats.MaxStamina, "Ngủ qua đêm");
             stats.ModifySanity(40f, "Ngủ qua đêm");
+            CheckAndDeliverPeriodicFoodBox();
+            AdvanceRainScheduleForNewDay();
             GameSession.Instance.SaveCurrentSlot();
 
             GameEventManager.RaiseDayAdvanced(Slot.dayIndex);
             GameEventManager.RaiseShiftChanged(new ShiftChangedEvent(prev, DayShiftId.Morning, Slot.dayIndex));
+            GameEventManager.RaiseWeatherChanged(IsRainingToday);
+            NotifyCurfewStateIfChanged();
             string summary = $"Chào buổi sáng Ngày {Slot.dayIndex} (06:00)! Thể lực đầy 100%, hồi +40 Tinh thần. Đã tự động lưu!";
             GameEventManager.RaiseSystemToast(summary, ToastSeverity.Positive);
             return summary;
+        }
+
+        public bool IsRainingToday => Slot != null && Slot.isRainingToday;
+
+        public void EnsureRainScheduleInitialized()
+        {
+            if (Slot == null) return;
+            if (Slot.nextRainDay <= 0)
+            {
+                int currentDay = Mathf.Max(1, Slot.dayIndex);
+                Slot.nextRainDay = currentDay + UnityEngine.Random.Range(2, 6);
+                Slot.isRainingToday = false;
+                GameSession.Instance?.SaveCurrentSlot();
+            }
+        }
+
+        public void SetRainingForTesting(bool isRaining)
+        {
+            if (Slot == null) return;
+            Slot.isRainingToday = isRaining;
+            if (isRaining)
+                Slot.nextRainDay = Mathf.Max(1, Slot.dayIndex) + UnityEngine.Random.Range(2, 6);
+            GameSession.Instance?.SaveCurrentSlot();
+            GameEventManager.RaiseWeatherChanged(isRaining);
+        }
+
+        void AdvanceRainScheduleForNewDay()
+        {
+            if (Slot == null) return;
+            int day = Mathf.Max(1, Slot.dayIndex);
+            if (Slot.nextRainDay <= 0)
+            {
+                Slot.nextRainDay = day + UnityEngine.Random.Range(2, 6);
+                Slot.isRainingToday = false;
+                return;
+            }
+
+            if (day >= Slot.nextRainDay)
+            {
+                Slot.isRainingToday = true;
+                Slot.nextRainDay = day + UnityEngine.Random.Range(2, 6);
+            }
+            else
+            {
+                Slot.isRainingToday = false;
+            }
+        }
+
+        public bool CheckAndDeliverPeriodicFoodBox()
+        {
+            if (Slot == null || Slot.pendingFoodBoxOutside) return false;
+            int lastDay = Mathf.Max(1, Slot.lastFoodBoxDeliveryDay);
+            if ((Slot.dayIndex - lastDay) < SaveSlotData.FoodBoxResupplyIntervalDays)
+                return false;
+
+            Slot.pendingFoodBoxOutside = true;
+            Slot.lastFoodBoxDeliveryDay = Slot.dayIndex;
+            GameEventManager.RaiseFoodBoxDelivered(Slot.dayIndex);
+            GameEventManager.RaiseSystemToast(
+                $"Mẹ vừa gửi thùng đồ ăn đặc sản quê mới lên (Ngày {Slot.dayIndex})! Ra ngoài Xóm trọ mang vào cất tủ lạnh nhé!",
+                ToastSeverity.Positive);
+            return true;
+        }
+
+        void NotifyCurfewStateIfChanged()
+        {
+            bool mustReturn = MustReturnHomeToSleep;
+            if (mustReturn == lastObservedMustReturnHome) return;
+            lastObservedMustReturnHome = mustReturn;
+            GameEventManager.RaiseCurfewChanged(mustReturn);
         }
 
         public Color EvaluateAmbientOverlayColor()
