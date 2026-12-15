@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ba9252742df4e540a2c3372a5b8e9b2, type: 3}
+  m_Name: RQ-07
+  m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
+  questId: RQ-07
+  displayName: "\u0110\xF3n xe bu\xFDt gi\u1EDD ch\xF3t"
+  description: "Ch\u1EA1y n\u01B0\u1EDBc r\xFAt 10 gi\xE2y n\xE9 v\u0169ng n\u01B0\u1EDBc v\xE0 ch\u01B0\u1EDBng ng\u1EA1i v\u1EADt \u0111\u1EC3 k\u1ECBp l\xEAn xe bu\xFDt tuy\u1EBFn 08."
+  mechanicGroup: 1
+  inputMode: 0
+  staminaCost: 15
+  cooldownSeconds: 240
+  rewardCoins: 90
+  rewardStamina: 0
+  rewardMaxStaminaBonus: 0
+  rewardSanity: 0
+  rewardKnowledge: 0
+  rewardFriendlyPoints: 0
+  unlocksFastTravelDorm: 1
