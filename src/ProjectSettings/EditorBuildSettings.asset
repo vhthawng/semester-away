@@ -18,6 +18,9 @@ EditorBuildSettings:
     path: Assets/Game/Scenes/Scene_DormStreet.unity
     guid: 7d5fc1c5a7c6cec43b45ef2f8f1adb8b
   - enabled: 1
+    path: Assets/Game/Scenes/Scene_Campus.unity
+    guid: c5a407e92d34c0ec8bbc06683852c193
+  - enabled: 1
     path: Assets/Game/Scenes/Chapter1_FirstDay.unity
     guid: ed2b6b28520a0fe4ca70b520e48ad959
   - enabled: 1
