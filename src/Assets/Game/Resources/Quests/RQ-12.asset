@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
   questId: RQ-12
   displayName: "X\u1EBFp xe b\xE3i gi\u1EEF xe"
-  description: "K\xE9o \u0111\u1EA9y c\xE1c xe m\xE1y theo tr\u1EE5c ngang/d\u1ECDc tr\xEAn l\u01B0\u1EDBi b\xE3i xe \u0111\u1EC3 m\u1EDF l\u1ED1i tho\xE1t."
+  description: "Xoay v\xE0 s\u1EAFp x\u1EBFp c\xE1c xe k\xEDch th\u01B0\u1EDBc kh\xE1c nhau l\u1EA5p k\xEDn to\xE0n b\u1ED9 b\xE3i gi\u1EEF xe \u0111a gi\xE1c 20 \xF4."
   mechanicGroup: 2
   inputMode: 0
   staminaCost: 8

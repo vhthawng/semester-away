@@ -132,7 +132,9 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(loadedAssets == 12
                 && rq02 != null && Mathf.Approximately(rq02.rewardMaxStaminaBonus, 5f)
                 && rq07 != null && rq07.unlocksFastTravelDorm
-                && rq11 != null && rq11.rewardCoins == 150 && Mathf.Approximately(rq11.staminaCost, 30f),
+                && rq11 != null && rq11.rewardCoins == 0
+                && Mathf.Approximately(rq11.staminaCost, 0f)
+                && Mathf.Approximately(rq11.rewardStamina, 45f),
                 $"All 12 Resources/Quests/RQ-01..12 assets load cleanly with exact specs ({loadedAssets}/12)");
 
             // 2. GenericObjectPool lifecycle & double-release safety
@@ -191,7 +193,8 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 && InputContextManager.Current == InputContext.Exploration,
                 "Overthinking blocks RQ-01 but allows Sanity-recovery RQ-10 (+90 Coins, +50 Sanity) and restores Exploration context");
 
-            // Insufficient stamina check
+            // Insufficient stamina check & Student ID Card prerequisite
+            stats.GrantStudentCard();
             stats.ModifyStamina(-95f, "TestDrain"); // Stamina = 5, RQ-01 requires 10
             bool rq01BlockedLowStamina = !questMgr.CanStartQuest(GameIds.RQ_01, out _) && !questMgr.TryStartQuest(GameIds.RQ_01);
             Assert(rq01BlockedLowStamina, "RepeatableQuestManager blocks RQ-01 when Stamina is below staminaCost");

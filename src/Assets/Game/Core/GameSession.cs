@@ -11,12 +11,24 @@ namespace HocKyDauTien.Game.Core
     public sealed class GameSession : MonoBehaviour, IGameSession
     {
         static GameSession instance;
+        static bool isQuitting;
+
+        public static bool HasInstance => instance != null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            instance = null;
+            isQuitting = false;
+        }
+
         public static GameSession Instance
         {
             get
             {
                 if (instance == null)
                 {
+                    if (isQuitting) return null;
                     var go = new GameObject("GameSession");
                     instance = go.AddComponent<GameSession>();
                     DontDestroyOnLoad(go);
@@ -48,6 +60,20 @@ namespace HocKyDauTien.Game.Core
             instance = this;
             DontDestroyOnLoad(gameObject);
             AudioSettings = SaveSlotManager.LoadAudioSettings();
+        }
+
+        void OnApplicationQuit()
+        {
+            isQuitting = true;
+        }
+
+        void OnDestroy()
+        {
+            if (instance == this)
+            {
+                instance = null;
+                isQuitting = true;
+            }
         }
 
         public void BeginNewCharacterFlow(int targetSlotIndex, SaveSlotData existingSlot, string returnSceneName, string nextSceneName)

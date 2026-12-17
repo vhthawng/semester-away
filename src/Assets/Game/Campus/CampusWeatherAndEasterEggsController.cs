@@ -1,6 +1,9 @@
 using System;
 using HocKyDauTien.Game.Character;
+using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Core.Survival;
+using HocKyDauTien.Game.Exploration;
+using HocKyDauTien.Game.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -37,6 +40,11 @@ namespace HocKyDauTien.Game.Campus
         [SerializeField] Sprite[] t1WalkFrames;
         [SerializeField] Sprite[] ronaldoWalkFrames;
 
+        [Header("Dialogue UI Kit (Optional)")]
+        [SerializeField] TMP_FontAsset dialogueBodyFont;
+        [SerializeField] Sprite dialogueFrameSprite;
+        [SerializeField] Sprite dialogueButtonSprite;
+
         static readonly int[] EggWalkSequence = { 1, 2, 3, 0 };
 
         sealed class PeriodicEggAgent
@@ -53,6 +61,12 @@ namespace HocKyDauTien.Game.Campus
             public float cooldownMax;
             public bool flipWhenMovingLeft;
             public bool restartFromStartOnReenter;
+            public Vector3[] roadWaypoints;
+            public int currentWaypointIdx;
+            public bool continuousRoadLoop;
+            public string speakerName;
+            public string promptLabel;
+            public string[] idolPraiseLines;
 
             public GameObject rootGo;
             public Transform visualTr;
@@ -61,6 +75,7 @@ namespace HocKyDauTien.Game.Campus
             public GameObject bubbleGo;
             public AudioSource audioSource;
             public AudioClip audioClip;
+            public CampusSpecialNpcInteractable interactable;
             public Sprite[] walkFrames;
             public float walkAnimTimer;
             public bool isActive;
@@ -68,6 +83,16 @@ namespace HocKyDauTien.Game.Campus
             public float timer;
             public bool wasInAudioRange;
         }
+
+        // Special NPC dialogue overlay UI
+        Canvas specialDialogueCanvas;
+        TextMeshProUGUI specialDialogueSpeakerTxt;
+        TextMeshProUGUI specialDialogueBodyTxt;
+        TextMeshProUGUI specialDialogueNextBtnTxt;
+        string[] activeLines;
+        int activeLineIndex;
+        bool dialogueOpen;
+        int dialogueOpenedFrame = -1;
 
         // Rain overlay UI
         Canvas rainCanvas;
@@ -92,10 +117,48 @@ namespace HocKyDauTien.Game.Campus
         public bool IsMuStudentActive => periodicEggs != null && periodicEggs.Length > 0 && periodicEggs[0].isActive;
         public bool IsT1FakerActive => periodicEggs != null && periodicEggs.Length > 1 && periodicEggs[1].isActive;
         public bool IsRonaldoStudentActive => periodicEggs != null && periodicEggs.Length > 2 && periodicEggs[2].isActive;
+        public bool IsSpecialNpcDialogueOpen => dialogueOpen;
+        public string ActiveDialogueSpeaker => specialDialogueSpeakerTxt != null ? specialDialogueSpeakerTxt.text : string.Empty;
+        public string ActiveDialogueLine => specialDialogueBodyTxt != null ? specialDialogueBodyTxt.text : string.Empty;
         public bool HasAnimatedEasterEggFrames =>
             muWalkFrames != null && muWalkFrames.Length >= 4 && muWalkFrames[0] != null
             && t1WalkFrames != null && t1WalkFrames.Length >= 4 && t1WalkFrames[0] != null
             && ronaldoWalkFrames != null && ronaldoWalkFrames.Length >= 4 && ronaldoWalkFrames[0] != null;
+
+        public Vector3 GetPeriodicEggPosition(string eggId)
+        {
+            var egg = FindEgg(eggId);
+            return egg != null && egg.rootGo != null ? egg.rootGo.transform.position : Vector3.zero;
+        }
+
+        public string GetPeriodicEggBubbleText(string eggId)
+        {
+            var egg = FindEgg(eggId);
+            return egg != null ? egg.bubbleText : string.Empty;
+        }
+
+        public bool IsPeriodicEggRoadLoop(string eggId)
+        {
+            var egg = FindEgg(eggId);
+            return egg != null && egg.continuousRoadLoop;
+        }
+
+        PeriodicEggAgent FindEgg(string eggId)
+        {
+            if (periodicEggs == null) return null;
+            for (int i = 0; i < periodicEggs.Length; i++)
+            {
+                if (periodicEggs[i].id == eggId) return periodicEggs[i];
+            }
+            return null;
+        }
+
+        public void ConfigureDialogueUi(TMP_FontAsset bodyFont, Sprite modalFrame, Sprite woodBtn)
+        {
+            dialogueBodyFont = bodyFont;
+            dialogueFrameSprite = modalFrame;
+            dialogueButtonSprite = woodBtn;
+        }
 
         public void Configure(
             PlayerExplorer explorerRef,
@@ -160,6 +223,7 @@ namespace HocKyDauTien.Game.Campus
 
             DayCycleManager.Instance?.EnsureRainScheduleInitialized();
             RefreshStatesFromManagers();
+            FindAnyObjectByType<InteractionDetector>()?.RefreshRegistry();
         }
 
         void Update()
@@ -173,6 +237,24 @@ namespace HocKyDauTien.Game.Campus
             if (isRainingActive)
                 AnimateRainOverlay(dt);
 
+            if (dialogueOpen)
+            {
+                if (Time.frameCount > dialogueOpenedFrame)
+                {
+                    if (Input.GetKeyDown(KeyCode.Escape))
+                    {
+                        CloseSpecialNpcDialogue();
+                        return;
+                    }
+                    if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+                    {
+                        AdvanceOrCloseSpecialNpcDialogue();
+                        return;
+                    }
+                }
+                return;
+            }
+
             if (!isCurfewActive)
             {
                 TickAuraFarmingStudent(dt);
@@ -180,11 +262,123 @@ namespace HocKyDauTien.Game.Campus
             }
         }
 
-        public void RefreshStatesFromManagers()
+        public void OpenSpecialNpcDialogue(string speaker, string[] lines)
         {
-            bool rain = DayCycleManager.Instance != null && DayCycleManager.Instance.IsRainingToday;
-            bool curfew = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
-            ApplyStates(rain, curfew);
+            EnsureSpecialDialogueUi();
+            activeLines = (lines != null && lines.Length > 0)
+                ? lines
+                : new[] { "Chào bạn tân sinh viên KHTN nhé!" };
+            activeLineIndex = 0;
+            dialogueOpen = true;
+            dialogueOpenedFrame = Time.frameCount;
+
+            if (specialDialogueSpeakerTxt != null)
+                specialDialogueSpeakerTxt.text = string.IsNullOrEmpty(speaker) ? "Sinh viên KHTN" : speaker;
+
+            UpdateSpecialDialogueLineUi();
+            if (specialDialogueCanvas != null)
+                specialDialogueCanvas.gameObject.SetActive(true);
+            InputContextManager.SetContext(InputContext.Dialogue);
+        }
+
+        public void AdvanceOrCloseSpecialNpcDialogue()
+        {
+            if (!dialogueOpen) return;
+            activeLineIndex++;
+            if (activeLines == null || activeLineIndex >= activeLines.Length)
+            {
+                CloseSpecialNpcDialogue();
+                return;
+            }
+            UpdateSpecialDialogueLineUi();
+        }
+
+        public void CloseSpecialNpcDialogue()
+        {
+            dialogueOpen = false;
+            if (specialDialogueCanvas != null)
+                specialDialogueCanvas.gameObject.SetActive(false);
+            if (InputContextManager.Current == InputContext.Dialogue)
+                InputContextManager.SetContext(InputContext.Exploration);
+        }
+
+        void UpdateSpecialDialogueLineUi()
+        {
+            if (specialDialogueBodyTxt != null && activeLines != null && activeLineIndex >= 0 && activeLineIndex < activeLines.Length)
+                specialDialogueBodyTxt.text = activeLines[activeLineIndex];
+            if (specialDialogueNextBtnTxt != null && activeLines != null)
+                specialDialogueNextBtnTxt.text = activeLineIndex < activeLines.Length - 1 ? "Tiếp tục (E)" : "Xong (E)";
+        }
+
+        void EnsureSpecialDialogueUi()
+        {
+            if (specialDialogueCanvas != null) return;
+
+            var canvasGo = new GameObject("SpecialNpcDialogueCanvas");
+            canvasGo.transform.SetParent(transform, false);
+            specialDialogueCanvas = canvasGo.AddComponent<Canvas>();
+            specialDialogueCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            specialDialogueCanvas.sortingOrder = 21500;
+
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1440f, 900f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            TMP_FontAsset font = dialogueBodyFont != null ? dialogueBodyFont : labelFont;
+            var boxImg = UiFactory.CreatePanel("DialogueBox", canvasGo.transform, Color.white, dialogueFrameSprite, true, 1.15f);
+            if (dialogueFrameSprite == null) boxImg.color = UiTheme.PanelPaper;
+            var boxRt = boxImg.rectTransform;
+            boxRt.anchorMin = new Vector2(0.5f, 0f);
+            boxRt.anchorMax = new Vector2(0.5f, 0f);
+            boxRt.pivot = new Vector2(0.5f, 0f);
+            boxRt.anchoredPosition = new Vector2(0f, 34f);
+            boxRt.sizeDelta = new Vector2(760f, 210f);
+
+            var namePill = UiFactory.CreatePanel("SpeakerPill", boxRt, UiTheme.WoodBrown, null, false);
+            var nameRt = namePill.rectTransform;
+            nameRt.anchorMin = new Vector2(0f, 1f);
+            nameRt.anchorMax = new Vector2(0f, 1f);
+            nameRt.pivot = new Vector2(0f, 1f);
+            nameRt.anchoredPosition = new Vector2(30f, -20f);
+            nameRt.sizeDelta = new Vector2(310f, 36f);
+
+            specialDialogueSpeakerTxt = UiFactory.CreateText("SpeakerName", nameRt, "Sinh viên KHTN",
+                font, 17f, UiTheme.BannerGold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            UiFactory.StretchFill(specialDialogueSpeakerTxt.rectTransform, 14f, 4f, 14f, 4f);
+
+            var innerPaper = UiFactory.CreatePanel("BodyPaper", boxRt, UiTheme.PanelSoft, null, false);
+            UiFactory.StretchFill(innerPaper.rectTransform, 30f, 66f, 30f, 62f);
+
+            specialDialogueBodyTxt = UiFactory.CreateText("DialogueBody", innerPaper.transform, "",
+                font, 16.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft, FontStyles.Normal);
+            UiFactory.StretchFill(specialDialogueBodyTxt.rectTransform, 16f, 10f, 16f, 10f);
+
+            var closeBtn = UiFactory.CreateCozyButton("BtnCloseDialogue", boxRt, "Đóng (Esc)",
+                font, dialogueButtonSprite, dialogueButtonSprite != null ? UiTheme.InkOnWood : UiTheme.InkPrimary,
+                out _, 14.5f, 1.5f, dialogueButtonSprite != null);
+            var closeRt = closeBtn.GetComponent<RectTransform>();
+            closeRt.anchorMin = new Vector2(0f, 0f);
+            closeRt.anchorMax = new Vector2(0f, 0f);
+            closeRt.pivot = new Vector2(0f, 0f);
+            closeRt.anchoredPosition = new Vector2(30f, 20f);
+            closeRt.sizeDelta = new Vector2(140f, 38f);
+            closeBtn.onClick.AddListener(CloseSpecialNpcDialogue);
+
+            var nextBtn = UiFactory.CreateCozyButton("BtnNextDialogue", boxRt, "Tiếp tục (E)",
+                font, dialogueButtonSprite, dialogueButtonSprite != null ? UiTheme.InkOnWood : UiTheme.InkPrimary,
+                out specialDialogueNextBtnTxt, 15f, 1.5f, dialogueButtonSprite != null);
+            var nextRt = nextBtn.GetComponent<RectTransform>();
+            nextRt.anchorMin = new Vector2(1f, 0f);
+            nextRt.anchorMax = new Vector2(1f, 0f);
+            nextRt.pivot = new Vector2(1f, 0f);
+            nextRt.anchoredPosition = new Vector2(-30f, 20f);
+            nextRt.sizeDelta = new Vector2(170f, 38f);
+            nextBtn.onClick.AddListener(AdvanceOrCloseSpecialNpcDialogue);
+
+            canvasGo.SetActive(false);
         }
 
         /// <summary>
@@ -201,10 +395,26 @@ namespace HocKyDauTien.Game.Campus
                 egg.timer = egg.staySeconds;
                 if (egg.rootGo != null)
                 {
-                    egg.rootGo.transform.position = Vector3.Lerp(egg.pointA, egg.pointB, 0.35f + i * 0.1f);
+                    if (egg.continuousRoadLoop && egg.roadWaypoints != null && egg.roadWaypoints.Length > 0)
+                    {
+                        egg.rootGo.transform.position = egg.roadWaypoints[0];
+                        egg.currentWaypointIdx = egg.roadWaypoints.Length > 1 ? 1 : 0;
+                    }
+                    else
+                    {
+                        egg.rootGo.transform.position = Vector3.Lerp(egg.pointA, egg.pointB, 0.35f + i * 0.1f);
+                    }
                     egg.rootGo.SetActive(true);
                 }
             }
+            FindAnyObjectByType<InteractionDetector>()?.RefreshRegistry();
+        }
+
+        public void RefreshStatesFromManagers()
+        {
+            bool rain = DayCycleManager.Instance != null && DayCycleManager.Instance.IsRainingToday;
+            bool curfew = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
+            ApplyStates(rain, curfew);
         }
 
         void HandleWeatherChanged(bool raining) => RefreshStatesFromManagers();
@@ -232,13 +442,22 @@ namespace HocKyDauTien.Game.Campus
             if (!showAura && auraAudioSource != null && auraAudioSource.isPlaying)
                 auraAudioSource.Stop();
 
-            if (curfewNow && periodicEggs != null)
+            if (periodicEggs != null)
             {
                 foreach (var egg in periodicEggs)
                 {
-                    egg.isActive = false;
-                    if (egg.rootGo != null) egg.rootGo.SetActive(false);
-                    if (egg.audioSource != null && egg.audioSource.isPlaying) egg.audioSource.Stop();
+                    if (curfewNow)
+                    {
+                        egg.isActive = false;
+                        if (egg.rootGo != null) egg.rootGo.SetActive(false);
+                        if (egg.audioSource != null && egg.audioSource.isPlaying) egg.audioSource.Stop();
+                    }
+                    else if (egg.continuousRoadLoop)
+                    {
+                        egg.isActive = true;
+                        if (egg.rootGo != null && !egg.rootGo.activeSelf)
+                            egg.rootGo.SetActive(true);
+                    }
                 }
             }
         }
@@ -281,30 +500,50 @@ namespace HocKyDauTien.Game.Campus
                     id = "EASTER_MU",
                     audioResourcePath = "Audio/EasterEggs/glory_glory_mu",
                     bubbleText = "Áo MU nè bạn ơi!",
-                    pointA = new Vector3(-4.5f, 3.2f, 0f),
-                    pointB = new Vector3(7.2f, 3.2f, 0f),
+                    pointA = new Vector3(21.4f, 9.6f, 0f),
+                    pointB = new Vector3(28.4f, 9.6f, 0f),
                     speed = 1.65f,
-                    initialDelay = 4f,
-                    staySeconds = 26f,
-                    cooldownMin = 35f,
-                    cooldownMax = 55f,
+                    initialDelay = 3f,
+                    staySeconds = 28f,
+                    cooldownMin = 30f,
+                    cooldownMax = 50f,
                     flipWhenMovingLeft = true,
-                    restartFromStartOnReenter = false
+                    restartFromStartOnReenter = false,
+                    speakerName = "Sinh viên Fan MU",
+                    promptLabel = "Nói chuyện với fan MU (E)",
+                    idolPraiseLines = new[]
+                    {
+                        "Quỷ Đỏ MU mãi đỉnh bạn ơi! Hồi xưa xem Rooney, Ronaldo, Bruno kéo team mà nổi cả da gà.",
+                        "Đứng ngay trước Nhà Thi Đấu mà nghe 'Glory Glory Man United' là tự nhiên thấy tinh thần thi đấu lên hẳn luôn!"
+                    }
                 },
                 new PeriodicEggAgent
                 {
                     id = "EASTER_T1_FAKER",
                     audioResourcePath = null,
-                    bubbleText = "T1 Faker · 5 ★",
-                    pointA = new Vector3(13.2f, -5.2f, 0f),
-                    pointB = new Vector3(22.0f, -5.2f, 0f),
-                    speed = 1.35f,
-                    initialDelay = 10f,
-                    staySeconds = 26f,
-                    cooldownMin = 35f,
-                    cooldownMax = 60f,
+                    bubbleText = "Xương rồng đơm lá đơm hoa...",
+                    continuousRoadLoop = true,
+                    roadWaypoints = new[]
+                    {
+                        new Vector3(10.6f, -15.5f, 0f),
+                        new Vector3(10.6f, -10.8f, 0f),
+                        new Vector3(-18.0f, -10.8f, 0f),
+                        new Vector3(-18.0f, -15.5f, 0f)
+                    },
+                    speed = 2.35f,
+                    initialDelay = 0f,
+                    staySeconds = 999f,
+                    cooldownMin = 0f,
+                    cooldownMax = 0f,
                     flipWhenMovingLeft = true,
-                    restartFromStartOnReenter = false
+                    restartFromStartOnReenter = false,
+                    speakerName = "Fan T1 · Áo Faker",
+                    promptLabel = "Nói chuyện với fan T1 Faker (E)",
+                    idolPraiseLines = new[]
+                    {
+                        "Xương rồng đơm lá đơm hoa... Quỷ Vương Faker bất tử với 5 chiếc cúp vô địch thế giới CKTG cùng T1 đó bạn!",
+                        "Mùa nào T1 gặp khó, cứ nhớ pha Azir đẩy thần thánh với Orianna của chủ tịch là lại có động lực cày đồ án xuyên đêm!"
+                    }
                 },
                 new PeriodicEggAgent
                 {
@@ -314,12 +553,19 @@ namespace HocKyDauTien.Game.Campus
                     pointA = new Vector3(9.4f, -8.8f, 0f),
                     pointB = new Vector3(9.4f, 0.8f, 0f),
                     speed = 1.75f,
-                    initialDelay = 16f,
+                    initialDelay = 12f,
                     staySeconds = 26f,
                     cooldownMin = 35f,
-                    cooldownMax = 60f,
+                    cooldownMax = 55f,
                     flipWhenMovingLeft = false,
-                    restartFromStartOnReenter = true
+                    restartFromStartOnReenter = true,
+                    speakerName = "Fan Cristiano Ronaldo",
+                    promptLabel = "Nói chuyện với fan CR7 (E)",
+                    idolPraiseLines = new[]
+                    {
+                        "SIUUU! Anh Bảy Cristiano Ronaldo là hình mẫu kỷ luật số 1 luôn — 39-40 tuổi vẫn tập luyện như ngày đầu!",
+                        "Mỗi lần nản chuyện học hành là mình lại bật highlight CR7 để nhớ câu nói: Tài năng mà không nỗ lực thì cũng vô nghĩa."
+                    }
                 }
             };
 
@@ -331,10 +577,23 @@ namespace HocKyDauTien.Game.Campus
             {
                 var egg = periodicEggs[i];
                 egg.walkFrames = frameSets[i];
+                Vector3 startPos = egg.continuousRoadLoop && egg.roadWaypoints != null && egg.roadWaypoints.Length > 0
+                    ? egg.roadWaypoints[0]
+                    : egg.pointA;
+
                 var go = new GameObject(egg.id);
                 go.transform.SetParent(transform, false);
-                go.transform.position = egg.pointA;
+                go.transform.position = startPos;
                 go.transform.localScale = Vector3.one * scales[i];
+
+                var col = go.AddComponent<BoxCollider2D>();
+                col.isTrigger = true;
+                col.size = new Vector2(1.4f, 1.8f);
+                col.offset = new Vector2(0f, 0.7f);
+
+                var npcInteractable = go.AddComponent<CampusSpecialNpcInteractable>();
+                npcInteractable.Configure(egg.id, egg.speakerName, egg.promptLabel, egg.idolPraiseLines, this);
+                egg.interactable = npcInteractable;
 
                 var visGo = new GameObject("Visual");
                 visGo.transform.SetParent(go.transform, false);
@@ -342,7 +601,7 @@ namespace HocKyDauTien.Game.Campus
                 sr.sprite = (egg.walkFrames != null && egg.walkFrames.Length > 0 && egg.walkFrames[0] != null)
                     ? egg.walkFrames[0]
                     : sprites[i];
-                sr.sortingOrder = Mathf.RoundToInt(-egg.pointA.y * 100f);
+                sr.sortingOrder = Mathf.RoundToInt(-startPos.y * 100f);
                 egg.visualTr = visGo.transform;
 
                 if (shadowSprite != null)
@@ -353,7 +612,7 @@ namespace HocKyDauTien.Game.Campus
                     sh.transform.localScale = i == 1 ? new Vector3(1.25f, 1.0f, 1f) : new Vector3(1.02f, 1.0f, 1f);
                     var shSr = sh.AddComponent<SpriteRenderer>();
                     shSr.sprite = shadowSprite;
-                    shSr.sortingOrder = Mathf.RoundToInt(-egg.pointA.y * 100f) - 1;
+                    shSr.sortingOrder = Mathf.RoundToInt(-startPos.y * 100f) - 1;
                     egg.shadowRenderer = shSr;
                 }
 
@@ -377,10 +636,20 @@ namespace HocKyDauTien.Game.Campus
 
                 egg.rootGo = go;
                 egg.spriteRenderer = sr;
-                egg.isActive = false;
-                egg.timer = egg.initialDelay;
-                go.SetActive(false);
+                if (egg.continuousRoadLoop)
+                {
+                    egg.isActive = true;
+                    egg.currentWaypointIdx = (egg.roadWaypoints != null && egg.roadWaypoints.Length > 1) ? 1 : 0;
+                    go.SetActive(true);
+                }
+                else
+                {
+                    egg.isActive = false;
+                    egg.timer = egg.initialDelay;
+                    go.SetActive(false);
+                }
             }
+            FindAnyObjectByType<InteractionDetector>()?.RefreshRegistry();
         }
 
         void TickAuraFarmingStudent(float dt)
@@ -407,6 +676,31 @@ namespace HocKyDauTien.Game.Campus
             for (int i = 0; i < periodicEggs.Length; i++)
             {
                 var egg = periodicEggs[i];
+                if (egg.continuousRoadLoop && egg.roadWaypoints != null && egg.roadWaypoints.Length >= 2)
+                {
+                    egg.isActive = true;
+                    if (egg.rootGo == null) continue;
+                    if (!egg.rootGo.activeSelf) egg.rootGo.SetActive(true);
+
+                    Vector3 target = egg.roadWaypoints[egg.currentWaypointIdx % egg.roadWaypoints.Length];
+                    Vector3 pos = egg.rootGo.transform.position;
+                    Vector2 delta = target - pos;
+                    if (delta.magnitude <= 0.1f)
+                    {
+                        egg.currentWaypointIdx = (egg.currentWaypointIdx + 1) % egg.roadWaypoints.Length;
+                    }
+                    else
+                    {
+                        StepPeriodicEggVisual(egg, i, pos, target, delta, dt);
+                    }
+
+                    float roadDist = GetPlayerDistance2D(egg.rootGo.transform.position);
+                    UpdateProximityAudio(egg.audioSource, egg.audioClip, roadDist, 0.82f, egg.restartFromStartOnReenter, ref egg.wasInAudioRange, dt);
+                    if (egg.bubbleGo != null)
+                        egg.bubbleGo.SetActive(roadDist <= NoteProximityRadius);
+                    continue;
+                }
+
                 if (!egg.isActive)
                 {
                     egg.timer -= dt;
@@ -449,32 +743,7 @@ namespace HocKyDauTien.Game.Campus
                     }
                     else
                     {
-                        Vector3 next = Vector3.MoveTowards(pos, target, egg.speed * dt);
-                        float bob = Mathf.Abs(Mathf.Sin(Time.time * 7.5f + i)) * 0.025f;
-                        egg.rootGo.transform.position = new Vector3(next.x, next.y, 0f);
-                        int order = Mathf.RoundToInt(-next.y * 100f);
-                        if (egg.shadowRenderer != null)
-                            egg.shadowRenderer.sortingOrder = order - 1;
-                        if (egg.spriteRenderer != null)
-                        {
-                            egg.spriteRenderer.sortingOrder = order;
-                            if (egg.flipWhenMovingLeft)
-                                egg.spriteRenderer.flipX = delta.x < -0.02f;
-
-                            if (egg.walkFrames != null && egg.walkFrames.Length >= 4)
-                            {
-                                float animFps = i == 1 ? 8.5f : 7.5f;
-                                egg.walkAnimTimer += dt * animFps;
-                                int seqIdx = Mathf.FloorToInt(egg.walkAnimTimer) % EggWalkSequence.Length;
-                                Sprite nextFrame = egg.walkFrames[EggWalkSequence[seqIdx]];
-                                if (nextFrame != null)
-                                    egg.spriteRenderer.sprite = nextFrame;
-                            }
-                        }
-                        if (egg.visualTr != null)
-                            egg.visualTr.localPosition = new Vector3(0f, bob, 0f);
-                        if (egg.bubbleGo != null)
-                            egg.bubbleGo.transform.localPosition = new Vector3(0f, (i == 1 ? 2.15f : 1.75f) + bob * 0.5f, 0f);
+                        StepPeriodicEggVisual(egg, i, pos, target, delta, dt);
                     }
 
                     float dist = GetPlayerDistance2D(egg.rootGo.transform.position);
@@ -483,6 +752,36 @@ namespace HocKyDauTien.Game.Campus
                         egg.bubbleGo.SetActive(dist <= NoteProximityRadius);
                 }
             }
+        }
+
+        void StepPeriodicEggVisual(PeriodicEggAgent egg, int index, Vector3 pos, Vector3 target, Vector2 delta, float dt)
+        {
+            Vector3 next = Vector3.MoveTowards(pos, target, egg.speed * dt);
+            float bob = Mathf.Abs(Mathf.Sin(Time.time * 7.5f + index)) * 0.025f;
+            egg.rootGo.transform.position = new Vector3(next.x, next.y, 0f);
+            int order = Mathf.RoundToInt(-next.y * 100f);
+            if (egg.shadowRenderer != null)
+                egg.shadowRenderer.sortingOrder = order - 1;
+            if (egg.spriteRenderer != null)
+            {
+                egg.spriteRenderer.sortingOrder = order;
+                if (egg.flipWhenMovingLeft && Mathf.Abs(delta.x) > 0.02f)
+                    egg.spriteRenderer.flipX = delta.x < -0.02f;
+
+                if (egg.walkFrames != null && egg.walkFrames.Length >= 4)
+                {
+                    float animFps = index == 1 ? 8.5f : 7.5f;
+                    egg.walkAnimTimer += dt * animFps;
+                    int seqIdx = Mathf.FloorToInt(egg.walkAnimTimer) % EggWalkSequence.Length;
+                    Sprite nextFrame = egg.walkFrames[EggWalkSequence[seqIdx]];
+                    if (nextFrame != null)
+                        egg.spriteRenderer.sprite = nextFrame;
+                }
+            }
+            if (egg.visualTr != null)
+                egg.visualTr.localPosition = new Vector3(0f, bob, 0f);
+            if (egg.bubbleGo != null)
+                egg.bubbleGo.transform.localPosition = new Vector3(0f, (index == 1 ? 2.15f : 1.75f) + bob * 0.5f, 0f);
         }
 
         float GetPlayerDistance2D(Vector3 targetPos)
@@ -548,7 +847,7 @@ namespace HocKyDauTien.Game.Campus
             tmp.outlineWidth = 0.36f;
             tmp.outlineColor = new Color(0.10f, 0.08f, 0.05f, 1f);
             tmp.sortingOrder = 25200;
-            tmp.rectTransform.sizeDelta = new Vector2(4.2f, 1.0f);
+            tmp.rectTransform.sizeDelta = new Vector2(6.8f, 1.1f);
             return go;
         }
 

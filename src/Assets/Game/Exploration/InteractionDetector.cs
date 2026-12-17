@@ -75,7 +75,7 @@ namespace HocKyDauTien.Game.Exploration
         public void RefreshRegistry()
         {
             registry.Clear();
-            var behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
+            var behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < behaviours.Length; i++)
             {
                 if (behaviours[i] is IInteractable interactable)

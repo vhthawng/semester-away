@@ -78,7 +78,7 @@ namespace HocKyDauTien.Game.Quests
         public void TickCooldowns(float deltaSeconds)
         {
             if (deltaSeconds <= 0f) return;
-            var slot = GameSession.Instance.CurrentSlot;
+            var slot = GameSession.Instance?.CurrentSlot;
             if (slot == null || slot.questCooldowns == null || slot.questCooldowns.Count == 0)
                 return;
 
@@ -125,7 +125,7 @@ namespace HocKyDauTien.Game.Quests
 
         public float GetRemainingCooldown(string questId)
         {
-            var slot = GameSession.Instance.CurrentSlot;
+            var slot = GameSession.Instance?.CurrentSlot;
             return slot != null ? slot.GetQuestCooldown(questId) : 0f;
         }
 
@@ -160,6 +160,38 @@ namespace HocKyDauTien.Game.Quests
                 return false;
             }
 
+            if (questId == GameIds.RQ_01 && !PlayerStatsManager.EnsureInstance().HasStudentCard)
+            {
+                failReason = "Cần lấy Thẻ Sinh Viên tại Tòa Nhà Điều Hành trước khi học bài ở Thư viện!";
+                return false;
+            }
+
+            if (questId == GameIds.RQ_11 && PlayerStatsManager.EnsureInstance().Coins < 15)
+            {
+                failReason = "Cần ít nhất 15 Xu để mua gói cà phê phin!";
+                return false;
+            }
+
+            var currentSlot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+            int currentDay = DayCycleManager.Instance != null
+                ? DayCycleManager.Instance.DayIndex
+                : (currentSlot != null ? Mathf.Max(1, currentSlot.dayIndex) : 1);
+
+            if (questId == GameIds.RQ_04 && currentSlot != null && !currentSlot.CanRegisterCourses(currentDay))
+            {
+                failReason = $"Cổng ĐKMH đang đóng! Đợt tiếp theo mở vào Ngày {currentSlot.nextCourseRegistrationDay} (hồi sau 2 tháng).";
+                return false;
+            }
+
+            if (questId == GameIds.RQ_03 && currentSlot != null
+                && currentSlot.registeredCourseIds != null
+                && currentSlot.registeredCourseIds.Count > 0
+                && !currentSlot.HasAnyCourseReadyToStudy(currentDay))
+            {
+                failReason = "Hôm nay bạn đã học hết các môn đã đăng ký rồi — quay lại vào ngày mai nhé!";
+                return false;
+            }
+
             float cd = GetRemainingCooldown(questId);
             if (cd > 0.01f)
             {
@@ -168,8 +200,8 @@ namespace HocKyDauTien.Game.Quests
             }
 
             var stats = PlayerStatsManager.EnsureInstance();
-            // Overthinking blocks normal activities, but Sanity-recovery quests (e.g., RQ-08, RQ-10) stay available.
-            bool blockedByOverthinking = questData.rewardSanity <= 0f;
+            // Overthinking blocks normal activities, but Sanity-recovery quests (e.g., RQ-08, RQ-10, RQ-11 milk/ice coffee) stay available.
+            bool blockedByOverthinking = questData.rewardSanity <= 0f && questData.questId != GameIds.RQ_11;
             if (!stats.CanAcceptActivity(questData.staminaCost, blockedByOverthinking, out failReason))
                 return false;
 

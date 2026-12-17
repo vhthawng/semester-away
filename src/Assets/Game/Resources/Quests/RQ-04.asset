@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
   questId: RQ-04
   displayName: "\u0110\u0103ng k\xFD T\xEDn ch\u1EC9"
-  description: "Canh \u0111\xFAng khung th\u1EDDi gian b\u1EA5m F5 v\xE0 \u0110\u0103ng K\xFD Nhanh tr\u01B0\u1EDBc khi s\u1EADp c\u1ED5ng t\xEDn ch\u1EC9."
+  description: "G\xF3c nh\xECn th\u1EE9 1 tr\xEAn laptop: \u0111\u0103ng nh\u1EADp nhanh v\xE0 s\u0103n \u0111\u1EE7 5/20 m\xF4n ng\u1EABu nhi\xEAn (h\u1ED3i sau 2 th\xE1ng)."
   mechanicGroup: 0
   inputMode: 0
   staminaCost: 8
-  cooldownSeconds: 600
+  cooldownSeconds: 0
   rewardCoins: 120
   rewardStamina: 0
   rewardMaxStaminaBonus: 0

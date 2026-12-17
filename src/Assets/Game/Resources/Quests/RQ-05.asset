@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
   questId: RQ-05
   displayName: "T\xECm ph\xF2ng h\u1ECDc"
-  description: "Ch\u1EA1y qua m\xEA cung c\xE1c d\xE3y nh\xE0 A, B, C trong 60 gi\xE2y, n\xE9 d\xF2ng sinh vi\xEAn \u0111i ng\u01B0\u1EE3c chi\u1EC1u."
+  description: "So kh\u1EDBp g\u1EE3i \xFD \u1EA3nh (m\xE0u \xE1o th\u1EA7y, v\u1ECB tr\xED, s\u1ED1 d\xE3y b\xE0n) \u0111\u1EC3 ch\u1ECDn \u0111\xFAng ph\xF2ng trong 6 ph\xF2ng."
   mechanicGroup: 1
   inputMode: 0
   staminaCost: 10

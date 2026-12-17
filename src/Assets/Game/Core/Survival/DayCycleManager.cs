@@ -45,7 +45,7 @@ namespace HocKyDauTien.Game.Core.Survival
         bool curfewNoticeSentForDay;
         bool lastObservedMustReturnHome;
 
-        SaveSlotData Slot => GameSession.Instance.CurrentSlot;
+        SaveSlotData Slot => GameSession.HasInstance || Application.isPlaying ? GameSession.Instance?.CurrentSlot : null;
 
         public int DayIndex => Slot != null ? Mathf.Max(1, Slot.dayIndex) : 1;
         public float DayElapsedSeconds => Slot != null ? Slot.dayElapsedSeconds : 0f;
@@ -181,7 +181,7 @@ namespace HocKyDauTien.Game.Core.Survival
             var stats = PlayerStatsManager.EnsureInstance();
             stats.ModifyStamina(50f, "Chợp mắt");
             stats.ModifySanity(15f, "Chợp mắt");
-            GameSession.Instance.SaveCurrentSlot();
+            GameSession.Instance?.SaveCurrentSlot();
 
             GameEventManager.RaiseShiftChanged(new ShiftChangedEvent(prev, lastObservedShift, Slot.dayIndex));
             NotifyCurfewStateIfChanged();

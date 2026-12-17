@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
   questId: RQ-01
   displayName: "H\u1ECDc b\xE0i Th\u01B0 vi\u1EC7n"
-  description: "Canh thanh tr\u01B0\u1EE3t dao \u0111\u1ED9ng b\u1EA5m \u0111\xFAng V\xF9ng Xanh T\u1EADp Trung \u0111\u1EC3 ti\u1EBFp thu ki\u1EBFn th\u1EE9c."
+  description: "G\xF5 ch\xEDnh x\xE1c \u0111o\u1EA1n code C++/Java ho\u1EB7c kh\xE1i ni\u1EC7m h\u1ECDc thu\u1EADt tr\xEAn laptop th\u01B0 vi\u1EC7n tr\u01B0\u1EDBc khi h\u1EBFt gi\u1EDD."
   mechanicGroup: 0
   inputMode: 0
   staminaCost: 10

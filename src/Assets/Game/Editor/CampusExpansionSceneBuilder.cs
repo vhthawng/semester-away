@@ -137,7 +137,7 @@ namespace HocKyDauTien.Game.Editor
 
             var mgHub = WirePersonAMinigameHub(sysGo, canvas, catalog, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnNormalSp, greenBtnSp, roundedSp, shadowSprite);
-            WirePersonBMinigameHub(sysGo, canvas, displayBold, bodyFont, bodyBold,
+            WirePersonBMinigameHub(sysGo, canvas, catalog, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnNormalSp, greenBtnSp, roundedSp);
 
             ctrl.WireReferences(
@@ -149,8 +149,9 @@ namespace HocKyDauTien.Game.Editor
                 cam.gameObject.AddComponent<AudioListener>();
 
             OpenMainGatePassage();
+            PatchCampusMapVisuals();
             var zoneRoot = BuildCampusExpansionInteractables(ctrl, catalog, bodyBold, shadowSprite, hubModal, beaconDiscSp);
-            BuildAmbientTrafficAndEasterEggs(sysGo, explorer, catalog, bodyBold, shadowSprite, zoneRoot);
+            BuildAmbientTrafficAndEasterEggs(sysGo, explorer, catalog, bodyBold, bodyFont, modalFrameSp, woodBtnNormalSp, shadowSprite, zoneRoot);
 
             if (detector != null)
                 detector.RefreshRegistry();
@@ -198,17 +199,22 @@ namespace HocKyDauTien.Game.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q7-puddle.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-balcony-stage.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-cart.png"),
-                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-bag.png"));
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-bag.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-left.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-right.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-sleeve-left.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-sleeve-right.png"));
             return mgHub;
         }
 
         static PersonBMinigameHub WirePersonBMinigameHub(
-            GameObject host, Canvas canvas,
+            GameObject host, Canvas canvas, CharacterAppearanceCatalog catalog,
             TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold,
             Sprite modalFrameSp, Sprite sectionBoxSp, Sprite woodBtnNormalSp, Sprite greenBtnSp, Sprite roundedSp)
         {
             const string MgArt = "Assets/Game/Art/Minigames/";
             const string Ch2Art = "Assets/Game/Art/Chapter2/";
+            const string DormArt = "Assets/Game/Art/DormStreet/";
 
             var hub = host.AddComponent<PersonBMinigameHub>();
             hub.WireReferences(
@@ -225,7 +231,21 @@ namespace HocKyDauTien.Game.Editor
                     AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-ice-cubes.png"),
                     AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-peach-tea.png"),
                     AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-mint-leaf.png")
-                });
+                },
+                catalog,
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "bus-shelter-hcmc.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "vinbus-08-hcmc.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "saigon-drink-cart.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "saigon-cafe-table.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "dorm-building-hcmc.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "tile-sidewalk-hcmc-32bit.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-coffee-stage.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-coffee-bag.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-ice-bucket.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-milk-can.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-kettle-pour.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-glass-cup.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-phin-top.png"));
             return hub;
         }
 
@@ -254,12 +274,15 @@ namespace HocKyDauTien.Game.Editor
             idDeskGo.AddComponent<StudentIdDeskInteractable>().Configure(ctrl);
 
             var busStopGo = SpawnStationVisual("Campus_VinBus08Stop", DormArt + "bus-shelter-hcmc.png",
-                new Vector3(0.2f, -21.5f, 0f), 3.4f, true, root);
+                new Vector3(-7.6f, -19.45f, 0f), 3.4f, false, root);
+            var busStopCol = busStopGo.AddComponent<BoxCollider2D>();
+            busStopCol.isTrigger = true;
+            busStopCol.size = new Vector2(3.6f, 2.6f);
             AddWorldLabel(busStopGo.transform, "VinBus 08", labelFont, new Vector3(0f, 2.05f, 0f));
             busStopGo.AddComponent<CampusBus08Interactable>().Configure(ctrl);
 
             SpawnStationVisual("Campus_VinBus08_Vehicle", DormArt + "vinbus-08-hcmc.png",
-                new Vector3(4.4f, -22.1f, 0f), 4.0f, false, root);
+                new Vector3(-7.6f, -21.65f, 0f), 4.0f, false, root);
 
             // 2. Canteen Hub: Unified RQ-06 Quest + Visual Food/Drink Shop with yellow "!" beacon
             var canteenShopItems = new[]
@@ -403,11 +426,77 @@ namespace HocKyDauTien.Game.Editor
             }
         }
 
+        static void PatchCampusMapVisuals()
+        {
+            // 1b. Open tight fences & barrier colliders near VinBus 08 / Parking Lot 1 corner so player never gets snagged
+            void ClearFenceBlocking(string goName)
+            {
+                var go = GameObject.Find(goName);
+                if (go == null) return;
+                var cols = go.GetComponents<Collider2D>();
+                for (int i = 0; i < cols.Length; i++)
+                    Object.DestroyImmediate(cols[i]);
+            }
+            ClearFenceBlocking("Rao bai xe 1 Nam Dong");
+            ClearFenceBlocking("Rao bai xe 1 Dong");
+            var signGo = GameObject.Find("Bang hieu");
+            if (signGo != null)
+                signGo.transform.position = new Vector3(1.6f, -19.90f, 0f);
+
+            // 2. Extend Duong noi E - Bai xe eastwards so it meets Duong nhua cong - cuoi B4.2 (x=10.6) cleanly with zero grass gap
+            void ExtendRoadStrip(string goName, Vector2 newPos, Vector2 newScale, bool scaleTexture)
+            {
+                var go = GameObject.Find(goName);
+                if (go == null) return;
+                go.transform.position = new Vector3(newPos.x, newPos.y, go.transform.position.z);
+                go.transform.localScale = new Vector3(newScale.x, newScale.y, 1f);
+                if (scaleTexture)
+                {
+                    var mr = go.GetComponent<MeshRenderer>();
+                    if (mr != null && mr.sharedMaterial != null)
+                    {
+                        var matCopy = new Material(mr.sharedMaterial)
+                        {
+                            name = $"CampusExp_{goName}",
+                            mainTextureScale = newScale
+                        };
+                        var savedMat = Chapter1SceneBuilder.SaveOrUpdateAsset(matCopy, $"Assets/Game/Generated/CampusExp_{goName}.mat");
+                        mr.sharedMaterial = savedMat;
+                    }
+                }
+            }
+
+            ExtendRoadStrip("Vien duong noi E - Bai xe", new Vector2(-13.5f, -10.8f), new Vector2(53.0f, 5.2f), false);
+            ExtendRoadStrip("Duong noi E - Bai xe", new Vector2(-13.5f, -10.8f), new Vector2(53.0f, 4.4f), true);
+
+            // 3. Pave extra brick plaza across the western academic courtyard (Tòa A - B - C - D) down to Duong noi E - Bai xe
+            var sanAndLoiDi = GameObject.Find("01 - San va loi di");
+            var groundParent = sanAndLoiDi != null ? sanAndLoiDi.transform : null;
+            var tiledShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/CampusPrototype/Runtime/CampusTiledGround.shader")
+                ?? Shader.Find("Hidden/HocKyDauTien/CampusTiledGround");
+            var quad = Chapter1SceneBuilder.SaveOrUpdateAsset(new Mesh
+            {
+                name = "CampusExpansionQuad",
+                vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) },
+                uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up },
+                triangles = new[] { 0, 2, 1, 0, 3, 2 }
+            }, "Assets/Game/Generated/CampusExpansionQuad.asset");
+
+            Chapter1SceneBuilder.PlaceSolidQuad(groundParent, "CampusExp_WestBrickCurb", new Vector2(-24.5f, -5.6f), new Vector2(45.2f, 6.4f),
+                new Color(0.48f, 0.51f, 0.49f, 1f), -9003, quad);
+            Chapter1SceneBuilder.PlaceTiled(groundParent, "CampusExp_WestBrickPlaza", new Vector2(-24.5f, -5.6f), new Vector2(44.6f, 5.8f),
+                "Assets/CampusPrototype/Art/Tiles/tile-gach-32bit.png", new Vector2(44.6f, 5.8f), new Color(0.95f, 0.90f, 0.80f, 1f),
+                -9002, quad, tiledShader);
+        }
+
         static void BuildAmbientTrafficAndEasterEggs(
             GameObject sysGo,
             PlayerExplorer explorer,
             CharacterAppearanceCatalog catalog,
             TMP_FontAsset labelFont,
+            TMP_FontAsset bodyFont,
+            Sprite modalFrameSp,
+            Sprite woodBtnNormalSp,
             Sprite shadowSprite,
             Transform parentRoot)
         {
@@ -622,6 +711,7 @@ namespace HocKyDauTien.Game.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>(EasterArt + "easter-mu-student.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(EasterArt + "easter-t1-faker-wheelchair.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(EasterArt + "easter-ronaldo-student.png"));
+            weatherCtrl.ConfigureDialogueUi(bodyFont, modalFrameSp, woodBtnNormalSp);
 
             var muFrames = new Sprite[4];
             var t1Frames = new Sprite[4];
@@ -633,6 +723,43 @@ namespace HocKyDauTien.Game.Editor
                 ronaldoFrames[f] = AssetDatabase.LoadAssetAtPath<Sprite>($"{EasterArt}easter-ronaldo-walk-{f}.png");
             }
             weatherCtrl.ConfigureWalkFrames(muFrames, t1Frames, ronaldoFrames);
+
+            // Special NPC near Canteen: Phùng Thanh Độ (Độ Mixi) lookalike selling khô gà
+            var doMixiPos = new Vector3(-2.4f, 10.6f, 0f);
+            var doMixiVisual = CharacterCreateSceneBuilder.CreateLayeredCharacter(
+                "NPC_DoMixi_KhoGa", doMixiPos, 1.14f, shadowSprite);
+            doMixiVisual.transform.SetParent(parentRoot, true);
+            if (catalog != null)
+            {
+                doMixiVisual.ApplyProfile(new PlayerProfile
+                {
+                    playerName = "Anh Độ",
+                    gender = GenderId.Male,
+                    hairId = GameIds.HAIR_MALE_BUZZ,
+                    eyeId = GameIds.EYE_GLASSES,
+                    skinId = GameIds.SKIN_TAN,
+                    outfitId = GameIds.OUTFIT_JACKET
+                }, catalog);
+                doMixiVisual.SetPose(0, false, 0);
+                doMixiVisual.SetBaseSortingOrder(Mathf.RoundToInt(-doMixiPos.y * 100f));
+            }
+            var doMixiCol = doMixiVisual.gameObject.AddComponent<BoxCollider2D>();
+            doMixiCol.isTrigger = true;
+            doMixiCol.size = new Vector2(1.8f, 2.0f);
+            doMixiVisual.gameObject.AddComponent<CampusSpecialNpcInteractable>().Configure(
+                "NPC_DOMIXI_KHOGA",
+                "Anh Độ (Bán Khô Gà)",
+                "Nói chuyện với anh bán khô gà (E)",
+                new[]
+                {
+                    "Hế lô các bạn sinh viên KHTN nhé! Làm bịch khô gà lá chanh ăn lấy sức chạy deadline không em ơi?",
+                    "Anh em hay bảo nhìn anh giống Độ Mixi — Tộc trưởng livestream vừa mặn mà lại thương anh em sinh viên tụi mình lắm đấy!"
+                },
+                weatherCtrl);
+            AddWorldLabel(doMixiVisual.transform, "Anh Độ · Khô Gà", labelFont, new Vector3(0f, 1.78f, 0f));
+
+            SpawnStationVisual("Prop_DoMixi_KhoGaStall", "Assets/Game/Art/Campus/canteen-food-counter.png",
+                new Vector3(-2.4f, 10.05f, 0f), 1.35f, false, parentRoot);
         }
 
         static CampusAmbientTrafficController.CommuterAgent BuildCommuter(

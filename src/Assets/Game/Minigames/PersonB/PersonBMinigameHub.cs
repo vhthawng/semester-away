@@ -1,3 +1,4 @@
+using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.Quests;
@@ -14,6 +15,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
     {
         [Header("Scene Links")]
         [SerializeField] Canvas hudCanvas;
+        [SerializeField] CharacterAppearanceCatalog catalog;
 
         [Header("Fonts & Cozy UI")]
         [SerializeField] TMP_FontAsset displayBold;
@@ -31,6 +33,19 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         [SerializeField] Sprite q11CoffeePhinSp;
         [SerializeField] Sprite q12MotorbikeSp;
         [SerializeField] Sprite[] q11IngredientSprites;
+        [SerializeField] Sprite q10BusShelterSp;
+        [SerializeField] Sprite q10BusVehicleSp;
+        [SerializeField] Sprite q10DrinkCartSp;
+        [SerializeField] Sprite q10CafeTableSp;
+        [SerializeField] Sprite q10DormBuildingSp;
+        [SerializeField] Sprite q10SidewalkTileSp;
+        [SerializeField] Sprite q11StageBgSp;
+        [SerializeField] Sprite q11CoffeeBagSp;
+        [SerializeField] Sprite q11IceBucketSp;
+        [SerializeField] Sprite q11MilkCanSp;
+        [SerializeField] Sprite q11KettleSp;
+        [SerializeField] Sprite q11GlassCupSp;
+        [SerializeField] Sprite q11PhinTopSp;
 
         RQ05_FindClassroomMazeMinigame rq05;
         RQ06_CanteenTrayBalanceMinigame rq06;
@@ -40,13 +55,35 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         RQ12_ParkingLotPuzzleMinigame rq12;
         bool stagesBuilt;
 
+        public CharacterAppearanceCatalog Catalog => catalog;
+
         public void WireReferences(
             Canvas targetCanvas,
             TMP_FontAsset dispBold, TMP_FontAsset bFont, TMP_FontAsset bBold,
             Sprite modalFrame, Sprite sectionBox, Sprite woodBtn, Sprite greenBtn, Sprite rounded,
-            Sprite q6Tray, Sprite q10Tea, Sprite q11Phin, Sprite q12Bike, Sprite[] q11Ingredients)
+            Sprite q6Tray, Sprite q10Tea, Sprite q11Phin, Sprite q12Bike, Sprite[] q11Ingredients,
+            CharacterAppearanceCatalog appearanceCatalog = null,
+            Sprite q10Shelter = null, Sprite q10Bus = null, Sprite q10Cart = null,
+            Sprite q10Table = null, Sprite q10Dorm = null, Sprite q10Sidewalk = null,
+            Sprite q11StageBg = null, Sprite q11Bag = null, Sprite q11Ice = null,
+            Sprite q11Milk = null, Sprite q11Kettle = null,
+            Sprite q11GlassCup = null, Sprite q11PhinTop = null)
         {
             hudCanvas = targetCanvas;
+            if (appearanceCatalog != null) catalog = appearanceCatalog;
+            if (q10Shelter != null) q10BusShelterSp = q10Shelter;
+            if (q10Bus != null) q10BusVehicleSp = q10Bus;
+            if (q10Cart != null) q10DrinkCartSp = q10Cart;
+            if (q10Table != null) q10CafeTableSp = q10Table;
+            if (q10Dorm != null) q10DormBuildingSp = q10Dorm;
+            if (q10Sidewalk != null) q10SidewalkTileSp = q10Sidewalk;
+            if (q11StageBg != null) q11StageBgSp = q11StageBg;
+            if (q11Bag != null) q11CoffeeBagSp = q11Bag;
+            if (q11Ice != null) q11IceBucketSp = q11Ice;
+            if (q11Milk != null) q11MilkCanSp = q11Milk;
+            if (q11Kettle != null) q11KettleSp = q11Kettle;
+            if (q11GlassCup != null) q11GlassCupSp = q11GlassCup;
+            if (q11PhinTop != null) q11PhinTopSp = q11PhinTop;
             displayBold = dispBold;
             bodyFont = bFont;
             bodyBold = bBold;
@@ -97,27 +134,30 @@ namespace HocKyDauTien.Game.Minigames.PersonB
 
             rq05 = gameObject.AddComponent<RQ05_FindClassroomMazeMinigame>();
             rq05.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
-                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp);
+                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, catalog);
 
             rq06 = gameObject.AddComponent<RQ06_CanteenTrayBalanceMinigame>();
             rq06.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
-                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q6RiceTraySp);
+                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q6RiceTraySp, catalog);
 
             rq09 = gameObject.AddComponent<RQ09_MakeFriendsDialogueMinigame>();
             rq09.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
-                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp);
+                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, catalog);
 
             rq10 = gameObject.AddComponent<RQ10_StreetIcedTeaMinigame>();
             rq10.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
-                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q10IcedTeaSp);
+                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q10IcedTeaSp, catalog,
+                q10BusShelterSp, q10BusVehicleSp, q10DrinkCartSp, q10CafeTableSp, q10DormBuildingSp, q10SidewalkTileSp);
 
             rq11 = gameObject.AddComponent<RQ11_DormCoffeeMakingMinigame>();
             rq11.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
-                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q11CoffeePhinSp, q11IngredientSprites);
+                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q11CoffeePhinSp, q11IngredientSprites, catalog,
+                q11StageBgSp, q11CoffeeBagSp, q11IceBucketSp, q11MilkCanSp, q11KettleSp,
+                q11GlassCupSp, q11PhinTopSp);
 
             rq12 = gameObject.AddComponent<RQ12_ParkingLotPuzzleMinigame>();
             rq12.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
-                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q12MotorbikeSp);
+                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q12MotorbikeSp, catalog);
 
             stagesBuilt = true;
         }

@@ -145,7 +145,7 @@ namespace HocKyDauTien.Game.Quests
             if (questIds == null || questIds.Length == 0) return false;
             if (!Application.isPlaying) return true;
             if (DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep) return false;
-            var slot = GameSession.Instance.CurrentSlot;
+            var slot = GameSession.Instance?.CurrentSlot;
             var stats = PlayerStatsManager.Instance;
             bool overthinking = stats != null && stats.IsOverthinking;
 
@@ -153,6 +153,9 @@ namespace HocKyDauTien.Game.Quests
             {
                 string id = questIds[i];
                 if (string.IsNullOrEmpty(id)) continue;
+
+                if (id == GameIds.RQ_01 && stats != null && !stats.HasStudentCard)
+                    continue;
 
                 float cd = slot != null ? slot.GetQuestCooldown(id) : 0f;
                 if (cd > 0.05f) continue;

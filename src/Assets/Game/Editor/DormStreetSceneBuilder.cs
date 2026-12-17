@@ -239,7 +239,11 @@ namespace HocKyDauTien.Game.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q7-puddle.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-balcony-stage.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-cart.png"),
-                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-bag.png"));
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-bag.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-left.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-right.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-sleeve-left.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-sleeve-right.png"));
 
             var hubBGo = new GameObject("PersonBMinigameHub");
             var mgHubB = hubBGo.AddComponent<PersonBMinigameHub>();
@@ -256,7 +260,21 @@ namespace HocKyDauTien.Game.Editor
                     AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-fresh-milk.png"),
                     AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-ice-cubes.png"),
                     AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-mint-leaf.png")
-                });
+                },
+                catalog,
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "bus-shelter-hcmc.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "vinbus-08-hcmc.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "saigon-drink-cart.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "saigon-cafe-table.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "dorm-building-hcmc.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "tile-sidewalk-hcmc-32bit.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-coffee-stage.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-coffee-bag.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-ice-bucket.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-milk-can.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-kettle-pour.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-glass-cup.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-phin-top.png"));
 
             detector.RefreshRegistry();
 

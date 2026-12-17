@@ -38,7 +38,7 @@ namespace HocKyDauTien.Game.Core.Survival
         bool isExhausted;
         bool isOverthinking;
 
-        SaveSlotData Slot => GameSession.Instance.CurrentSlot;
+        SaveSlotData Slot => GameSession.HasInstance || Application.isPlaying ? GameSession.Instance?.CurrentSlot : null;
 
         public bool HasActiveSlot => Slot != null;
         public int Coins => Slot != null ? Slot.coins : 0;
@@ -238,7 +238,7 @@ namespace HocKyDauTien.Game.Core.Survival
             Slot.hasStudentCard = true;
             if (!Slot.storyFlags.Contains(GameIds.FLAG_HAS_STUDENT_CARD))
                 Slot.storyFlags.Add(GameIds.FLAG_HAS_STUDENT_CARD);
-            GameSession.Instance.SaveCurrentSlot();
+            GameSession.Instance?.SaveCurrentSlot();
             GameEventManager.RaiseStudentCardChanged(true);
             GameEventManager.RaiseSystemToast("Đã nhận Thẻ Sinh Viên nhựa KHTN!", ToastSeverity.Positive);
         }
@@ -247,7 +247,7 @@ namespace HocKyDauTien.Game.Core.Survival
         {
             if (Slot == null || Slot.fastTravelDormUnlocked) return;
             Slot.fastTravelDormUnlocked = true;
-            GameSession.Instance.SaveCurrentSlot();
+            GameSession.Instance?.SaveCurrentSlot();
             GameEventManager.RaiseFastTravelUnlocked(true);
             GameEventManager.RaiseSystemToast("Đã mở khóa Fast-Travel về Phòng trọ tại Trạm Xe Buýt 08!", ToastSeverity.Positive);
         }
@@ -273,13 +273,14 @@ namespace HocKyDauTien.Game.Core.Survival
                 if (questData.rewardFriendlyPoints != 0) AddFriendlyPoints(questData.rewardFriendlyPoints, questData.displayName);
                 if (questData.unlocksFastTravelDorm) UnlockFastTravelDorm();
 
-                if (questData.cooldownSeconds > 0f)
+                bool usesDayCooldown = questData.questId == GameIds.RQ_03 || questData.questId == GameIds.RQ_04;
+                if (!usesDayCooldown && questData.cooldownSeconds > 0f)
                 {
                     Slot.SetQuestCooldown(questData.questId, questData.cooldownSeconds);
                     GameEventManager.RaiseQuestCooldownUpdated(questData.questId, questData.cooldownSeconds);
                 }
 
-                GameSession.Instance.SaveCurrentSlot();
+                GameSession.Instance?.SaveCurrentSlot();
             }
 
             GameEventManager.RaiseQuestCompleted(questData.questId, result);

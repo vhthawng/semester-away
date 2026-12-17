@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
   questId: RQ-03
   displayName: "Nghe gi\u1EA3ng tr\xEAn l\u1EDBp"
-  description: "B\u1EA5m \u0111\xFAng t\u1ED5 h\u1EE3p m\u0169i t\xEAn theo nh\u1ECBp \u0111i\u1EC7u \u0111\u1EC3 ti\u1EBFp thu b\xE0i gi\u1EA3ng v\xE0 ch\u1ED1ng bu\u1ED3n ng\u1EE7."
+  description: "V\xE0o gi\u1EA3ng \u0111\u01B0\u1EDDng c\xE1c m\xF4n \u0111\xE3 \u0111\u0103ng k\xFD, nghe th\u1EA7y gi\u1EA3ng v\xE0 l\xEAn b\u1EA3ng g\xF3c nh\xECn th\u1EE9 1 gi\u1EA3i b\xE0i (h\u1ED3i 1 ng\xE0y/m\xF4n)."
   mechanicGroup: 0
   inputMode: 0
   staminaCost: 10
-  cooldownSeconds: 300
+  cooldownSeconds: 0
   rewardCoins: 80
   rewardStamina: 0
   rewardMaxStaminaBonus: 0

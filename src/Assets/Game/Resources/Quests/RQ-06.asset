@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
   questId: RQ-06
   displayName: "B\u01B0ng khay c\u01A1m C\u0103n-tin"
-  description: "Gi\u1EEF th\u0103ng b\u1EB1ng khay c\u01A1m s\u01B0\u1EDDn tr\u1EE9ng b\u1EB1ng ph\xEDm Tr\xE1i/Ph\u1EA3i qua \u0111\xE1m \u0111\xF4ng gi\u1EDD cao \u0111i\u1EC3m."
+  description: "Di chuy\u1EC3n trong C\u0103n-tin b\u01B0ng c\u01A1m t\u1EEB qu\u1EA7y t\u1EDBi \u0111\xFAng b\xE0n kh\xE1ch, tr\xE1nh va ph\u1EA3i sinh vi\xEAn \u0111i qua."
   mechanicGroup: 1
   inputMode: 0
   staminaCost: 0

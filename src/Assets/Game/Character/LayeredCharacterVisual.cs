@@ -50,6 +50,7 @@ namespace HocKyDauTien.Game.Character
         public int CurrentFacing => facing;
         public bool CurrentFlipX => flipX;
         public int CurrentFrame => currentFrame;
+        public CharacterAppearanceCatalog Catalog => catalog;
 
         public void ConfigureRenderers(Transform root, SpriteRenderer outfit, SpriteRenderer hair, SpriteRenderer eyes)
         {
