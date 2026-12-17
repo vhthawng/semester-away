@@ -867,6 +867,8 @@ namespace HocKyDauTien.Game.Editor
             var closeMapBtn = UiFactory.CreateCozyButton("BtnCloseMap", closeRow, "Đóng Bản đồ (về Tạm dừng)", displayBold, greenBtnSp, UiTheme.InkOnDark, out _, 17f, 1.5f, true);
             UiFactory.StretchFill(closeMapBtn.GetComponent<RectTransform>(), 240f, 0f, 240f, 0f);
 
+            BuildPauseAudioPanel(pDim.transform, displayBold, bodyBold);
+
             var ctrl = canvasRoot.gameObject.AddComponent<PauseAndMapOverlayUI>();
             ctrl.WireReferences(pDim.gameObject, resumeBtn, openMapBtn, saveMenuBtn,
                 mDim.gameObject, closeMapBtn, curTxt, targetTxt, nodes, slotNormalSp, slotSelectedSp);
@@ -875,6 +877,42 @@ namespace HocKyDauTien.Game.Editor
             mDim.gameObject.SetActive(false);
             controlsRoot.SetActive(false);
             return ctrl;
+        }
+
+        /// <summary>Volume sliders in the lower right corner of the pause screen.</summary>
+        static void BuildPauseAudioPanel(Transform pauseRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyBold)
+        {
+            var thinSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.ThinPanelPath);
+            var roundedSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.RoundedSpritePath);
+
+            var panel = UiFactory.CreatePanel("PauseAudioPanel", pauseRoot, Color.white, thinSp, true, 2f);
+            var rt = panel.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0f);
+            rt.anchoredPosition = new Vector2(-24f, 24f);
+            rt.sizeDelta = new Vector2(470f, 190f);
+            var vlg = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(24, 24, 18, 18);
+            vlg.spacing = 6f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandHeight = false;
+
+            var title = UiFactory.CreateText("Title", panel.transform, "Âm lượng", displayBold, 19f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
+            title.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
+
+            MainMenuSceneBuilder.CreateVolumeRow(panel.transform, "MasterRow", "Tổng", bodyBold, roundedSp, out var master, out var masterTxt);
+            MainMenuSceneBuilder.CreateVolumeRow(panel.transform, "MusicRow", "Nhạc nền", bodyBold, roundedSp, out var music, out var musicTxt);
+            MainMenuSceneBuilder.CreateVolumeRow(panel.transform, "SfxRow", "Hiệu ứng", bodyBold, roundedSp, out var sfx, out var sfxTxt);
+            foreach (Transform row in panel.transform)
+            {
+                var label = row.Find("Label");
+                if (label == null) continue;
+                label.GetComponent<LayoutElement>().preferredWidth = 100f;
+                label.GetComponent<TextMeshProUGUI>().color = UiTheme.TextLight;
+                row.Find("ValueText").GetComponent<TextMeshProUGUI>().color = UiTheme.TextLight;
+            }
+
+            panel.gameObject.AddComponent<Audio.PauseAudioSliders>().Wire(master, masterTxt, music, musicTxt, sfx, sfxTxt);
         }
 
         /// <summary>Key list shown from the pause menu (replaces the old bottom controls bar).</summary>
