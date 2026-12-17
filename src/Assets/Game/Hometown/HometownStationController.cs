@@ -326,8 +326,8 @@ namespace HocKyDauTien.Game.Hometown
             if (petrolimexSignText != null)
                 petrolimexSignText.text = $"CÂY XĂNG PETROLIMEX\n{hometownLabel.ToUpperInvariant()}";
 
-            BuildMomDialogueLines(slot.profile.hometown, slot.profile.playerName);
-            BuildCoastalStoryBeats(slot.profile.hometown);
+            BuildMomDialogueLines(slot.profile.playerName);
+            BuildCoastalStoryBeats();
 
             if (coastalStageRoot != null) coastalStageRoot.SetActive(false);
             if (dialogueModalRoot != null) dialogueModalRoot.SetActive(false);
@@ -753,7 +753,7 @@ namespace HocKyDauTien.Game.Hometown
                     float coachX = coastalCameraPos.x - 2.1f + Mathf.Sin(progress * Mathf.PI) * 0.9f;
                     departureCoachRig.root.position = new Vector3(coachX, -4.62f, 0f);
                     if (coastalHeadlightConeSr != null)
-                        coastalHeadlightConeSr.transform.position = new Vector3(coachX + 3.25f, -3.92f, 0f);
+                        coastalHeadlightConeSr.transform.position = new Vector3(coachX + 6.0f, -4.90f, 0f);
                     if (coachThoughtBubbleRoot != null)
                     {
                         float floatBob = Mathf.Sin(rideElapsedSec * 2.4f) * 0.06f;
@@ -930,9 +930,13 @@ namespace HocKyDauTien.Game.Hometown
         static void UpdateRigSortingOrder(CoachRigRefs rig, int baseOrder)
         {
             if (rig.bodyRenderer != null) rig.bodyRenderer.sortingOrder = baseOrder;
+            if (rig.headlightGlow != null && rig.headlightGlow.TryGetComponent(out SpriteRenderer headSr)) headSr.sortingOrder = baseOrder + 1;
             if (rig.rearWheelRenderer != null) rig.rearWheelRenderer.sortingOrder = baseOrder + 2;
             if (rig.frontWheelRenderer != null) rig.frontWheelRenderer.sortingOrder = baseOrder + 2;
             if (rig.doorRenderer != null) rig.doorRenderer.sortingOrder = baseOrder + 3;
+            if (rig.boardingGlow != null && rig.boardingGlow.TryGetComponent(out SpriteRenderer boardSr)) boardSr.sortingOrder = baseOrder + 4;
+            if (rig.turnSignalGlow != null && rig.turnSignalGlow.TryGetComponent(out SpriteRenderer sigSr)) sigSr.sortingOrder = baseOrder + 5;
+            if (rig.brakeLightGlow != null && rig.brakeLightGlow.TryGetComponent(out SpriteRenderer brkSr)) brkSr.sortingOrder = baseOrder + 5;
         }
 
         void WrapHighwayChunksAround(float centerX)
@@ -1016,42 +1020,25 @@ namespace HocKyDauTien.Game.Hometown
             }
         }
 
-        void BuildMomDialogueLines(HometownId hometown, string studentName)
+        void BuildMomDialogueLines(string studentName)
         {
             string name = string.IsNullOrWhiteSpace(studentName) ? "con" : studentName;
-            if (hometown == HometownId.BinhDinh)
+            dialogueLines = new[]
             {
-                dialogueLines = new[]
-                {
-                    $"\"{name} ơi, xe khách sắp lăn bánh rồi. Mẹ dặn lại lần nữa cho yên tâm nè.\"",
-                    "\"Thùng xốp này mẹ gói kỹ bánh ít lá gai, chả lụa Quy Nhơn với mấy hộp đồ ăn để dành lên trọ ăn đỡ tốn kém.\"",
-                    "\"Vô Sài Gòn ráng giữ sức khỏe, đừng bỏ bữa nghe con! Lên xe đi kẻo bác tài chờ.\""
-                };
-            }
-            else
-            {
-                dialogueLines = new[]
-                {
-                    $"\"{name} ơi, tới giờ xe chạy rồi. Để mẹ kiểm lại đồ cho con thêm chắc nha.\"",
-                    "\"Thùng xốp này mẹ bỏ sẵn kẹo gương, mạch nha với cá bống sông Trà ăn dần ở phòng trọ.\"",
-                    "\"Lên đại học nhớ ăn uống đàng hoàng, có gì cứ gọi điện về cho mẹ! Lên xe đi con.\""
-                };
-            }
+                $"\"{name} ơi, tới giờ xe chạy rồi. Để mẹ nhìn con thêm chút nữa.\"",
+                "\"Mẹ gói ít đồ nhà trong thùng này, lỡ có nhớ nhà thì đem ra ăn.\"",
+                "\"Đi đường bình an nghe con. Mệt thì gọi về, nhà lúc nào cũng ở đây.\""
+            };
         }
 
-        void BuildCoastalStoryBeats(HometownId hometown)
+        void BuildCoastalStoryBeats()
         {
-            string homeName = GameIds.HometownDisplayName(hometown);
-            string specialty = hometown == HometownId.BinhDinh
-                ? "thùng xốp bánh ít lá gai, chả lụa mẹ thức sớm gói ghém..."
-                : "thùng xốp kẹo gương, cá bống sông Trà mẹ thức sớm gói ghém...";
-
             rideStoryBeats = new[]
             {
-                $"Rời {homeName}, chiếc xe khách lao vào cung đường ven biển QL1A quen thuộc...",
-                $"Nắng chiều nhuộm vàng mặt biển. Dưới gầm xe vẫn còn nguyên {specialty}",
-                "Trong balo là giấy báo trúng tuyển KHTN, chút tiền trọ tháng đầu và bao nỗi lo tân sinh viên.",
-                "Hoàng hôn tắt dần trên mặt nước... Học kỳ đầu tiên ở Sài Gòn sắp bắt đầu rồi!"
+                "Chiếc xe lăn bánh, con đường quen dần lùi lại phía sau...",
+                "Thùng đồ mẹ gói vẫn nằm yên bên cạnh, còn ấm mùi nhà.",
+                "Trong balo là một chút hành trang, và rất nhiều điều còn bỡ ngỡ.",
+                "Hoàng hôn tắt dần... Một chặng đường mới sắp bắt đầu."
             };
         }
 

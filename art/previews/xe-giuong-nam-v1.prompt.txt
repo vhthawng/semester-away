@@ -1,0 +1,16 @@
+Tool: built-in image generation (image edit/generation) + Hi-Bit 32-bit conversion script
+Output: xe-giuong-nam-v1.png (nguồn: art/references/xe-giuong-nam-nguon.jpg)
+Asset đích: src/Assets/Game/Art/Hometown/coach-red-body.png (237 dùng .meta gốc)
+
+References:
+1. Ảnh chụp xe khách giường nằm FUTA Bus Lines / Kim Long 99 màu đỏ cam do người dùng cung cấp (thân đỏ cam, dải cửa sổ kính đen hai tầng giường nằm, dải sơn bạc chéo, chữ FUTA Bus Lines, đầu xe bên phải).
+
+Prompt:
+2D game sprite illustration, pure side profile view of a tall double-deck Vietnamese sleeper coach bus (xe giường nằm) facing right, like the FUTA Bus Lines Kim Long 99 red sleeper bus: vibrant orange-red painted body, a tall black-tinted side window band with TWO stacked rows of dark sleeper berth windows (upper berth row and lower berth row, each showing dark reclining sleeper berths and curtains), sleek silver-white diagonal swoosh stripe sweeping upward along the side from rear to front, bold "FUTA Bus Lines" logo lettering on the mid side, large dark front windshield on the right, front headlights and fog lights, roof air-conditioning pod, side mirrors. Full bus centered, clean horizontal side view, crisp cel-shaded 2D raster game illustration with warm daylight shading and hard clean edges, flat pure white #FFFFFF background. No road, no ground shadow, no people, no surroundings, no watermark. The two wheel arches at the bottom are empty dark arched cavities with NO tires and NO wheels (wheels are separate sprites), showing plain white background inside the arches; the bottom edge of the bus body is horizontal.
+
+Conversion:
+powershell convert_to_hibit32.ps1 -InputPath art/references/xe-giuong-nam-nguon.jpg -OutputPath art/previews/xe-giuong-nam-v1.png -Mode Sprite -Preset Custom -TargetHeight 108 -Palette 48 -Saturation 1.12 -Warm 1.0 -CleanWhiteBg -PreviewOut art/previews/xe-giuong-nam-v1-preview.png -PreviewZoom 4
+
+Ghi chú bàn giao:
+- Khung 257x112 px, PPU 48, pivot đáy giữa; bánh xe riêng (vinbus-wheel.png) được căn lại trong HometownStationSceneBuilder theo tâm bánh mới: sau (-1.335, 0.337), trước (1.448, 0.337).
+- Cửa mở (vinbus-door-open.png) đặt lại tại (0.656, 0.292); đèn pha trên thân tại (2.32, 0.36).

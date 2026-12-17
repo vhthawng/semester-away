@@ -383,7 +383,7 @@ namespace HocKyDauTien.Game.Editor
             if (hasCollider)
             {
                 var col = coachGo.AddComponent<BoxCollider2D>();
-                col.size = new Vector2(4.3f, 0.85f);
+                col.size = new Vector2(4.7f, 0.85f);
                 col.offset = new Vector2(0f, 0.48f);
             }
 
@@ -392,7 +392,7 @@ namespace HocKyDauTien.Game.Editor
                 var chassisSh = new GameObject("CoachChassisShadow");
                 chassisSh.transform.SetParent(coachGo.transform, false);
                 chassisSh.transform.localPosition = new Vector3(0f, 0.08f, 0f);
-                chassisSh.transform.localScale = new Vector3(4.85f, 0.85f, 1f);
+                chassisSh.transform.localScale = new Vector3(5.15f, 0.85f, 1f);
                 var shSr = chassisSh.AddComponent<SpriteRenderer>();
                 shSr.sprite = ovalSprite;
                 shSr.color = new Color(0.03f, 0.04f, 0.06f, 0.58f);
@@ -412,7 +412,7 @@ namespace HocKyDauTien.Game.Editor
             {
                 var rwGo = new GameObject("Wheel_Rear");
                 rwGo.transform.SetParent(coachGo.transform, false);
-                rwGo.transform.localPosition = new Vector3(-1.240f, 0.354f, 0f);
+                rwGo.transform.localPosition = new Vector3(-1.335f, 0.337f, 0f);
                 rearWhSr = rwGo.AddComponent<SpriteRenderer>();
                 rearWhSr.sprite = wheelSp;
                 rearWhSr.sortingOrder = baseOrder + 2;
@@ -420,7 +420,7 @@ namespace HocKyDauTien.Game.Editor
 
                 var fwGo = new GameObject("Wheel_Front");
                 fwGo.transform.SetParent(coachGo.transform, false);
-                fwGo.transform.localPosition = new Vector3(0.906f, 0.354f, 0f);
+                fwGo.transform.localPosition = new Vector3(1.448f, 0.337f, 0f);
                 frontWhSr = fwGo.AddComponent<SpriteRenderer>();
                 frontWhSr.sprite = wheelSp;
                 frontWhSr.sortingOrder = baseOrder + 2;
@@ -433,7 +433,7 @@ namespace HocKyDauTien.Game.Editor
             {
                 openDoorGo = new GameObject("OpenDoorOverlay");
                 openDoorGo.transform.SetParent(chassisGo.transform, false);
-                openDoorGo.transform.localPosition = new Vector3(-0.396f, 0.292f, 0f);
+                openDoorGo.transform.localPosition = new Vector3(0.656f, 0.292f, 0f);
                 doorSr = openDoorGo.AddComponent<SpriteRenderer>();
                 doorSr.sprite = doorOpenSp;
                 doorSr.sortingOrder = baseOrder + 3;
@@ -445,12 +445,12 @@ namespace HocKyDauTien.Game.Editor
             {
                 headGo = new GameObject("HeadlightGlow");
                 headGo.transform.SetParent(chassisGo.transform, false);
-                headGo.transform.localPosition = new Vector3(2.85f, 0.36f, 0f);
+                headGo.transform.localPosition = new Vector3(2.32f, 0.36f, 0f);
                 headGo.transform.localScale = new Vector3(2.0f, 0.72f, 1f);
                 var headSr = headGo.AddComponent<SpriteRenderer>();
                 headSr.sprite = ovalSprite;
                 headSr.color = new Color(1.0f, 0.96f, 0.72f, 0.36f);
-                headSr.sortingOrder = -8550;
+                headSr.sortingOrder = baseOrder + 1;
             }
 
             GameObject boardGo = null;
@@ -458,7 +458,7 @@ namespace HocKyDauTien.Game.Editor
             {
                 boardGo = new GameObject("BoardingGlow");
                 boardGo.transform.SetParent(chassisGo.transform, false);
-                boardGo.transform.localPosition = new Vector3(-0.12f, 1.42f, 0f);
+                boardGo.transform.localPosition = new Vector3(0.656f, 1.42f, 0f);
                 boardGo.transform.localScale = new Vector3(0.88f, 0.30f, 1f);
                 var boardSr = boardGo.AddComponent<SpriteRenderer>();
                 boardSr.sprite = ovalSprite;
@@ -597,12 +597,12 @@ namespace HocKyDauTien.Game.Editor
             // Warm golden headlight cone ahead of the red sleeper coach
             var coneGo = new GameObject("Coastal_HeadlightCone");
             coneGo.transform.SetParent(stageRoot.transform, false);
-            coneGo.transform.localPosition = new Vector3(1.65f, -3.92f, 0f);
+            coneGo.transform.localPosition = new Vector3(6.0f, -4.90f, 0f);
             coneGo.transform.localScale = new Vector3(1.75f, 1.45f, 1f);
             headlightConeSr = coneGo.AddComponent<SpriteRenderer>();
             headlightConeSr.sprite = headlightConeSp;
             headlightConeSr.color = new Color(1f, 0.96f, 0.80f, 0.25f);
-            headlightConeSr.sortingOrder = 490;
+            headlightConeSr.sortingOrder = 505;
 
             // Subtle twilight blue-indigo atmospheric tint across the coastal stage as night falls
             var duskGo = new GameObject("Coastal_DuskTintOverlay");
