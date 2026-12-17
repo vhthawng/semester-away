@@ -130,6 +130,10 @@ namespace HocKyDauTien.Game.Contracts
         public const string STORY_ROOM_FIRST = "STORY_ROOM_FIRST";
         public const string STORY_CAMPUS_FLYOVER = "STORY_CAMPUS_FLYOVER";
         public const string STORY_CARD_STEP = "STORY_CARD_STEP";
+        public const string STORY_ORIENTATION = "STORY_ORIENTATION";
+        public const string STORY_GUIDE_DONE = "STORY_GUIDE_DONE";
+        /// <summary>Prefix of the one-shot flags of Vy's guide lines.</summary>
+        public const string STORY_VY_PREFIX = "STORY_VY_";
         public const string STORY_FIRST_LESSON = "STORY_FIRST_LESSON";
         public const string STORY_PHONE_DAY1 = "STORY_PHONE_DAY1";
         public const string STORY_PHONE_DAY1_READ = "STORY_PHONE_DAY1_READ";

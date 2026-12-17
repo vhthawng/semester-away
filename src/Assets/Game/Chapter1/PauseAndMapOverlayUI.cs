@@ -133,6 +133,16 @@ namespace HocKyDauTien.Game.Chapter1
             if (slot != null && slot.currentChapter >= 5) return;
 
             if (pauseModalRoot != null) pauseModalRoot.SetActive(false);
+
+            // Scenes with a minimap have a single campus map: the interactive one.
+            var minimap = FindAnyObjectByType<CampusMinimapHud>();
+            if (minimap != null)
+            {
+                InputContextManager.SetContext(InputContext.Exploration);
+                minimap.OpenFullMap();
+                if (minimap.IsFullMapOpen) return;
+            }
+
             UiModal.BringToFront(mapModalRoot);
             if (mapModalRoot != null) mapModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Pause);

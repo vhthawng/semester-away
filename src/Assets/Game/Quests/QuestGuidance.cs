@@ -149,9 +149,9 @@ namespace HocKyDauTien.Game.Quests
             CurrentTarget = beacon.transform;
             TargetIsFinal = true;
 
-            if (p != null && IsInterior(from) != IsInterior(CurrentTarget.position))
+            if (p != null)
             {
-                var door = FindNearestDoor(from, IsInterior(from));
+                var door = StoryWaypoint.NextDoor(from, CurrentTarget.position);
                 if (door != null)
                 {
                     CurrentTarget = door;
@@ -183,18 +183,6 @@ namespace HocKyDauTien.Game.Quests
                 Consider(stop.transform, from, ref best, ref bestDist);
             foreach (var stop in FindObjectsByType<BusStop08Interactable>(FindObjectsSortMode.None))
                 Consider(stop.transform, from, ref best, ref bestDist);
-            return best;
-        }
-
-        static Transform FindNearestDoor(Vector3 from, bool interiorSide)
-        {
-            Transform best = null;
-            float bestDist = float.MaxValue;
-            foreach (var door in FindObjectsByType<DormDoorPortalInteractable>(FindObjectsSortMode.None))
-            {
-                if (IsInterior(door.transform.position) != interiorSide) continue;
-                Consider(door.transform, from, ref best, ref bestDist);
-            }
             return best;
         }
 

@@ -133,6 +133,7 @@ namespace HocKyDauTien.Game.Editor
             BuildFullDongHoaCampusZone(explorer.transform, shadowSprite, ch1Ctrl, out var npcVy);
             BuildThreeFloorCorridors(quad, tiledShader, displayBold, bodyFontBold, mg03, ch1Ctrl);
             BuildClassroomB204Zone(quad, tiledShader, displayBold, shadowSprite, ch1Ctrl, out var chalkTraceObj);
+            BuildCivicHallZone(quad, tiledShader, displayBold, ch1Ctrl);
 
             ch1Ctrl.WireReferences(
                 explorer, cam, npcVy, dialogueRunner, mg03, phoneUi, pauseMapUi, chalkTraceObj,
@@ -474,6 +475,85 @@ namespace HocKyDauTien.Game.Editor
             CreateBoundaryBox(root, "Class_South", new Vector2(cx, -5.85f), new Vector2(20f, 1f));
             CreateBoundaryBox(root, "Class_West", new Vector2(cx - 9.7f, 0f), new Vector2(1f, 12f));
             CreateBoundaryBox(root, "Class_East", new Vector2(cx + 9.7f, 0f), new Vector2(1f, 12f));
+        }
+
+        // ==================== ZONE D: TÒA F — PHÒNG SINH HOẠT CÔNG DÂN ====================
+
+        static void BuildCivicHallZone(Mesh quad, Shader tiledShader, TMP_FontAsset displayBold, Chapter1Controller ch1Ctrl)
+        {
+            const float cx = 290f;
+            var root = new GameObject("Zone_ToaF_CivicHall").transform;
+
+            var door = new GameObject("Portal_To_ToaF");
+            door.transform.SetParent(root, false);
+            door.transform.position = new Vector3(34.5f, -0.6f, 0f);
+            door.AddComponent<AreaPortalInteractable>().Configure(
+                "PORTAL_TO_TOAF", "Vào Tòa F — Phòng sinh hoạt công dân", Chapter1Zone.CivicHallToaF,
+                new Vector3(cx, -3.2f, 0f), ch1Ctrl);
+
+            PlaceSolidQuad(root, "HallOuterFrame", new Vector2(cx, 0.3f), new Vector2(21.0f, 14.4f),
+                new Color(0.24f, 0.20f, 0.17f, 1f), -9200, quad);
+            PlaceTiled(root, "HallFloor", new Vector2(cx, -0.4f), new Vector2(19.0f, 10.6f),
+                Ch1ArtRoot + "tile-floor-classroom-32bit.png", new Vector2(9.5f, 5.3f), Color.white, -9000, quad, tiledShader);
+            PlaceTiled(root, "HallWallNorth", new Vector2(cx, 5.35f), new Vector2(19.0f, 2.3f),
+                Ch1ArtRoot + "tile-wall-classroom-32bit.png", new Vector2(9.5f, 1f), Color.white, -8500, quad, tiledShader);
+
+            foreach (float wx in new[] { cx - 7.6f, cx - 5.2f, cx + 5.2f, cx + 7.6f })
+            {
+                var win = PlaceCampusProp(root, "Window", Ch1ArtRoot + "window-curtain-khtn.png",
+                    new Vector3(wx, 3.65f, 0f), 1.38f, false, Vector2.zero, Vector2.zero);
+                win.GetComponent<SpriteRenderer>().sortingOrder = -8350;
+            }
+
+            var proj = PlaceCampusProp(root, "ProjectorScreen", Ch1ArtRoot + "projector-screen-khtn.png",
+                new Vector3(cx + 2.4f, 5.15f, 0f), 1.35f, false, Vector2.zero, Vector2.zero);
+            proj.GetComponent<SpriteRenderer>().sortingOrder = -8270;
+
+            var board = PlaceCampusProp(root, "Chalkboard", Ch1ArtRoot + "chalkboard-khtn.png",
+                new Vector3(cx, 3.35f, 0f), 1.55f, true, new Vector2(5.2f, 0.7f), new Vector2(0f, 0.4f));
+            board.GetComponent<SpriteRenderer>().sortingOrder = -8300;
+            var title = new GameObject("BoardTitle");
+            title.transform.SetParent(board.transform, false);
+            title.transform.localPosition = new Vector3(0f, 0.78f, -0.02f);
+            var tmp = title.AddComponent<TextMeshPro>();
+            tmp.font = displayBold;
+            tmp.text = "Sinh hoạt công dân";
+            tmp.fontSize = 2.2f;
+            tmp.color = new Color(0.96f, 0.95f, 0.88f, 0.95f);
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.rectTransform.sizeDelta = new Vector2(4.2f, 0.8f);
+            var mr = tmp.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sortingOrder = -8260;
+
+            var podium = PlaceCampusProp(root, "LecturePodium", Ch1ArtRoot + "podium-wood-khtn.png",
+                new Vector3(cx, 2.35f, 0f), 2.1f, false, Vector2.zero, Vector2.zero);
+            podium.GetComponent<SpriteRenderer>().sortingOrder = -8400;
+
+            float[] colXs = { cx - 6.6f, cx - 2.9f, cx + 2.9f, cx + 6.6f };
+            float[] rowYs = { 0.75f, -1.25f, -3.25f };
+            for (int r = 0; r < rowYs.Length; r++)
+                for (int c = 0; c < colXs.Length; c++)
+                    PlaceCampusProp(root, $"HallDesk_R{r + 1}_C{c + 1}", Ch1ArtRoot + "desk-row-khtn.png",
+                        new Vector3(colXs[c], rowYs[r], 0f), 1.25f, true, new Vector2(2.15f, 0.8f), new Vector2(0f, 0.4f));
+
+            var exit = new GameObject("Portal_ToaF_Exit");
+            exit.transform.SetParent(root, false);
+            exit.transform.position = new Vector3(cx, -5.05f, 0f);
+            var mat = new GameObject("ExitFloorMarker");
+            mat.transform.SetParent(exit.transform, false);
+            var matSr = mat.AddComponent<SpriteRenderer>();
+            matSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.WoodButtonNormalPath);
+            matSr.color = new Color(0.76f, 0.52f, 0.31f, 0.9f);
+            matSr.sortingOrder = -8800;
+            exit.AddComponent<AreaPortalInteractable>().Configure(
+                "PORTAL_TOAF_EXIT", "Ra sân trường (Tòa F)", Chapter1Zone.CourtyardArea01,
+                new Vector3(34.5f, -1.4f, 0f), ch1Ctrl);
+
+            CreateBoundaryBox(root, "Hall_North", new Vector2(cx, 3.85f), new Vector2(20f, 1f));
+            CreateBoundaryBox(root, "Hall_South", new Vector2(cx, -5.85f), new Vector2(20f, 1f));
+            CreateBoundaryBox(root, "Hall_West", new Vector2(cx - 9.7f, 0f), new Vector2(1f, 12f));
+            CreateBoundaryBox(root, "Hall_East", new Vector2(cx + 9.7f, 0f), new Vector2(1f, 12f));
         }
 
         // ==================== UI BUILDERS (PHONE, MINIMAP, HUD, GATE, PAUSE) ====================
