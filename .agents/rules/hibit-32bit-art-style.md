@@ -15,7 +15,7 @@ description: Quy chuẩn mỹ thuật 32-bit Hi-Bit Pixel Art cho toàn bộ tà
 
 2. **Quy trình 2 bước bắt buộc (Nguồn HD sạch → Script 32-bit Hi-Bit)**:
    - Đọc và thực hiện đúng quy trình trong skill [hibit-32bit-pixel-art](../skills/hibit-32bit-pixel-art/SKILL.md).
-   - Luôn tạo/giữ ảnh nguồn 2D minh họa phẳng (cel-shaded) tách nền sạch tại `art/previews/`, sau đó chạy `.agents/skills/hibit-32bit-pixel-art/scripts/convert_to_hibit32.ps1` để xuất asset 32-bit Hi-Bit đưa vào `src/Assets/`.
+   - Luôn tạo/giữ ảnh nguồn 2D minh họa cel-shaded có chi tiết (khối 3/4, đổ bóng theo mảng, chất liệu), tách nền sạch, tại `art/previews/` kèm `<ten-asset>-v1.prompt.txt`; ảnh nguồn đến từ công cụ sinh ảnh hoặc do người dùng cung cấp, **không vẽ bằng code/hình khối tô phẳng** (System.Drawing, primitive). Sau đó chạy `.agents/skills/hibit-32bit-pixel-art/scripts/convert_to_hibit32.ps1` để xuất asset 32-bit Hi-Bit đưa vào `src/Assets/`.
    - Mọi asset thế giới phải dùng chung bảng màu nắng ấm (Warm Color Grading), alpha cứng (`0` hoặc `255`), bảng màu lượng tử gọn theo loại asset và **viền 1px tối đổi màu theo vùng** (không dùng viền đen `#000000` cứng và không để viền mờ bán trong suốt).
 
 3. **Thiết lập Unity TextureImporter & Bố cục cảnh**:

@@ -232,7 +232,11 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                     }
                     if (elapsed < 0.30) return;
                     var hud = UnityEngine.Object.FindAnyObjectByType<CharacterPlaygroundHud>();
-                    Assert(hud != null && hud.StudentTitleText.text == "Nguyễn Minh Khôi" && hud.StudentDetailText.text.Contains("Ô 1") && hud.StudentDetailText.text.Contains("Bình Định"),
+                    // Exploration HUD uses the compact "Tên · Quê" header inside the stats block.
+                    bool headerOk = hud != null && (hud.CompactHeader
+                        ? hud.StudentTitleText.text.StartsWith("Nguyễn Minh Khôi") && hud.StudentTitleText.text.Contains("Bình Định")
+                        : hud.StudentTitleText.text == "Nguyễn Minh Khôi" && hud.StudentDetailText.text.Contains("Ô 1") && hud.StudentDetailText.text.Contains("Bình Định"));
+                    Assert(headerOk,
                         $"Gameplay scene ({sceneNow}) restored Slot 1 accurately ({hud?.StudentTitleText?.text} | {hud?.StudentDetailText?.text})");
                     Finish();
                     break;

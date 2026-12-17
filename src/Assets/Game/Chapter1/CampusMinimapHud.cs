@@ -12,8 +12,8 @@ using UnityEngine.UI;
 namespace HocKyDauTien.Game.Chapter1
 {
     /// <summary>
-    /// Live corner Minimap (bottom-left) displaying the Đông Hòa KHTN campus diagram,
-    /// live player dot, and current quest target indicator. Automatically adapts when inside Tòa B floors.
+    /// Round corner minimap (top-right): the Đông Hòa KHTN diagram scrolls under a centred player dot,
+    /// an off-circle target is pinned to the rim, and a caption names the building only while inside it.
     /// </summary>
     public sealed class CampusMinimapHud : MonoBehaviour
     {
@@ -29,6 +29,7 @@ namespace HocKyDauTien.Game.Chapter1
         static readonly Color QuestReadyColor = new Color(0.22f, 0.78f, 0.36f, 1f);
         static readonly Color QuestCooldownColor = new Color(0.58f, 0.60f, 0.64f, 0.90f);
         static readonly Color FullMapYellowDotColor = new Color(1.0f, 0.84f, 0.14f, 1f);
+        public static readonly Color QuestGuidedColor = new Color(1.0f, 0.80f, 0.12f, 1f);
 
         sealed class QuestMarkerEntry
         {
@@ -42,6 +43,9 @@ namespace HocKyDauTien.Game.Chapter1
         Sprite runtimeMinimapSprite;
         Vector2? storyTarget;
 
+        const float RimPadding = 9f;
+        Vector2 playerNormalized = new Vector2(0.5f, 0.5f);
+
         // Interactive Full Campus Map Modal
         GameObject fullMapModalRoot;
         RectTransform fullMapBoardRect;
@@ -53,6 +57,15 @@ namespace HocKyDauTien.Game.Chapter1
 
         public bool IsVisible => minimapRoot != null && minimapRoot.activeSelf;
         public bool IsFullMapOpen => fullMapModalRoot != null && fullMapModalRoot.activeSelf;
+        public bool IsCaptionVisible => CaptionRoot != null && CaptionRoot.activeSelf;
+        public string CaptionText => IsCaptionVisible ? zoneTitleText.text : "";
+        /// <summary>Distance in canvas units of a dot from the centre of the round viewport.</summary>
+        public float TargetDotRadius => targetDot != null && targetDot.gameObject.activeSelf && mapCanvasRect != null
+            ? (mapCanvasRect.anchoredPosition + Vector2.Scale(targetDot.anchorMin - new Vector2(0.5f, 0.5f), mapCanvasRect.rect.size) + targetDot.anchoredPosition).magnitude
+            : -1f;
+        public float ViewportRadius => mapCanvasRect != null && mapCanvasRect.parent is RectTransform viewport
+            ? viewport.rect.width * 0.5f : 0f;
+        GameObject CaptionRoot => zoneTitleText != null ? zoneTitleText.transform.parent.gameObject : null;
         public int QuestMarkerCount => questMarkers.Count;
         public string SelectedFullMapQuestId => selectedFullMapQuestId;
         public string SelectedQuestDetailText =>
@@ -111,12 +124,14 @@ namespace HocKyDauTien.Game.Chapter1
         void OnEnable()
         {
             GameEventManager.OnQuestCooldownUpdated += HandleQuestCooldownUpdated;
+            Quests.QuestGuidance.OnGuidanceChanged += HandleGuidanceChanged;
             RefreshAllQuestMarkerColors();
         }
 
         void OnDisable()
         {
             GameEventManager.OnQuestCooldownUpdated -= HandleQuestCooldownUpdated;
+            Quests.QuestGuidance.OnGuidanceChanged -= HandleGuidanceChanged;
         }
 
         public void RegisterQuestMarker(string questId, Vector2 worldPos)
@@ -216,8 +231,17 @@ namespace HocKyDauTien.Game.Chapter1
         static void UpdateQuestMarkerColor(QuestMarkerEntry entry, float remainingSeconds)
         {
             if (entry?.image == null) return;
+            if (Quests.QuestGuidance.IsGuidingQuest(entry.questId))
+            {
+                entry.image.color = QuestGuidedColor;
+                entry.rectTransform.sizeDelta = new Vector2(14f, 14f);
+                return;
+            }
+            entry.rectTransform.sizeDelta = new Vector2(10f, 10f);
             entry.image.color = remainingSeconds > 0.01f ? QuestCooldownColor : QuestReadyColor;
         }
+
+        void HandleGuidanceChanged(string _) => RefreshAllQuestMarkerColors();
 
         bool IsQuestMarkerTransform(Transform candidate)
         {
@@ -264,13 +288,6 @@ namespace HocKyDauTien.Game.Chapter1
             RefreshAllQuestMarkerColors();
             EnsureDotVisibility(targetDot);
             EnsureDotVisibility(playerDot);
-
-            if (minimapRoot != null)
-            {
-                var rootRt = minimapRoot.GetComponent<RectTransform>();
-                if (rootRt != null && rootRt.sizeDelta.x < 300f)
-                    rootRt.sizeDelta = new Vector2(306f, 186f);
-            }
         }
 
         static void EnsureDotVisibility(RectTransform dot)
@@ -301,38 +318,30 @@ namespace HocKyDauTien.Game.Chapter1
 
             var zone = chapterController != null ? chapterController.CurrentZone : Chapter1Zone.CourtyardArea01;
             Vector2 worldPos;
+            string building = "";
             if (zone == Chapter1Zone.CourtyardArea01)
             {
                 worldPos = player.transform.position;
-                if (zoneTitleText != null)
-                {
-                    string area = slot != null ? slot.currentAreaId : GameIds.AREA_01;
-                    zoneTitleText.text = area switch
-                    {
-                        GameIds.AREA_01 => "Minimap · Cổng trường",
-                        GameIds.AREA_05 => "Minimap · Căn-tin",
-                        _ => "Minimap · Khuôn viên KHTN"
-                    };
-                }
+                if (slot != null && slot.currentAreaId == GameIds.AREA_05) building = "Căn-tin KHTN";
             }
             else
             {
-                // Show player pinned at Tòa B on campus minimap with current floor title
+                // Indoors the outdoor diagram stays on Tòa B and the caption names the floor.
                 worldPos = new Vector2(-30.5f, 0.0f);
-                if (zoneTitleText != null)
+                building = zone switch
                 {
-                    zoneTitleText.text = zone switch
-                    {
-                        Chapter1Zone.CorridorFloor1 => "Tòa B · Tầng 1 (B101–104)",
-                        Chapter1Zone.CorridorFloor2 => "Tòa B · Tầng 2 (B201–204)",
-                        Chapter1Zone.CorridorFloor3 => "Tòa B · Tầng 3 (B301–304)",
-                        Chapter1Zone.ClassroomB204Area03 => "Tòa B · Giảng đường B204",
-                        _ => "Tòa B · Giảng đường"
-                    };
-                }
+                    Chapter1Zone.CorridorFloor1 => "Tòa B · Tầng 1",
+                    Chapter1Zone.CorridorFloor2 => "Tòa B · Tầng 2",
+                    Chapter1Zone.CorridorFloor3 => "Tòa B · Tầng 3",
+                    Chapter1Zone.ClassroomB204Area03 => "Tòa B · Giảng đường B204",
+                    _ => "Tòa B"
+                };
             }
 
+            SetCaption(building);
+            playerNormalized = Normalize(worldPos);
             PlaceDot(playerDot, worldPos);
+            CentreMapOnPlayer();
             UpdateTargetDot(slot);
 
             if (IsFullMapOpen)
@@ -624,6 +633,33 @@ namespace HocKyDauTien.Game.Chapter1
             dot.anchoredPosition = Vector2.zero;
         }
 
+        void SetCaption(string building)
+        {
+            var root = CaptionRoot;
+            if (root == null) return;
+            bool show = !string.IsNullOrEmpty(building);
+            if (show) zoneTitleText.text = building;
+            if (root.activeSelf != show) root.SetActive(show);
+        }
+
+        void CentreMapOnPlayer()
+        {
+            if (mapCanvasRect == null) return;
+            mapCanvasRect.anchoredPosition = -Vector2.Scale(playerNormalized - new Vector2(0.5f, 0.5f), mapCanvasRect.rect.size);
+        }
+
+        /// <summary>Places the target dot, pinning it to the rim when it falls outside the circle.</summary>
+        void PlaceTarget(Vector2 worldPos)
+        {
+            PlaceDot(targetDot, worldPos);
+            float radius = ViewportRadius - RimPadding;
+            if (radius <= 0f) return;
+            Vector2 offset = Vector2.Scale(Normalize(worldPos) - playerNormalized, mapCanvasRect.rect.size);
+            if (offset.magnitude <= radius) return;
+            targetDot.anchorMin = targetDot.anchorMax = playerNormalized;
+            targetDot.anchoredPosition = offset.normalized * radius;
+        }
+
         void UpdateTargetDot(SaveSlotData slot)
         {
             if (targetDot == null) return;
@@ -631,12 +667,22 @@ namespace HocKyDauTien.Game.Chapter1
             if (storyTarget.HasValue)
             {
                 if (!targetDot.gameObject.activeSelf) targetDot.gameObject.SetActive(true);
-                PlaceDot(targetDot, storyTarget.Value);
+                PlaceTarget(storyTarget.Value);
                 return;
             }
 
             bool firstLessonDone = slot != null && (slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON)
                 || slot.completedQuests.Contains(GameIds.Q_01));
+
+            // Phone "Dẫn đường": yellow target dot on the guided location (or the VinBus 08 stop).
+            var guidance = Quests.QuestGuidance.Instance;
+            if (guidance != null && guidance.IsGuiding && guidance.CurrentTarget != null
+                && !Quests.QuestGuidance.IsInterior(guidance.CurrentTarget.position))
+            {
+                if (!targetDot.gameObject.activeSelf) targetDot.gameObject.SetActive(true);
+                PlaceTarget(guidance.CurrentTarget.position);
+                return;
+            }
 
             if (firstLessonDone)
             {
@@ -646,16 +692,19 @@ namespace HocKyDauTien.Game.Chapter1
             }
 
             if (!targetDot.gameObject.activeSelf) targetDot.gameObject.SetActive(true);
-            PlaceDot(targetDot, new Vector2(-30.5f, 0.0f)); // Tòa B (B204 — first lesson)
+            PlaceTarget(new Vector2(-30.5f, 0.0f)); // Tòa B (B204 — first lesson)
         }
+
+        static Vector2 Normalize(Vector2 worldPos) => new Vector2(
+            Mathf.Clamp01((worldPos.x - CampusWorldRect.xMin) / CampusWorldRect.width),
+            Mathf.Clamp01((worldPos.y - CampusWorldRect.yMin) / CampusWorldRect.height));
 
         void PlaceDot(RectTransform dot, Vector2 worldPos)
         {
             if (dot == null || mapCanvasRect == null) return;
-            float nx = Mathf.Clamp01((worldPos.x - CampusWorldRect.xMin) / CampusWorldRect.width);
-            float ny = Mathf.Clamp01((worldPos.y - CampusWorldRect.yMin) / CampusWorldRect.height);
-            dot.anchorMin = new Vector2(nx, ny);
-            dot.anchorMax = new Vector2(nx, ny);
+            Vector2 n = Normalize(worldPos);
+            dot.anchorMin = n;
+            dot.anchorMax = n;
             dot.anchoredPosition = Vector2.zero;
         }
     }

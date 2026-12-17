@@ -693,25 +693,23 @@ namespace HocKyDauTien.Game.Editor.Verifiers
         static bool CheckHudRectsNonOverlapping(Transform canvasRoot)
         {
             if (canvasRoot == null) return false;
-            var studentCard = canvasRoot.Find("StudentCard") as RectTransform;
-            var statsPanel = canvasRoot.Find("SurvivalStatsPanel") as RectTransform;
-            var objCard = canvasRoot.Find("ObjectiveCard") as RectTransform;
-            var clockCard = canvasRoot.Find("DayShiftClockCard") as RectTransform;
-            var journalBtn = canvasRoot.Find("BtnOpenJournal") as RectTransform;
-            var minimap = canvasRoot.Find("CampusMinimapHud") as RectTransform;
-            var bottomBar = canvasRoot.Find("BottomControlsBar") as RectTransform;
-            var phoneBtn = canvasRoot.Find("BtnPhoneHud") as RectTransform;
-
-            if (studentCard == null || statsPanel == null || objCard == null || clockCard == null ||
-                journalBtn == null || minimap == null || bottomBar == null || phoneBtn == null)
+            // Four-corner layout (refactor-hud-phone-jobs): StudentCard is merged into the stats header and
+            // the bottom controls bar moved into the pause menu.
+            string[] names = { "SurvivalStatsPanel", "DayShiftClockCard", "CampusMinimapHud", "ObjectiveCard",
+                "BtnPhoneHud", "BtnOpenJournal", "BtnPauseMenu" };
+            var rects = new RectTransform[names.Length];
+            for (int k = 0; k < names.Length; k++)
+            {
+                rects[k] = canvasRoot.Find(names[k]) as RectTransform;
+                if (rects[k] == null) return false;
+            }
+            if (canvasRoot.Find("StudentCard") != null || canvasRoot.Find("BottomControlsBar") != null)
                 return false;
 
-            return !Overlaps(studentCard, statsPanel)
-                && !Overlaps(statsPanel, objCard)
-                && !Overlaps(objCard, minimap)
-                && !Overlaps(clockCard, journalBtn)
-                && !Overlaps(minimap, bottomBar)
-                && !Overlaps(bottomBar, phoneBtn);
+            for (int a = 0; a < rects.Length; a++)
+                for (int b = a + 1; b < rects.Length; b++)
+                    if (Overlaps(rects[a], rects[b])) return false;
+            return true;
         }
 
         static bool Overlaps(RectTransform a, RectTransform b)

@@ -5,6 +5,7 @@ using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.Journal;
 using TMPro;
+using HocKyDauTien.Game.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -133,6 +134,7 @@ namespace HocKyDauTien.Game.Dialogue
 
             activeGraph = graph;
             pendingEffects.Clear();
+            UiModal.BringToFront(dialogueRoot);
             if (dialogueRoot != null) dialogueRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
             ShowNode(startNode);

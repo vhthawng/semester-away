@@ -63,6 +63,8 @@ namespace HocKyDauTien.Game.UI.Survival
         float targetSanityRatio = 1f;
         float targetKnowledgeRatio;
         float toastTimer;
+        const int MaxPendingToasts = 3;
+        readonly Queue<(string message, ToastSeverity severity)> pendingToasts = new Queue<(string, ToastSeverity)>();
         string lastClockText = "";
         HudSpotlightOverlay spotlightOverlay;
 
@@ -210,7 +212,14 @@ namespace HocKyDauTien.Game.UI.Survival
             {
                 toastTimer -= dt;
                 if (toastTimer <= 0f && systemToastRoot != null)
+                {
                     systemToastRoot.SetActive(false);
+                    if (pendingToasts.Count > 0)
+                    {
+                        var next = pendingToasts.Dequeue();
+                        ShowSystemToast(next.message, next.severity);
+                    }
+                }
             }
 
             // Animate floating stat delta popups
@@ -421,9 +430,29 @@ namespace HocKyDauTien.Game.UI.Survival
             return HudHighlightPulse.Play(label, label.transform.parent as RectTransform, seconds);
         }
 
+        /// <summary>
+        /// One toast row under the clock: a new message waits for the visible one to finish
+        /// (same text just refreshes its timer) so toasts never stack in several places.
+        /// </summary>
         void HandleSystemToast(string message, ToastSeverity severity)
         {
             if (systemToastRoot == null || systemToastText == null) return;
+            bool busy = systemToastRoot.activeSelf && toastTimer > 0f;
+            if (busy && systemToastText.text != message)
+            {
+                if (pendingToasts.Count >= MaxPendingToasts) pendingToasts.Dequeue();
+                pendingToasts.Enqueue((message, severity));
+                return;
+            }
+            ShowSystemToast(message, severity);
+        }
+
+        public int PendingToastCount => pendingToasts.Count;
+        public string DisplayedToastText => systemToastRoot != null && systemToastRoot.activeSelf && systemToastText != null
+            ? systemToastText.text : "";
+
+        void ShowSystemToast(string message, ToastSeverity severity)
+        {
             systemToastText.text = message;
             if (systemToastBg != null)
             {

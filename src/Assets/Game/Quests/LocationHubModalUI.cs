@@ -343,6 +343,7 @@ namespace HocKyDauTien.Game.Quests
 
         void Awake()
         {
+            UiModal.CloseOnBackdrop(modalRoot, Close);
             BindRuntimeListeners();
         }
 

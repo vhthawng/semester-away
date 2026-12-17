@@ -68,42 +68,9 @@ namespace HocKyDauTien.Game.Editor
                 explorer.gameObject.AddComponent<WorldClickInteractor>().Configure(explorer, cam);
             }
 
-            // Reflow top-left / bottom HUD anchors so SurvivalStatsPanel never overlaps Chapter 1 cards
-            var studentCard = canvas.transform.Find("StudentCard") as RectTransform;
-            if (studentCard != null)
-            {
-                studentCard.anchoredPosition = new Vector2(20f, -18f);
-                studentCard.sizeDelta = new Vector2(360f, 70f);
-                var detailTmp = studentCard.Find("StudentDetail")?.GetComponent<TextMeshProUGUI>();
-                if (detailTmp != null) detailTmp.fontSize = 11.2f;
-            }
-
-            var objCard = canvas.transform.Find("ObjectiveCard") as RectTransform;
-            if (objCard != null)
-            {
-                objCard.anchoredPosition = new Vector2(20f, -264f);
-                objCard.sizeDelta = new Vector2(336f, 94f);
-            }
-
-            var memToast = canvas.transform.Find("MemoryToast") as RectTransform;
-            if (memToast != null)
-                memToast.anchoredPosition = new Vector2(-22f, -134f);
-
-            var bottomBar = canvas.transform.Find("BottomControlsBar") as RectTransform;
-            if (bottomBar != null)
-            {
-                bottomBar.anchoredPosition = new Vector2(40f, 16f);
-                bottomBar.sizeDelta = new Vector2(720f, 40f);
-                var hintTxt = bottomBar.Find("HintText")?.GetComponent<TextMeshProUGUI>();
-                if (hintTxt != null)
-                {
-                    hintTxt.text = "WASD (8 hướng) · Shift: Chạy nhanh · E / Click: Tương tác · P: Điện thoại · Tab: Sổ · Esc: Tạm dừng";
-                    hintTxt.fontSize = 12f;
-                }
-            }
-
             // Layer Survival HUD + DayCycle Lighting + Overthinking VFX
             SurvivalHudBuilder.BuildSurvivalOverlayKit(canvas, explorer, cam, out var survivalHud, out _, out _);
+            ExplorationHudLayout.Apply(canvas, hasMinimap: minimapHud != null);
 
             var catalog = AssetDatabase.LoadAssetAtPath<CharacterAppearanceCatalog>(CharacterCreateSceneBuilder.CatalogPath);
             CharacterCreateSceneBuilder.RefreshRidingSpritesOnCatalog(catalog);

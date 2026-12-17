@@ -120,6 +120,7 @@ namespace HocKyDauTien.Game.Journal
                 }
             }
 
+            UiModal.CloseOnBackdrop(modalRoot, Close);
             if (modalRoot != null) modalRoot.SetActive(false);
         }
 
@@ -145,6 +146,7 @@ namespace HocKyDauTien.Game.Journal
         {
             if (!InputContextManager.CanToggleJournal && !IsOpen) return;
             if (forcedTab.HasValue) activeTab = Mathf.Clamp(forcedTab.Value, 0, 1);
+            UiModal.BringToFront(modalRoot);
             if (modalRoot != null) modalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Journal);
             RefreshView();

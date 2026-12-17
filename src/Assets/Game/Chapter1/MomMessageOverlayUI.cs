@@ -3,6 +3,7 @@ using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Journal;
 using TMPro;
+using HocKyDauTien.Game.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -64,6 +65,7 @@ namespace HocKyDauTien.Game.Chapter1
             if (portraitImage != null && catalog != null && catalog.momPortrait != null)
                 portraitImage.sprite = catalog.momPortrait;
 
+            UiModal.BringToFront(modalRoot);
             if (modalRoot != null) modalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
         }

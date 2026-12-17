@@ -10,6 +10,7 @@ using HocKyDauTien.Game.Quests;
 using HocKyDauTien.Game.Story;
 using HocKyDauTien.Game.UI.Survival;
 using TMPro;
+using HocKyDauTien.Game.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -199,6 +200,11 @@ namespace HocKyDauTien.Game.DormStreet
             if (btnKitchenCookNoodle != null) btnKitchenCookNoodle.onClick.AddListener(HandleKitchenCookNoodle);
             if (btnCloseKitchen != null) btnCloseKitchen.onClick.AddListener(CloseAllModals);
 
+            UiModal.CloseOnBackdrop(sleepModalRoot, CloseAllModals);
+            UiModal.CloseOnBackdrop(busModalRoot, CloseAllModals);
+            UiModal.CloseOnBackdrop(practiceModalRoot, CloseAllModals);
+            UiModal.CloseOnBackdrop(fridgeModalRoot, CloseAllModals);
+            UiModal.CloseOnBackdrop(kitchenModalRoot, CloseAllModals);
             if (sleepModalRoot != null) sleepModalRoot.SetActive(false);
             if (busModalRoot != null) busModalRoot.SetActive(false);
             if (practiceModalRoot != null) practiceModalRoot.SetActive(false);
@@ -463,6 +469,7 @@ namespace HocKyDauTien.Game.DormStreet
         public void OpenFridgeModal()
         {
             RefreshFridgeModal();
+            UiModal.BringToFront(fridgeModalRoot);
             if (fridgeModalRoot != null) fridgeModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
         }
@@ -514,6 +521,7 @@ namespace HocKyDauTien.Game.DormStreet
         public void OpenKitchenModal()
         {
             RefreshKitchenModal();
+            UiModal.BringToFront(kitchenModalRoot);
             if (kitchenModalRoot != null) kitchenModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
         }
@@ -603,6 +611,7 @@ namespace HocKyDauTien.Game.DormStreet
                 btnSleepMorning.interactable = canEndDay;
             }
 
+            UiModal.BringToFront(sleepModalRoot);
             if (sleepModalRoot != null) sleepModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
         }
@@ -653,6 +662,7 @@ namespace HocKyDauTien.Game.DormStreet
             if (btnStartQ7BusChase != null)
                 btnStartQ7BusChase.interactable = !mustSleep;
 
+            UiModal.BringToFront(busModalRoot);
             if (busModalRoot != null) busModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
         }
@@ -688,6 +698,7 @@ namespace HocKyDauTien.Game.DormStreet
         public void OpenPracticeBoardModal()
         {
             RefreshPracticeBoardLabels();
+            UiModal.BringToFront(practiceModalRoot);
             if (practiceModalRoot != null) practiceModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
         }

@@ -116,14 +116,6 @@ namespace HocKyDauTien.Game.Editor
                 woodBtnNormalSp, greenBtnSp, sectionBoxSp,
                 out var hudComponent, out var objTitleTxt, out var objDetailTxt, out var pauseHudBtn);
 
-            // Push Objective Banner neatly below the Survival Stats panel so NOTHING overlaps!
-            var objCard = canvas.transform.Find("ObjectiveCard") as RectTransform;
-            if (objCard != null)
-            {
-                objCard.anchoredPosition = new Vector2(20f, -270f);
-                objCard.sizeDelta = new Vector2(336f, 112f);
-            }
-
             // Attach A2 Survival HUD + DayCycle Lighting + Overthinking VFX!
             SurvivalHudBuilder.BuildSurvivalOverlayKit(canvas, explorer, cam, out var survivalHud, out _, out _);
 
@@ -132,22 +124,12 @@ namespace HocKyDauTien.Game.Editor
             hudComponent.Wire(catalog, hudComponent.StudentTitleText, hudComponent.StudentDetailText,
                 null, Chapter1SceneBuilder.FindChildButton(canvas.transform, "BtnSaveAndMenu"), objDetailTxt, journalBtn, journalUi);
 
-            var bottomHint = UiFactory.CreatePanel("BottomControlsBar", canvas.transform, Color.white, woodBtnNormalSp, false, 1.6f);
-            bottomHint.rectTransform.anchorMin = new Vector2(0.5f, 0f);
-            bottomHint.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            bottomHint.rectTransform.pivot = new Vector2(0.5f, 0f);
-            bottomHint.rectTransform.anchoredPosition = new Vector2(0f, 14f);
-            bottomHint.rectTransform.sizeDelta = new Vector2(780f, 40f);
-            var bhTxt = UiFactory.CreateText("HintText", bottomHint.transform,
-                "WASD (8 hướng) · Shift: Chạy nhanh · E / Click: Tương tác · P: Điện thoại · Tab: Sổ · Esc: Tạm dừng",
-                bodyBold, 12.5f, UiTheme.InkOnWood, TextAlignmentOptions.Center);
-            UiFactory.StretchFill(bhTxt.rectTransform, 14f, 4f, 14f, 4f);
-
             var phoneUi = Chapter1SceneBuilder.BuildPhoneOverlay(canvas.transform, memCatalog, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, slotSelectedSp, woodBtnNormalSp, woodBtnSelectedSp, greenBtnSp, phoneIconSp);
             var pauseMapUi = Chapter1SceneBuilder.BuildPauseAndMapOverlay(canvas.transform, displayFont, displayBold, bodyBold,
                 modalFrameSp, sectionBoxSp, slotNormalSp, slotSelectedSp, woodBtnNormalSp, greenBtnSp);
-            pauseHudBtn.onClick.AddListener(pauseMapUi.OpenPause);
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(pauseHudBtn.onClick, pauseMapUi.OpenPause);
+            ExplorationHudLayout.Apply(canvas, hasMinimap: false);
 
             // Build A3 Cozy Wood Modals: Sleep, VinBus 08, Fridge & Kitchen & unified Location Hub Modal
             BuildSleepModal(canvas.transform, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp,

@@ -18,6 +18,12 @@ namespace HocKyDauTien.Game.UI
         [SerializeField] UnityEngine.UI.Button journalButton;
         [SerializeField] MemoryJournalUI memoryJournal;
         [SerializeField] TextMeshProUGUI statusText;
+        [SerializeField] bool compactHeader;
+
+        public bool CompactHeader => compactHeader;
+
+        /// <summary>One-line "Tên · Quê" header used when the name sits inside the survival stats block.</summary>
+        public void SetCompactHeader(bool compact) => compactHeader = compact;
 
         public TextMeshProUGUI StudentTitleText => studentTitleText;
         public TextMeshProUGUI StudentDetailText => studentDetailText;
@@ -74,6 +80,16 @@ namespace HocKyDauTien.Game.UI
             string outfitName = catalog != null && catalog.FindOutfit(profile.outfitId) != null
                 ? catalog.FindOutfit(profile.outfitId).displayName
                 : profile.outfitId;
+
+            if (compactHeader)
+            {
+                // Exploration HUD header inside the stats block: "Tên · Quê" on one line.
+                if (studentTitleText != null)
+                    studentTitleText.text = $"{profile.playerName}  <size=82%><color=#E8DCC4>· {GameIds.HometownDisplayName(profile.hometown)}</color></size>";
+                if (studentDetailText != null)
+                    studentDetailText.text = "";
+                return;
+            }
 
             if (studentTitleText != null)
                 studentTitleText.text = profile.playerName;

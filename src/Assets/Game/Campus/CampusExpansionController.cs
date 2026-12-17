@@ -11,6 +11,7 @@ using HocKyDauTien.Game.Quests;
 using HocKyDauTien.Game.Story;
 using HocKyDauTien.Game.UI.Survival;
 using TMPro;
+using HocKyDauTien.Game.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -102,6 +103,8 @@ namespace HocKyDauTien.Game.Campus
             if (btnBoardBus != null) btnBoardBus.onClick.AddListener(BoardBusToDorm);
             if (btnCloseBus != null) btnCloseBus.onClick.AddListener(CloseAllModals);
 
+            UiModal.CloseOnBackdrop(canteenModalRoot, CloseAllModals);
+            UiModal.CloseOnBackdrop(busModalRoot, CloseAllModals);
             if (canteenModalRoot != null) canteenModalRoot.SetActive(false);
             if (busModalRoot != null) busModalRoot.SetActive(false);
         }
@@ -272,6 +275,7 @@ namespace HocKyDauTien.Game.Campus
         {
             CloseAllModals(resetContext: false);
             RefreshCanteenModalText();
+            UiModal.BringToFront(canteenModalRoot);
             if (canteenModalRoot != null) canteenModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Pause);
         }
@@ -298,6 +302,7 @@ namespace HocKyDauTien.Game.Campus
         {
             CloseAllModals(resetContext: false);
             RefreshBusModalText();
+            UiModal.BringToFront(busModalRoot);
             if (busModalRoot != null) busModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Pause);
         }

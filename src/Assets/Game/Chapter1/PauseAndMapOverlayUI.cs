@@ -1,6 +1,7 @@
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using TMPro;
+using HocKyDauTien.Game.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -33,11 +34,24 @@ namespace HocKyDauTien.Game.Chapter1
         [SerializeField] TextMeshProUGUI mapTargetZoneText;
         [SerializeField] ZoneMapNodeRefs[] mapNodes;
 
+        [Header("Phím điều khiển")]
+        [SerializeField] Button openControlsButton;
+        [SerializeField] GameObject controlsModalRoot;
+        [SerializeField] Button closeControlsButton;
+
         [SerializeField] Sprite normalTileSprite;
         [SerializeField] Sprite activeTileSprite;
 
         public bool IsPauseOpen => pauseModalRoot != null && pauseModalRoot.activeSelf;
         public bool IsMapOpen => mapModalRoot != null && mapModalRoot.activeSelf;
+        public bool IsControlsOpen => controlsModalRoot != null && controlsModalRoot.activeSelf;
+
+        public void WireControls(Button openBtn, GameObject controlsRoot, Button closeBtn)
+        {
+            openControlsButton = openBtn;
+            controlsModalRoot = controlsRoot;
+            closeControlsButton = closeBtn;
+        }
 
         public void WireReferences(
             GameObject pauseRoot, Button resBtn, Button mapBtn, Button saveBtn,
@@ -63,6 +77,13 @@ namespace HocKyDauTien.Game.Chapter1
             if (openMapButton != null) openMapButton.onClick.AddListener(OpenMapFromPause);
             if (saveMenuButton != null) saveMenuButton.onClick.AddListener(SaveAndReturnToMenu);
             if (closeMapButton != null) closeMapButton.onClick.AddListener(CloseMapBackToPause);
+            if (openControlsButton != null) openControlsButton.onClick.AddListener(OpenControlsFromPause);
+            if (closeControlsButton != null) closeControlsButton.onClick.AddListener(CloseControlsBackToPause);
+            if (controlsModalRoot != null) controlsModalRoot.SetActive(false);
+
+            UiModal.CloseOnBackdrop(pauseModalRoot, CloseAll);
+            UiModal.CloseOnBackdrop(mapModalRoot, CloseMapBackToPause);
+            UiModal.CloseOnBackdrop(controlsModalRoot, CloseControlsBackToPause);
 
             if (pauseModalRoot != null) pauseModalRoot.SetActive(false);
             if (mapModalRoot != null) mapModalRoot.SetActive(false);
@@ -76,6 +97,11 @@ namespace HocKyDauTien.Game.Chapter1
             if (IsMapOpen)
             {
                 CloseMapBackToPause();
+                return;
+            }
+            if (IsControlsOpen)
+            {
+                CloseControlsBackToPause();
                 return;
             }
             if (IsPauseOpen)
@@ -96,6 +122,7 @@ namespace HocKyDauTien.Game.Chapter1
             if (openMapButton != null) openMapButton.gameObject.SetActive(allowCampusMap);
 
             if (mapModalRoot != null) mapModalRoot.SetActive(false);
+            UiModal.BringToFront(pauseModalRoot);
             if (pauseModalRoot != null) pauseModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Pause);
         }
@@ -106,6 +133,7 @@ namespace HocKyDauTien.Game.Chapter1
             if (slot != null && slot.currentChapter >= 5) return;
 
             if (pauseModalRoot != null) pauseModalRoot.SetActive(false);
+            UiModal.BringToFront(mapModalRoot);
             if (mapModalRoot != null) mapModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Pause);
             RefreshCampusMap();
@@ -118,8 +146,25 @@ namespace HocKyDauTien.Game.Chapter1
             InputContextManager.SetContext(InputContext.Pause);
         }
 
+        public void OpenControlsFromPause()
+        {
+            if (controlsModalRoot == null) return;
+            if (pauseModalRoot != null) pauseModalRoot.SetActive(false);
+            UiModal.BringToFront(controlsModalRoot);
+            controlsModalRoot.SetActive(true);
+            InputContextManager.SetContext(InputContext.Pause);
+        }
+
+        public void CloseControlsBackToPause()
+        {
+            if (controlsModalRoot != null) controlsModalRoot.SetActive(false);
+            if (pauseModalRoot != null) pauseModalRoot.SetActive(true);
+            InputContextManager.SetContext(InputContext.Pause);
+        }
+
         public void CloseAll()
         {
+            if (controlsModalRoot != null) controlsModalRoot.SetActive(false);
             if (mapModalRoot != null) mapModalRoot.SetActive(false);
             if (pauseModalRoot != null) pauseModalRoot.SetActive(false);
             if (InputContextManager.Current == InputContext.Pause)
