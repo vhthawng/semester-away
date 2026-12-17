@@ -78,6 +78,13 @@ namespace HocKyDauTien.Game.Editor
                 return;
             }
 
+            // VinBus 08 ride cutscene layers (Làng Đại học): loaded at runtime via Resources.
+            if (assetPath.StartsWith("Assets/Game/Resources/Cutscenes/VinBusRide/"))
+            {
+                ConfigureSprite(importer, 48f, SpriteAlignment.Custom, new Vector2(0.5f, 0f), Vector4.zero);
+                return;
+            }
+
             if (assetPath.StartsWith("Assets/Game/UI/Common/Sprites/CozyWood/"))
             {
                 Vector4 border = Vector4.zero;

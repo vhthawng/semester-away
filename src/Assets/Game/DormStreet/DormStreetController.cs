@@ -686,6 +686,14 @@ namespace HocKyDauTien.Game.DormStreet
 
             CloseAllModals();
 
+            // Short skippable ride through Làng Đại học, then load the campus.
+            VinBusRideCutscene.Play(VinBusRideDirection.DormToCampus,
+                busInfoText != null ? busInfoText.font : null,
+                LoadCampusAfterRide);
+        }
+
+        void LoadCampusAfterRide()
+        {
             // Seamless bridge to Person B's Scene_Campus (falls back to Chapter1_FirstDay until Scene_Campus is merged)
             if (Application.CanStreamedLevelBeLoaded(GameIds.SCENE_CAMPUS))
                 SceneManager.LoadScene(GameIds.SCENE_CAMPUS);

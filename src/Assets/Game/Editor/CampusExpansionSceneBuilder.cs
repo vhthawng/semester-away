@@ -28,6 +28,9 @@ namespace HocKyDauTien.Game.Editor
     {
         public const string CampusScenePath = "Assets/Game/Scenes/Scene_Campus.unity";
 
+        // Base Y of the VinBus 08 shelter on the south sidewalk (road spans y ≈ -22.2..-19.8).
+        public const float CampusBusStopSouthY = -24.0f;
+
         [MenuItem("Học Kỳ Đầu Tiên/09 - Build Scene_Campus (Member B2)")]
         public static void BuildCampusSceneFromMenu() => BuildCampusScene();
 
@@ -243,8 +246,11 @@ namespace HocKyDauTien.Game.Editor
             AddWorldLabel(idDeskGo.transform, "Tòa Điều Hành · Thẻ SV", labelFont, new Vector3(0f, 1.85f, 0f));
             idDeskGo.AddComponent<StudentIdDeskInteractable>().Configure(ctrl);
 
-            var busStopGo = SpawnStationVisual("Campus_VinBus08Stop", DormArt + "bus-shelter-hcmc.png",
-                new Vector3(-7.6f, -19.45f, 0f), 3.4f, false, root);
+            // VinBus 08 stop sits on the far (south) sidewalk across the road, its open side facing the
+            // campus, so the camera sees the back of the shelter. The bus waits in the lane between the
+            // stop and the gate, keeping the original horizontal spacing to the shelter.
+            var busStopGo = SpawnStationVisual("Campus_VinBus08Stop", CampusArt + "bus-shelter-hcmc-back.png",
+                new Vector3(0.2f, CampusBusStopSouthY, 0f), 3.4f, false, root);
             var busStopCol = busStopGo.AddComponent<BoxCollider2D>();
             busStopCol.isTrigger = true;
             busStopCol.size = new Vector2(3.6f, 2.6f);

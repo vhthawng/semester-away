@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fca1cc0f752c1ee45aaf2167b8603507, type: 3}
+  m_Name: VinBusRideArt
+  m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Story.VinBusRideArtSet
+  clouds: {fileID: 21300000, guid: 1ef3bf8ffff1250459d14b064e35fae7, type: 3}
+  skyline: {fileID: 21300000, guid: 8cd7811dd24fca6458d8bbe31b0da918, type: 3}
+  roadsideTrees: {fileID: 21300000, guid: c8374de93c9b8204393da29c648054f6, type: 3}
+  sidewalk: {fileID: 21300000, guid: 35d902378fad0bc4987e9aea309e68a3, type: 3}
+  road: {fileID: 21300000, guid: c3b760cf99ecbda448d274dd24356679, type: 3}
+  nhaVanHoaSinhVien: {fileID: 21300000, guid: 72bd2d85a5fbb36499ece33a5d6b6dc8, type: 3}
+  dhNhanVan: {fileID: 21300000, guid: d5679d09f2801744fa8f1117bbea7035, type: 3}
+  dhBachKhoa: {fileID: 21300000, guid: f769d51d6372fb840affa9c325eb6488, type: 3}
+  dhUit: {fileID: 21300000, guid: e480e68abac9c914c9856598ebaf8047, type: 3}
+  campusGate: {fileID: 21300000, guid: 9f1c86de37c28ed4282e5a8b1efbfeef, type: 3}
+  dormHouse: {fileID: 21300000, guid: 94dc667725f082944be649dec1195f01, type: 3}
+  busBody: {fileID: 21300000, guid: e8aeddb8f0dd56e4e8d65d806b209d23, type: 3}
+  busWheel: {fileID: 21300000, guid: 3ca68df6be9002c49b9f9ddedcdcdfd5, type: 3}
