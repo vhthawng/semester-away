@@ -250,6 +250,9 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             if (title == null || detail == null) return;
 
             string oldTitle = title.text, oldDetail = detail.text;
+            title.text = "Mục tiêu";
+            detail.text = "Ngắn gọn.";
+            Canvas.ForceUpdateCanvases();
             LayoutRebuilder.ForceRebuildLayoutImmediate(card);
             float shortHeight = card.rect.height;
             title.text = "GIAI ĐOẠN 2 — VÒNG LẶP SINH TỒN";
@@ -264,7 +267,7 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             bool inside = detailRect.yMin >= cardRect.yMin - 0.5f && titleRect.yMax <= cardRect.yMax + 0.5f;
             bool fits = title.preferredHeight <= title.rectTransform.rect.height + 1f
                 && detail.preferredHeight <= detail.rectTransform.rect.height + 1f;
-            Assert(card.rect.height > shortHeight && inside && fits && !titleRect.Overlaps(Shrink(detailRect)),
+            Assert(card.rect.height > shortHeight + 1f && inside && fits && !titleRect.Overlaps(Shrink(detailRect)),
                 $"Long objective grows the card ({shortHeight:0} → {card.rect.height:0}), stays inside it and does not overlap");
 
             title.text = oldTitle;

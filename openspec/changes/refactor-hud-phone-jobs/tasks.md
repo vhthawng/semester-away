@@ -46,7 +46,7 @@ Kiểm tra tự động chạy verifier ở chế độ batch, chỉ đọc dòn
 - [ ] 7.1 Bảng đang mở nằm trên toàn bộ HUD; điện thoại, Sổ, tạm dừng và các bảng địa điểm đóng được khi bấm vùng mờ (D9); kiểm chứng: `HudPhoneJobsVerifier` kiểm tra thứ tự vẽ, bấm vùng mờ và bấm thân máy.
 - [ ] 7.2 Minimap tròn không tiêu đề, bản đồ theo nhân vật, chú thích tên tòa chỉ khi ở trong (D10); kiểm chứng: verifier kiểm tra mặt nạ tròn, chú thích ở sân/trong tòa và chấm đích ở viền.
 - [ ] 7.3 Khối chỉ số gọn có chân dung nhân vật (D10); kiểm chứng: verifier kiểm tra kích thước, chân dung có lớp sprite, không chồng lấn ở ba độ phân giải.
-- [ ] 7.4 Ô mục tiêu rộng và tự giãn theo nội dung; kiểm chứng: verifier đặt mục tiêu dài và xác nhận chữ nằm trong ô, không chồng nhau.
+- [x] 7.4 Ô mục tiêu rộng và tự giãn theo nội dung; kiểm chứng: verifier đặt mục tiêu dài và xác nhận chữ nằm trong ô, không chồng nhau.
 - [ ] 7.5 Mũi tên dẫn đường xoay quanh nhân vật; kiểm chứng: verifier đo khoảng cách mũi tên tới nhân vật khi đích ở xa.
 - [ ] 7.6 Người dùng chơi thử lại các điểm 7.1–7.5 (hình ảnh, cảm giác, phím `Esc`).
 
