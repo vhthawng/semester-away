@@ -7,6 +7,7 @@ using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.Dialogue;
 using HocKyDauTien.Game.Exploration;
 using HocKyDauTien.Game.Quests;
+using HocKyDauTien.Game.Story;
 using HocKyDauTien.Game.UI.Survival;
 using TMPro;
 using UnityEngine;
@@ -114,6 +115,10 @@ namespace HocKyDauTien.Game.DormStreet
         public bool IsPracticeModalOpen => practiceModalRoot != null && practiceModalRoot.activeSelf;
         public bool IsFridgeModalOpen => fridgeModalRoot != null && fridgeModalRoot.activeSelf;
         public bool IsKitchenModalOpen => kitchenModalRoot != null && kitchenModalRoot.activeSelf;
+        public string CurrentObjectiveTitle => objectiveTitleText != null ? objectiveTitleText.text : "";
+        public string CurrentObjectiveDetail => objectiveDetailText != null ? objectiveDetailText.text : "";
+        public Vector3 BackpackWorldPos => groundBackpackObj != null ? groundBackpackObj.transform.position : Vector3.zero;
+        public Vector3 StyrofoamBoxWorldPos => groundBoxObj != null ? groundBoxObj.transform.position : Vector3.zero;
 
         public void WireReferences(
             PlayerExplorer explorer, Camera cam, DialogueRunner runner, PhoneOverlayUI phone,
@@ -208,6 +213,7 @@ namespace HocKyDauTien.Game.DormStreet
             GameEventManager.OnCurfewChanged += HandleCurfewChanged;
             GameEventManager.OnDayAdvanced += HandleDayAdvanced;
             GameEventManager.OnFoodBoxDelivered += HandleFoodBoxDelivered;
+            StoryObjectiveOverride.Changed += RefreshObjectiveBanner;
         }
 
         void OnDisable()
@@ -217,6 +223,7 @@ namespace HocKyDauTien.Game.DormStreet
             GameEventManager.OnCurfewChanged -= HandleCurfewChanged;
             GameEventManager.OnDayAdvanced -= HandleDayAdvanced;
             GameEventManager.OnFoodBoxDelivered -= HandleFoodBoxDelivered;
+            StoryObjectiveOverride.Changed -= RefreshObjectiveBanner;
         }
 
         void Start()
@@ -230,7 +237,9 @@ namespace HocKyDauTien.Game.DormStreet
                 player.SurvivalModeEnabled = true;
 
             var slot = GameSession.Instance.CurrentSlot;
-            prologueBonusGranted = slot != null && slot.storyFlags.Contains(GameIds.FLAG_PROLOGUE_DONE);
+            prologueBonusGranted = slot != null
+                && (slot.storyFlags.Contains(GameIds.FLAG_PROLOGUE_DONE)
+                    || slot.storyFlags.Contains(GameIds.FLAG_PROLOGUE_BONUS));
 
             if (slot != null && slot.backpackStoredAtDesk)
             {
@@ -370,16 +379,28 @@ namespace HocKyDauTien.Game.DormStreet
             if (groundBackpackObj != null) groundBackpackObj.SetActive(false);
             player?.Visual?.SetWearingBackpack(true, bpDownSprite, bpUpSprite, bpSideSprite);
 
-            if (!prologueBonusGranted)
-            {
-                prologueBonusGranted = true;
-                var stats = PlayerStatsManager.EnsureInstance();
-                stats.AddCoins(50, "Tiền trợ cấp trong Balo");
-                GameSession.Instance.SaveCurrentSlot();
-                phoneOverlay?.NotifyNewMomMessage(autoOpenPhone: false);
-            }
-            GameEventManager.RaiseSystemToast("Đã đeo Balo tân sinh viên! (+50 Xu · giữ Shift để chạy nhanh)", ToastSeverity.Positive);
+            bool grantedNow = !prologueBonusGranted;
+            if (grantedNow)
+                GrantPrologueBonus();
+            GameEventManager.RaiseSystemToast(
+                grantedNow
+                    ? "Đã đeo Balo tân sinh viên! (+50 Xu · giữ Shift để chạy nhanh)"
+                    : "Đã đeo Balo tân sinh viên! (giữ Shift để chạy nhanh)",
+                ToastSeverity.Positive);
             RefreshObjectiveBanner();
+        }
+
+        void GrantPrologueBonus()
+        {
+            if (prologueBonusGranted) return;
+            prologueBonusGranted = true;
+            var slot = GameSession.Instance.CurrentSlot;
+            if (slot != null && !slot.storyFlags.Contains(GameIds.FLAG_PROLOGUE_BONUS))
+                slot.storyFlags.Add(GameIds.FLAG_PROLOGUE_BONUS);
+            var stats = PlayerStatsManager.EnsureInstance();
+            stats.AddCoins(50, "Tiền trợ cấp trong Balo");
+            GameSession.Instance.SaveCurrentSlot();
+            phoneOverlay?.NotifyNewMomMessage(autoOpenPhone: false);
         }
 
         public void PickupStyrofoamBox()
@@ -620,7 +641,7 @@ namespace HocKyDauTien.Game.DormStreet
                 string fareLine = stats.FastTravelDormUnlocked
                     ? "<color=#24573A><b>✓ Đã mở khóa Fast-Travel miễn phí (từ Q7)!</b></color>"
                     : (!stats.HasStudentCard
-                        ? "Lượt đầu nhập học: <b>Miễn phí</b> + tự động làm <b>Thẻ SV Nhựa KHTN</b> tại cổng trường!"
+                        ? "Lượt đầu nhập học: <b>Miễn phí</b>. Sang trường, ghé <b>Tòa Điều Hành</b> cạnh cổng trường nhận <b>Thẻ SV Nhựa KHTN</b>!"
                         : "Giá vé VinBus 08: <b>7 Xu / lượt</b> (Hoàn thành Q7 để mở Fast-Travel miễn phí).");
                 busInfoText.text =
                     "<b>TUYẾN XE BUÝT ĐIỆN VINBUS 08</b>\n" +
@@ -643,13 +664,12 @@ namespace HocKyDauTien.Game.DormStreet
             if (!freeRide && !stats.TrySpendCoins(7, "Vé VinBus 08", out _))
                 return;
 
-            if (!stats.HasStudentCard)
-                stats.GrantStudentCard();
-
+            // Student ID is issued at Tòa Điều Hành (Campus_StudentIdDesk) in Scene_Campus,
+            // not automatically on the first bus ride, so the campus onboarding step can guide the player there.
             var slot = GameSession.Instance.CurrentSlot;
             if (slot != null)
             {
-                slot.currentAreaId = GameIds.AREA_01;
+                slot.currentAreaId = GameIds.SCENE_CAMPUS;
                 slot.safeSpawnId = "entrance";
                 GameSession.Instance.SaveCurrentSlot();
             }
@@ -750,13 +770,7 @@ namespace HocKyDauTien.Game.DormStreet
         void HandleDialogueCompleted(string dialogueId)
         {
             if ((dialogueId == "DIA_DORM_PROLOGUE_BD" || dialogueId == "DIA_DORM_PROLOGUE_QNG") && !prologueBonusGranted)
-            {
-                prologueBonusGranted = true;
-                var stats = PlayerStatsManager.EnsureInstance();
-                stats.AddCoins(50, "Tiền trợ cấp ngày đầu");
-                GameSession.Instance.SaveCurrentSlot();
-                phoneOverlay?.NotifyNewMomMessage(autoOpenPhone: false);
-            }
+                GrantPrologueBonus();
 
             RefreshLandladyState();
             RefreshObjectiveBanner();
@@ -793,6 +807,13 @@ namespace HocKyDauTien.Game.DormStreet
             var slot = GameSession.Instance.CurrentSlot;
             if (slot == null) return;
 
+            if (StoryObjectiveOverride.HasOverride)
+            {
+                if (objectiveTitleText != null) objectiveTitleText.text = StoryObjectiveOverride.Title;
+                if (objectiveDetailText != null) objectiveDetailText.text = StoryObjectiveOverride.Detail;
+                return;
+            }
+
             bool prologueDone = slot.storyFlags.Contains(GameIds.FLAG_PROLOGUE_DONE);
             bool dormUnlocked = slot.storyFlags.Contains(GameIds.FLAG_DORM_UNLOCKED);
             bool hasCard = slot.hasStudentCard;
@@ -811,7 +832,7 @@ namespace HocKyDauTien.Game.DormStreet
                 else if (DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep)
                     objectiveDetailText.text = $"• Đã quá 17:30 chiều! Vào Phòng trọ P.204 lên giường ngủ để kết thúc Ngày {DayCycleManager.Instance.DayIndex} (trừ khi đi khám phá Khu vực cấm).";
                 else if (!hasCard)
-                    objectiveDetailText.text = "• [Trạm VinBus 08] Lên xe buýt điện 08 sang KHTN CS2 nhận Thẻ SV Nhựa & tìm lớp B204!";
+                    objectiveDetailText.text = "• [Trạm VinBus 08] Lên xe buýt điện 08 sang KHTN CS2, ghé Tòa Điều Hành nhận Thẻ SV rồi tìm lớp B204!";
                 else
                     objectiveDetailText.text = "• Cân bằng Xu · Thể lực · Tinh thần · Kiến thức (/300). Ghé Quán nước vỉa hè, Góc pha chế hoặc Ban công P.204!";
             }

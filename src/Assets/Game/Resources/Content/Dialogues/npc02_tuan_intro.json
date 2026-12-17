@@ -6,7 +6,23 @@
       "id": "start",
       "speakerId": "NPC-02",
       "speakerName": "Anh Tuấn (Khóa trên · FIT)",
-      "text": "Ủa, tân sinh viên mới nhập học hả em? Anh là Tuấn, năm ba bên CNTT, hay phụ hoạt động CLB với trực gần căng tin.",
+      "text": "Ủa, tân sinh viên mới nhập học hả em? Anh là Tuấn, năm ba bên CNTT, hay trực gần căn tin.",
+      "nextNodeId": "guide_canteen",
+      "choices": []
+    },
+    {
+      "id": "guide_canteen",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên · FIT)",
+      "text": "Mới từ {hometown} vào chắc còn lạ đường. Căn tin nằm ngay dãy nhà phía sau sân đó, bánh mì với cơm tấm nóng hổi, ăn xong hồi Thể lực liền.",
+      "nextNodeId": "guide_map",
+      "choices": []
+    },
+    {
+      "id": "guide_map",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên · FIT)",
+      "text": "Còn đi đường thì nhìn bản đồ nhỏ góc trái: chấm vàng có dấu <b>!</b> là chỗ cần tới. Nhiệm vụ nào sáng đèn thì ghé làm, xong có Xu với Kiến thức liền. Cứ từ từ rồi quen thôi!",
       "nextNodeId": "ask_tuan",
       "choices": []
     },
@@ -14,11 +30,11 @@
       "id": "ask_tuan",
       "speakerId": "NPC-02",
       "speakerName": "Anh Tuấn (Khóa trên · FIT)",
-      "text": "Mới từ {hometown} vào chắc còn lạ đường. Nếu cần hỏi sách thư viện hay quán ăn ngon trong căng tin cứ kiếm anh nha {playerName}!",
+      "text": "Nếu cần hỏi sách thư viện hay quán ăn ngon trong căn tin cứ kiếm anh nha {playerName}!",
       "nextNodeId": "",
       "choices": [
         {
-          "text": "Dạ em cảm ơn anh Tuấn! Mai mốt có hoạt động CLB cho em tham gia với nha.",
+          "text": "Dạ em cảm ơn anh Tuấn! Mai mốt có gì cần em cứ hỏi anh nha.",
           "nextNodeId": "reply_warm",
           "effect": {
             "relationshipEventId": "REL_NPC02_LVL02",
@@ -48,7 +64,7 @@
       "id": "reply_normal",
       "speakerId": "NPC-02",
       "speakerName": "Anh Tuấn (Khóa trên · FIT)",
-      "text": "Không có chi! Rảnh ghé căng tin uống ly trà đào với tụi anh cho mát nha {playerName}.",
+      "text": "Không có chi! Rảnh ghé căn tin uống ly trà đào với tụi anh cho mát nha {playerName}.",
       "nextNodeId": "",
       "choices": [],
       "onFinishEffect": {

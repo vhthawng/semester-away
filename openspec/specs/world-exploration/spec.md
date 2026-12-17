@@ -2,93 +2,87 @@
 
 ## Purpose
 
-Tạo không gian trường và tuyến khám phá dễ định hướng, cho phép người chơi đi lại, tương tác và xem bản đồ mà không mở sai tiến trình câu chuyện.
+Tạo không gian đi lại và định hướng tại khuôn viên KHTN Cơ sở 2 Đông Hòa, Xóm trọ Làng Đại học và Bến xe Miền Đông, cho phép người chơi di chuyển 8 hướng, tương tác và xem bản đồ/minimap mà không mở sai tiến trình.
 
-Nguồn: [GDD](../../../Nhom13-Proposal.md) 4.2–4.3, 5.4, 6.1–6.7, 9.5 (F-CAMPUS/F-MAP). Trạng thái: yêu cầu mục tiêu P0, chưa triển khai.
+Nguồn: [kế hoạch GĐ1–GĐ2](../../../docs/ke-hoach-gd1-gd2-2-nguoi.md) mục I–II.4 và [new-proposal.md](../../../new-proposal.md). Trạng thái: yêu cầu milestone GĐ1–GĐ2.
 
 ## Requirements
 
-### Requirement: Giản lược toàn khuôn viên
+### Requirement: Các cảnh và khu vực GĐ1–GĐ2
 
-Game SHALL thể hiện ngoại thất toàn khuôn viên KHTN cơ sở 2 theo khảo sát được xác nhận; chỉ dựng nội thất phục vụ gameplay/câu chuyện.
+Game SHALL có các cảnh `Scene_HometownStation` (bến xe/quê khởi hành), `Scene_DormStreet` (Bến xe Miền Đông, trạm buýt tuyến 08, Xóm trọ, phòng trọ cá nhân, quán trà đá vỉa hẻ) và `Scene_Campus` (khuôn viên KHTN Cơ sở 2 Đông Hòa). `Scene_Campus` SHALL gồm Cổng trường kèm bàn nhận Thẻ sinh viên và trạm buýt 08, Tòa B ba tầng với lớp `B204`, Căn-tin, Thư viện, Hồ trung tâm/Công viên và Bãi giữ xe. Không còn khu `AREA-06` Quán nước/CLB hay cổng chuyển Chương 2 cũ.
 
-#### Scenario: Đối chiếu khuôn viên
+#### Scenario: Di chuyển giữa các khu vực
 
-- **GIVEN** danh sách khối nhà và lối đi đã được nhóm xác nhận theo D-03
-- **WHEN** đối chiếu bản đồ chơi với danh sách đó
-- **THEN** ngoại thất có đủ phạm vi; sáu điểm hoạt động không được dùng thay cho toàn bộ khối nhà.
+- **WHEN** người chơi đi qua trạm buýt tuyến 08 hoặc cổng trường/xóm trọ
+- **THEN** game chuyển đúng cảnh và giữ nguyên nhân vật, quê, chỉ số, Kỷ niệm và tiến trình của ô lưu đang chơi.
 
-### Requirement: Sáu địa điểm hoạt động
+#### Scenario: Nhận diện các địa điểm chính
 
-Game SHALL có cổng trường, sân/hành lang, giảng đường, thư viện, căng tin, quán nước/khu sinh hoạt làm sáu địa điểm hoạt động chính.
+- **WHEN** người chơi khám phá khuôn viên hoặc Xóm trọ
+- **THEN** có thể nhận diện Cổng trường, trạm buýt 08, Tòa B/B204, Căn-tin, Thư viện, Hồ trung tâm/Công viên, Bãi giữ xe, Bến xe Miền Đông, phòng trọ và quán trà đá bằng bối cảnh, biển báo hoặc chỉ dẫn.
 
-#### Scenario: Nhận ra điểm đến
+### Requirement: Di chuyển 8 hướng và chạy nhanh
 
-- **WHEN** người chơi khám phá trường
-- **THEN** có thể nhận diện sáu địa điểm bằng bối cảnh, biển hoặc chỉ dẫn; mỗi nơi phục vụ nội dung đã định cho nó.
+Game SHALL cho người chơi di chuyển 8 hướng bằng `WASD`/phím mũi tên; giữ `Shift` để chạy nhanh và tiêu hao Thể lực theo thời gian. Khi Thể lực bằng 0, chạy nhanh bị khóa và tốc độ giảm theo trạng thái Kiệt sức.
 
-### Requirement: Khám phá và tương tác tại địa điểm
+#### Scenario: Chạy nhanh tiêu hao Thể lực
 
-Game SHALL cho người chơi di chuyển trong không gian 2D và tương tác với NPC, chỉ dẫn, điểm hoạt động và lối chuyển cảnh phục vụ câu chuyện.
+- **WHEN** người chơi giữ `Shift` để di chuyển khi còn Thể lực
+- **THEN** nhân vật chạy nhanh hơn và thanh Thể lực giảm dần; thả `Shift` hoặc hết Thể lực thì trở lại tốc độ tương ứng trạng thái.
 
-#### Scenario: Tiếp cận hoạt động
+### Requirement: Tương tác tại địa điểm
 
-- **GIVEN** hoạt động đã mở theo chương
-- **WHEN** người chơi đến địa điểm và thực hiện thao tác tương tác hợp lệ
-- **THEN** nội dung tương ứng có thể bắt đầu, không yêu cầu hành trang tự do hoặc tài nguyên tiền tệ.
+Game SHALL cho người chơi tương tác bằng `E` hoặc Click với NPC, biển chỉ dẫn, điểm nhiệm vụ lặp lại, quầy ăn Căn-tin, giường ngủ, bàn nhận Thẻ sinh viên, trạm buýt và lối chuyển cảnh phục vụ câu chuyện.
 
-### Requirement: Bản đồ trường tĩnh theo khu
+#### Scenario: Tương tác đúng mục tiêu
 
-Game SHALL cung cấp bản đồ tĩnh toàn trường từ menu tạm dừng, ghi tên khu, khu hiện tại và khu mục tiêu; không ghim chính xác cửa/kệ/NPC hoặc tự vẽ đường.
+- **WHEN** người chơi đứng gần một đối tượng tương tác hợp lệ và nhấn `E`
+- **THEN** hành động tương ứng được kích hoạt một lần, không tác động xuyên sang đối tượng khác hoặc cảnh phía sau UI.
 
-#### Scenario: Xem bản đồ tại ngoại thất hoặc nội thất trường
+### Requirement: Minimap trực tiếp và bản đồ trường tĩnh
 
-- **GIVEN** người chơi ở khuôn viên hoặc nội thất thuộc trường trong chương 1–4
-- **WHEN** mở tạm dừng rồi chọn Bản đồ trường
-- **THEN** sơ đồ hiện đúng khu hiện tại và khu mục tiêu, nhất quán với cảnh chơi.
+Game SHALL hiển thị minimap góc dưới trái trong lúc khám phá khuôn viên, thể hiện vị trí người chơi, tầng hiện tại (khi ở Tòa B), mục tiêu dẫn nhập và các dấu nhiệm vụ lặp lại kèm trạng thái sẵn sàng/hồi chiêu. Menu tạm dừng (`Esc`) SHALL có **Bản đồ trường** tĩnh ghi khu hiện tại và khu mục tiêu, đóng bản đồ trả về menu tạm dừng, và mục này SHALL ẩn khi ở nhánh quê.
 
-#### Scenario: Mục tiêu chưa có khu duy nhất
+#### Scenario: Minimap chỉ mục tiêu dẫn nhập
 
-- **WHEN** mục tiêu đang theo dõi chưa xác định một khu duy nhất
-- **THEN** bản đồ ghi NPC/việc cần hỏi thay vì đặt dấu ở một khu suy đoán.
+- **WHEN** người chơi đang ở bước nhận Thẻ sinh viên hoặc bước tìm lớp B204
+- **THEN** minimap và biển `!` vàng chỉ tới bàn Thẻ sinh viên ở Tòa Điều Hành hoặc tới Tòa B; khi buổi học đầu tiên hoàn tất, dấu dẫn nhập tắt và minimap trở lại đánh dấu nhiệm vụ lặp lại.
 
-### Requirement: Đóng bản đồ về tạm dừng
+#### Scenario: Xem bản đồ tại khuôn viên hoặc nội thất trường
 
-Game SHALL trả về menu tạm dừng khi đóng bản đồ trường và giữ gameplay ở trạng thái dừng.
+- **WHEN** người chơi mở tạm dừng rồi chọn Bản đồ trường
+- **THEN** sơ đồ hiện đúng khu hiện tại và khu mục tiêu; đóng bản đồ quay lại menu tạm dừng và gameplay vẫn dừng.
 
-#### Scenario: Đóng bảng bản đồ
+#### Scenario: Tạm dừng ở nhánh quê
 
-- **WHEN** người chơi đóng bản đồ đang mở từ menu tạm dừng
-- **THEN** menu tạm dừng hiện lại; gameplay chưa tự tiếp tục.
+- **WHEN** người chơi mở tạm dừng khi đang ở cảnh quê
+- **THEN** không có mục Bản đồ trường; minimap khuôn viên không hiện đè lên cảnh quê.
 
-### Requirement: Không mở bản đồ trường ở quê
+### Requirement: Tòa B ba tầng và lớp B204
 
-Game SHALL ẩn mục Bản đồ trường trong chương 5 ở cả hai nhánh quê; P0 không có bản đồ quê, mini-map thường trực hoặc tự dẫn đường.
+Game SHALL dựng Tòa B gồm ba tầng hành lang (`B101–B104`, `B201–B204`, `B301–B304`) nối bằng cầu thang lên/xuống, có ban công nhìn ra khuôn viên; lớp `B204` ở Tầng 2 là nơi diễn ra buổi học đầu tiên với Giảng viên (`NPC-LECTURER`), Vy (`NPC-01`) và vết phấn `"Chào lớp mới!"` sau khi hoàn thành `Q-01`.
 
-#### Scenario: Tạm dừng ở mỗi quê
+#### Scenario: Tìm đúng lớp B204
 
-- **WHEN** người chơi mở tạm dừng ở Bình Định hoặc Quảng Ngãi trong chương 5
-- **THEN** không có mục Bản đồ trường và không hiển thị vị trí ở quê lên sơ đồ trường.
+- **WHEN** người chơi vào Tòa B và đi cầu thang lên Tầng 2 tới cửa `B204`
+- **THEN** chọn đúng phòng mở buổi học đầu tiên; chọn sai phòng hoặc sai tầng hiện phản hồi hướng dẫn và cho thử lại ngay tại hành lang.
 
-## Thiết kế đề xuất từ nguồn
+### Requirement: Điện thoại và lịch học
 
-Định danh địa điểm được giữ để truy vết; bố cục, lối vào/nội thất và ma trận hoạt động chi tiết cần chốt cùng [D-03/D-05](../../decisions.md).
+Game SHALL có Điện thoại mở bằng `P` gồm tab Tin nhắn của Mẹ (`FAM-01`) và tab Lịch học KHTN (ghi `B204 — Tầng 2, Tòa B`), kèm chấm đỏ khi có tin chưa đọc.
 
-| ID | Địa điểm | Chương có hoạt động theo ma trận đề xuất 6.2 |
-| --- | --- | --- |
-| AREA-01 | Cổng | 1 |
-| AREA-02 | Sân/hành lang | 1, 2, 4 |
-| AREA-03 | Giảng đường | 1, 4 |
-| AREA-04 | Thư viện | 3, 4 |
-| AREA-05 | Căng tin | 2–4; Q-08 tùy chọn |
-| AREA-06 | Quán nước/khu sinh hoạt | 2 |
-| AREA-07/08 | Bình Định/Quảng Ngãi | 5, chỉ nhánh đã chọn |
+#### Scenario: Xem lịch học và tin nhắn
 
-- Sáu khu trường có thể đi dạo trong chương 1–4 dù chưa có hoạt động mới; quest mở theo chương, không khóa cửa vô lý. Đây là chi tiết ma trận đề xuất.
-- Sân làm nút giao nối các nhánh; 8–9 scene chỉ là inventory dự kiến. Không bắt buộc mọi nội thất là một Unity scene riêng.
-- [D-15](../../decisions.md): WASD/mũi tên, tốc độ cố định, chuẩn hóa hướng chéo, va chạm vật cản/biên, khoảng cách và ưu tiên tương tác, camera bám/che khuất là thiết kế cần xác nhận trước khi khóa hành vi chi tiết. Ước lượng sân→địa điểm 30–60 giây chưa đo.
-- Dấu vết môi trường sau quest và ánh sáng theo cảnh: D-14 và presentation-interface. Không thêm chạy, stamina, nhảy hoặc fast travel.
+- **WHEN** người chơi bấm `P` để mở Điện thoại
+- **THEN** xem được tin nhắn ngày đầu của Mẹ và lịch học có `B204`; đóng Điện thoại trả điều khiển về khám phá.
+
+## Thiết kế nguồn
+
+- Cảnh, khu vực và nhiệm vụ theo từng địa điểm: [kế hoạch GĐ1–GĐ2](../../../docs/ke-hoach-gd1-gd2-2-nguoi.md) mục II.4, III.A3, III.B2.
+- Quy tắc camera, ưu tiên tương tác, tốc độ và va chạm: [decisions.md](../../decisions.md) `D-15`.
+- Mã khu vực ổn định `AREA-01..05` (cổng, sân/hành lang, giảng đường, thư viện, căng tin) vẫn dùng cho lưu/tải và nhãn bản đồ; các khu mới GĐ2 dùng tên và điểm tương tác, không tự thêm mã ngoài kế hoạch.
 
 ## Phụ thuộc
 
-[story-progression](../story-progression/spec.md) quyết định tiến trình; [presentation-interface](../presentation-interface/spec.md) quản lý ngữ cảnh đầu vào. Hai quê thuộc [homecoming-ending](../homecoming-ending/spec.md).
+[story-progression](../story-progression/spec.md) quyết định tiến trình; [presentation-interface](../presentation-interface/spec.md) quản lý ngữ cảnh đầu vào; [save-slots](../save-slots/spec.md) lưu vị trí/khu an toàn; [dialogue-relationships](../dialogue-relationships/spec.md) quản lý NPC tại địa điểm.

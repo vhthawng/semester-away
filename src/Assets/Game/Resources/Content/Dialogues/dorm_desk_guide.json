@@ -6,15 +6,7 @@
       "id": "n1",
       "speakerId": "",
       "speakerName": "Bàn học & Laptop cá nhân",
-      "text": "[SỔ TAY SINH TỒN TÂN SINH VIÊN KHTN]\n• Thể lực (Stamina): Tốn khi chạy nhanh (Shift) & làm thêm. Về 0 sẽ Kiệt sức (-60% tốc độ).\n• Tinh thần (Sanity): Tụt khi thức khuya Ca Đêm. Về 0 sẽ Overthinking (khóa học tập & nhiệm vụ).",
-      "nextNodeId": "n2",
-      "choices": []
-    },
-    {
-      "id": "n2",
-      "speakerId": "",
-      "speakerName": "Bàn học & Laptop cá nhân",
-      "text": "• Kiến thức (Knowledge): Đạt mốc 300 để đủ điều kiện qua môn!\n• Xu (Coins): Dùng mua đồ uống hồi Tinh thần tại Quán nước vỉa hè, đi xe buýt và quay Gacha sau này.\n• Thùng xốp đặc sản {hometown} đặt ngay cạnh bàn — nhớ giữ gìn sức khỏe nhé {playerName}!",
+      "text": "[SỔ TAY SINH TỒN TÂN SINH VIÊN KHTN]\n• Bàn học là chỗ cất Balo gọn gàng và xem lại lịch học.\n• Thùng xốp đặc sản {hometown} đặt ngay cạnh bàn — nhớ cất vào Tủ lạnh mini P.204 để giữ đồ ăn quê luôn tươi ngon nhé {playerName}!",
       "nextNodeId": "",
       "choices": []
     }

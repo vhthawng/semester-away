@@ -8,6 +8,7 @@ using HocKyDauTien.Game.Exploration;
 using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.Minigames.PersonA;
 using HocKyDauTien.Game.Quests;
+using HocKyDauTien.Game.Story;
 using HocKyDauTien.Game.UI.Survival;
 using TMPro;
 using UnityEngine;
@@ -170,6 +171,11 @@ namespace HocKyDauTien.Game.Campus
             RefreshFriendsVisibility();
         }
 
+        /// <summary>
+        /// Re-applies the curfew objective line after the onboarding override ends.
+        /// </summary>
+        public void RefreshObjectiveText() => RefreshCurfewObjectiveText();
+
         void CacheCampusFriends()
         {
             campusFriendObjects.Clear();
@@ -197,6 +203,14 @@ namespace HocKyDauTien.Game.Campus
         void RefreshCurfewObjectiveText()
         {
             if (objectiveDetailText == null) return;
+
+            if (StoryObjectiveOverride.HasOverride)
+            {
+                if (objectiveDetailText.text != StoryObjectiveOverride.Detail)
+                    objectiveDetailText.text = StoryObjectiveOverride.Detail;
+                return;
+            }
+
             bool mustReturn = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
             if (mustReturn)
             {

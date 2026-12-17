@@ -14,7 +14,15 @@
       "id": "n2",
       "speakerId": "",
       "speakerName": "Cô Chủ Trọ",
-      "text": "Chìa khóa đây nghe con. Về trễ nhớ ngủ nghỉ cho lại Thể lực và Tinh thần, ban công tầng 2 có thể đổ rác xuống xe rác đầu hẻm. Còn muốn ra KHTN thì ra Trạm Xe Buýt điện 08 ngay phía trái nha!",
+      "text": "Chìa khóa đây nghe con. Cô dặn đủ ba chuyện: một là phòng của con là <b>P.204</b> ở dãy trong, hai là <b>quán nước vỉa hè</b> đầu hẻm bán trà tắc hồi Tinh thần, ba là <b>tuyến xe buýt điện 08</b> ngay bên trái nhà chạy thẳng sang KHTN CS2.",
+      "nextNodeId": "n3",
+      "choices": []
+    },
+    {
+      "id": "n3",
+      "speakerId": "",
+      "speakerName": "Cô Chủ Trọ",
+      "text": "Về trễ nhớ ngủ nghỉ cho lại Thể lực, ban công tầng 2 có thể đổ rác xuống xe rác đầu hẻm. Cần gì cứ gõ cửa cô nha!",
       "nextNodeId": "",
       "choices": [],
       "onFinishEffect": {

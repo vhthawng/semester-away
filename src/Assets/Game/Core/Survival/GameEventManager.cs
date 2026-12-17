@@ -75,6 +75,8 @@ namespace HocKyDauTien.Game.Core.Survival
         public static event Action<bool> OnCurfewChanged;
         public static event Action<int> OnFoodBoxDelivered;
         public static event Action<bool> OnWeatherChanged;
+        public static event Action<string, float> OnHudHighlightRequested;
+        public static event Action<string, float> OnHudSpotlightChanged;
 
         public static void RaiseStatChanged(StatChangedEvent e) => OnStatChanged?.Invoke(e);
         public static void RaiseShiftChanged(ShiftChangedEvent e) => OnShiftChanged?.Invoke(e);
@@ -89,6 +91,8 @@ namespace HocKyDauTien.Game.Core.Survival
         public static void RaiseCurfewChanged(bool mustReturnHome) => OnCurfewChanged?.Invoke(mustReturnHome);
         public static void RaiseFoodBoxDelivered(int dayIndex) => OnFoodBoxDelivered?.Invoke(dayIndex);
         public static void RaiseWeatherChanged(bool isRaining) => OnWeatherChanged?.Invoke(isRaining);
+        public static void RaiseHudHighlightRequested(string hudKey, float seconds = 1.8f) => OnHudHighlightRequested?.Invoke(hudKey, seconds);
+        public static void RaiseHudSpotlightChanged(string hudKey, float seconds = 0f) => OnHudSpotlightChanged?.Invoke(hudKey ?? "", seconds);
 
         public static void ClearAllListeners()
         {
@@ -105,6 +109,8 @@ namespace HocKyDauTien.Game.Core.Survival
             OnCurfewChanged = null;
             OnFoodBoxDelivered = null;
             OnWeatherChanged = null;
+            OnHudHighlightRequested = null;
+            OnHudSpotlightChanged = null;
         }
     }
 }

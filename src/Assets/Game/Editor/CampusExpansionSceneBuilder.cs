@@ -56,6 +56,7 @@ namespace HocKyDauTien.Game.Editor
 
             var cam = Camera.main ?? Object.FindAnyObjectByType<Camera>();
             var explorer = Object.FindAnyObjectByType<PlayerExplorer>();
+            var chapter1 = Object.FindAnyObjectByType<Chapter1Controller>();
             var canvasObj = GameObject.Find("Chapter1HudCanvas");
             var canvas = canvasObj != null ? canvasObj.GetComponent<Canvas>() : Object.FindAnyObjectByType<Canvas>();
             var minimapHud = Object.FindAnyObjectByType<CampusMinimapHud>();
@@ -155,6 +156,8 @@ namespace HocKyDauTien.Game.Editor
 
             if (detector != null)
                 detector.RefreshRegistry();
+
+            StoryOnboardingBuilder.AttachCampus(chapter1, ctrl, minimapHud, explorer, cam, displayBold);
 
             EditorSceneManager.SaveScene(scene, CampusScenePath);
             MainMenuSceneBuilder.RegisterAllBuildScenes();

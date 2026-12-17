@@ -40,6 +40,7 @@ namespace HocKyDauTien.Game.Chapter1
 
         readonly Dictionary<string, QuestMarkerEntry> questMarkers = new Dictionary<string, QuestMarkerEntry>();
         Sprite runtimeMinimapSprite;
+        Vector2? storyTarget;
 
         // Interactive Full Campus Map Modal
         GameObject fullMapModalRoot;
@@ -57,6 +58,23 @@ namespace HocKyDauTien.Game.Chapter1
         public string SelectedQuestDetailText =>
             (fullDetailTitleText != null ? fullDetailTitleText.text + "\n" : "")
             + (fullDetailBodyText != null ? fullDetailBodyText.text : "");
+
+        public bool HasStoryTarget => storyTarget.HasValue;
+        public Vector2 StoryTargetWorldPos => storyTarget ?? Vector2.zero;
+
+        /// <summary>
+        /// Onboarding step target that outranks the regular quest target dot
+        /// until <see cref="ClearStoryTarget"/> is called.
+        /// </summary>
+        public void SetStoryTarget(Vector2 worldPos)
+        {
+            storyTarget = worldPos;
+        }
+
+        public void ClearStoryTarget()
+        {
+            storyTarget = null;
+        }
 
         public void WireReferences(GameObject root, RectTransform mapArea, RectTransform pDot, RectTransform tDot,
             TextMeshProUGUI titleTxt, PlayerExplorer explorer, Chapter1Controller ch1)
@@ -116,7 +134,10 @@ namespace HocKyDauTien.Game.Chapter1
             }
 
             EnsureQuestMarkerVisual(entry);
-            UpdateQuestMarkerColor(entry, GameSession.Instance.CurrentSlot?.GetQuestCooldown(questId) ?? 0f);
+            float cooldown = Application.isPlaying
+                ? (GameSession.Instance.CurrentSlot?.GetQuestCooldown(questId) ?? 0f)
+                : 0f;
+            UpdateQuestMarkerColor(entry, cooldown);
         }
 
         public void ClearQuestMarkers()
@@ -182,7 +203,7 @@ namespace HocKyDauTien.Game.Chapter1
 
         void RefreshAllQuestMarkerColors()
         {
-            var slot = GameSession.Instance.CurrentSlot;
+            var slot = Application.isPlaying ? GameSession.Instance.CurrentSlot : null;
             foreach (var kv in questMarkers)
             {
                 if (kv.Value == null) continue;
@@ -279,15 +300,8 @@ namespace HocKyDauTien.Game.Chapter1
             if (hideForHometown) return;
 
             var zone = chapterController != null ? chapterController.CurrentZone : Chapter1Zone.CourtyardArea01;
-            bool inCh2ClubInterior = chapterController == null && player.transform.position.x > 80f;
             Vector2 worldPos;
-            if (inCh2ClubInterior)
-            {
-                worldPos = new Vector2(-16.8f, 10.6f);
-                if (zoneTitleText != null)
-                    zoneTitleText.text = "AREA-06 · Quán nước & CLB";
-            }
-            else if (zone == Chapter1Zone.CourtyardArea01)
+            if (zone == Chapter1Zone.CourtyardArea01)
             {
                 worldPos = player.transform.position;
                 if (zoneTitleText != null)
@@ -297,7 +311,6 @@ namespace HocKyDauTien.Game.Chapter1
                     {
                         GameIds.AREA_01 => "Minimap · Cổng trường",
                         GameIds.AREA_05 => "Minimap · Căn-tin",
-                        GameIds.AREA_06 => "Minimap · Quán nước & CLB",
                         _ => "Minimap · Khuôn viên KHTN"
                     };
                 }
@@ -614,22 +627,26 @@ namespace HocKyDauTien.Game.Chapter1
         void UpdateTargetDot(SaveSlotData slot)
         {
             if (targetDot == null) return;
-            if (slot != null && slot.currentChapter >= 2 && chapterController == null)
+
+            if (storyTarget.HasValue)
             {
-                bool q6Done = slot.completedQuests.Contains(GameIds.Q_06);
-                PlaceDot(targetDot, q6Done ? new Vector2(10.6f, -18.5f) : new Vector2(-16.8f, 10.6f));
+                if (!targetDot.gameObject.activeSelf) targetDot.gameObject.SetActive(true);
+                PlaceDot(targetDot, storyTarget.Value);
                 return;
             }
 
-            bool q1Done = slot != null && slot.completedQuests.Contains(GameIds.Q_01);
-            bool q2Done = slot != null && slot.completedQuests.Contains(GameIds.Q_02);
+            bool firstLessonDone = slot != null && (slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON)
+                || slot.completedQuests.Contains(GameIds.Q_01));
 
-            Vector2 tgt;
-            if (q1Done && q2Done) tgt = new Vector2(10.6f, -18.5f); // Gate Ch1->Ch2
-            else if (!q2Done) tgt = new Vector2(13.0f, -12.6f);     // Vy
-            else tgt = new Vector2(-30.5f, 0.0f);                   // Tòa B (B204)
+            if (firstLessonDone)
+            {
+                // Onboarding finished: the repeatable quest markers (green dots) lead the loop.
+                if (targetDot.gameObject.activeSelf) targetDot.gameObject.SetActive(false);
+                return;
+            }
 
-            PlaceDot(targetDot, tgt);
+            if (!targetDot.gameObject.activeSelf) targetDot.gameObject.SetActive(true);
+            PlaceDot(targetDot, new Vector2(-30.5f, 0.0f)); // Tòa B (B204 — first lesson)
         }
 
         void PlaceDot(RectTransform dot, Vector2 worldPos)

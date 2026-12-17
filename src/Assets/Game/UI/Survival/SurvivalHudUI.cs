@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core.Survival;
+using HocKyDauTien.Game.Story;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -63,6 +64,7 @@ namespace HocKyDauTien.Game.UI.Survival
         float targetKnowledgeRatio;
         float toastTimer;
         string lastClockText = "";
+        HudSpotlightOverlay spotlightOverlay;
 
         readonly List<FloatingDeltaItem> activeDeltas = new List<FloatingDeltaItem>();
 
@@ -73,6 +75,8 @@ namespace HocKyDauTien.Game.UI.Survival
         public string DisplayedDayShiftText => dayShiftText != null ? dayShiftText.text : "";
         public bool IsExhaustedBadgeVisible => exhaustedBadge != null && exhaustedBadge.activeSelf;
         public bool IsOverthinkingBadgeVisible => overthinkingBadge != null && overthinkingBadge.activeSelf;
+        public bool IsSpotlightActive => spotlightOverlay != null && spotlightOverlay.IsActive;
+        public string SpotlightKey => spotlightOverlay != null ? spotlightOverlay.TargetKey : "";
 
         public void WireReferences(
             Image stamFill, Image stamTrail, TextMeshProUGUI stamTxt, GameObject exhBadge,
@@ -120,6 +124,8 @@ namespace HocKyDauTien.Game.UI.Survival
             GameEventManager.OnOverthinkingChanged += HandleOverthinkingChanged;
             GameEventManager.OnStudentCardChanged += HandleStudentCardChanged;
             GameEventManager.OnSystemToastRequested += HandleSystemToast;
+            GameEventManager.OnHudHighlightRequested += HandleHudHighlightRequested;
+            GameEventManager.OnHudSpotlightChanged += HandleHudSpotlightChanged;
         }
 
         void OnDisable()
@@ -132,6 +138,9 @@ namespace HocKyDauTien.Game.UI.Survival
             GameEventManager.OnOverthinkingChanged -= HandleOverthinkingChanged;
             GameEventManager.OnStudentCardChanged -= HandleStudentCardChanged;
             GameEventManager.OnSystemToastRequested -= HandleSystemToast;
+            GameEventManager.OnHudHighlightRequested -= HandleHudHighlightRequested;
+            GameEventManager.OnHudSpotlightChanged -= HandleHudSpotlightChanged;
+            ClearSpotlight();
         }
 
         void Start()
@@ -309,6 +318,107 @@ namespace HocKyDauTien.Game.UI.Survival
                 studentCardBadgeBg.color = hasCard
                     ? new Color(0.16f, 0.44f, 0.72f, 1f)
                     : new Color(0.42f, 0.38f, 0.34f, 0.85f);
+        }
+
+        void HandleHudHighlightRequested(string hudKey, float seconds) => RequestHighlight(hudKey, seconds);
+        void HandleHudSpotlightChanged(string hudKey, float seconds) => RequestSpotlight(hudKey, seconds);
+
+        /// <summary>
+        /// Darkens the whole HUD except one readout and frames it in gold while the guide
+        /// mentions that stat. An empty key clears the spotlight; seconds &lt;= 0 keeps it
+        /// visible until the next line changes key or clears it.
+        /// </summary>
+        public bool RequestSpotlight(string hudKey, float seconds = 0f)
+        {
+            if (string.IsNullOrEmpty(hudKey))
+            {
+                ClearSpotlight();
+                return true;
+            }
+
+            EnsureSpotlightOverlay();
+            if (spotlightOverlay == null) return false;
+            var target = ResolveSpotlightTarget(hudKey);
+            if (target == null) return false;
+            spotlightOverlay.Show(target, hudKey, seconds);
+            return true;
+        }
+
+        public void ClearSpotlight()
+        {
+            spotlightOverlay?.Hide();
+        }
+
+        void EnsureSpotlightOverlay()
+        {
+            if (spotlightOverlay != null) return;
+            var canvas = GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            spotlightOverlay = HudSpotlightOverlay.Create(canvas.transform);
+        }
+
+        RectTransform ResolveSpotlightTarget(string hudKey)
+        {
+            switch (hudKey)
+            {
+                case GameIds.HUD_STAMINA:
+                    return ResolveBarRow(staminaFill);
+                case GameIds.HUD_SANITY:
+                    return ResolveBarRow(sanityFill);
+                case GameIds.HUD_KNOWLEDGE:
+                    return ResolveBarRow(knowledgeFill);
+                case GameIds.HUD_COINS:
+                    return coinsValueText != null ? coinsValueText.transform.parent as RectTransform : null;
+                case GameIds.HUD_STUDENT_CARD:
+                    return studentCardText != null ? studentCardText.transform.parent as RectTransform : null;
+                default:
+                    return null;
+            }
+        }
+
+        static RectTransform ResolveBarRow(Image fill)
+        {
+            if (fill == null) return null;
+            if (fill.transform.parent == null) return null;
+            return fill.transform.parent.parent as RectTransform;
+        }
+
+        /// <summary>
+        /// Golden one-shot pulse over one HUD readout. Only tints a label and scales its row,
+        /// so stamina/sanity bar values keep animating untouched.
+        /// </summary>
+        public bool RequestHighlight(string hudKey, float seconds = 1.8f)
+        {
+            switch (hudKey)
+            {
+                case GameIds.HUD_STAMINA:
+                    return HighlightBarRow(staminaFill, staminaValueText, seconds);
+                case GameIds.HUD_SANITY:
+                    return HighlightBarRow(sanityFill, sanityValueText, seconds);
+                case GameIds.HUD_KNOWLEDGE:
+                    return HighlightBarRow(knowledgeFill, knowledgeValueText, seconds);
+                case GameIds.HUD_COINS:
+                    return HighlightLabel(coinsValueText, seconds);
+                case GameIds.HUD_STUDENT_CARD:
+                    return HighlightLabel(studentCardText, seconds);
+                default:
+                    return false;
+            }
+        }
+
+        static bool HighlightBarRow(Image fill, TextMeshProUGUI label, float seconds)
+        {
+            RectTransform row = null;
+            if (fill != null && fill.transform.parent != null)
+                row = fill.transform.parent.parent as RectTransform;
+            if (label == null && row == null) return false;
+            return HudHighlightPulse.Play(label, row, seconds);
+        }
+
+        static bool HighlightLabel(TextMeshProUGUI label, float seconds)
+        {
+            if (label == null) return false;
+            return HudHighlightPulse.Play(label, label.transform.parent as RectTransform, seconds);
         }
 
         void HandleSystemToast(string message, ToastSeverity severity)

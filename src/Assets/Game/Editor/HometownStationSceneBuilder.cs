@@ -263,6 +263,8 @@ namespace HocKyDauTien.Game.Editor
 
             detector.RefreshRegistry();
 
+            StoryOnboardingBuilder.AttachHometown(ctrl, explorer, cam, displayBold);
+
             EditorSceneManager.SaveScene(scene, HometownStationScenePath);
             MainMenuSceneBuilder.RegisterAllBuildScenes();
             AssetDatabase.SaveAssets();

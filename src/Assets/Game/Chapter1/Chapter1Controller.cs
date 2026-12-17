@@ -3,6 +3,7 @@ using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Dialogue;
 using HocKyDauTien.Game.Exploration;
+using HocKyDauTien.Game.Story;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,9 +11,9 @@ using UnityEngine.UI;
 namespace HocKyDauTien.Game.Chapter1
 {
     /// <summary>
-    /// Orchestrates Chapter 1 on the full Đông Hòa Campus + 3-floor Tòa B (AREA-03) + B204 classroom.
-    /// Integrates Student Smartphone (Mom messages & Schedule), live corner Minimap, order-independent
-    /// Q-01/Q-02 progression, chalkboard chalk trace, and Chapter 1->2 gate.
+    /// Orchestrates the Giai đoạn 1 onboarding on the full Đông Hòa Campus + 3-floor Tòa B (AREA-03)
+    /// + B204 classroom. Integrates Student Smartphone (Mom messages & Schedule), live corner Minimap,
+    /// optional Q-02 (Vy), mandatory Q-01 first lesson at B204, and chalkboard chalk trace.
     /// </summary>
     public sealed class Chapter1Controller : MonoBehaviour
     {
@@ -30,14 +31,6 @@ namespace HocKyDauTien.Game.Chapter1
         [SerializeField] TextMeshProUGUI objectiveTitleText;
         [SerializeField] TextMeshProUGUI objectiveDetailText;
 
-        [Header("Chapter Gate Modal")]
-        [SerializeField] GameObject gateModalRoot;
-        [SerializeField] TextMeshProUGUI gateTitleText;
-        [SerializeField] TextMeshProUGUI gateBodyText;
-        [SerializeField] Button gateStayButton;
-        [SerializeField] TextMeshProUGUI gateStayLabel;
-        [SerializeField] Button gateProceedButton;
-
         [Header("Zone Spawn Points")]
         [SerializeField] Vector3 courtyardSpawnPos = new Vector3(10.6f, -15.5f, 0f);
         [SerializeField] Vector3 floor1SpawnPos = new Vector3(111.8f, 0.0f, 0f);
@@ -50,15 +43,18 @@ namespace HocKyDauTien.Game.Chapter1
 
         public Chapter1Zone CurrentZone => currentZone;
         public bool IsChalkTraceVisible => chalkTraceObject != null && chalkTraceObject.activeSelf;
-        public bool IsGateModalOpen => gateModalRoot != null && gateModalRoot.activeSelf;
         public string CurrentObjectiveDetail => objectiveDetailText != null ? objectiveDetailText.text : "";
+        public string CurrentObjectiveTitle => objectiveTitleText != null ? objectiveTitleText.text : "";
+
+        /// <summary>
+        /// When true the story flyover owns the camera and LateUpdate stops pulling it to the player.
+        /// </summary>
+        public bool ExternalCameraControl { get; set; }
 
         public void WireReferences(
             PlayerExplorer explorer, Camera cam, NpcInteractable vy, DialogueRunner runner,
             RoomSearchMinigame mg03, PhoneOverlayUI phone, PauseAndMapOverlayUI pauseMap,
-            GameObject chalkObj, TextMeshProUGUI objTitle, TextMeshProUGUI objDetail,
-            GameObject gRoot, TextMeshProUGUI gTitle, TextMeshProUGUI gBody,
-            Button gStayBtn, TextMeshProUGUI gStayLbl, Button gProceedBtn)
+            GameObject chalkObj, TextMeshProUGUI objTitle, TextMeshProUGUI objDetail)
         {
             player = explorer;
             mainCamera = cam;
@@ -70,31 +66,20 @@ namespace HocKyDauTien.Game.Chapter1
             chalkTraceObject = chalkObj;
             objectiveTitleText = objTitle;
             objectiveDetailText = objDetail;
-            gateModalRoot = gRoot;
-            gateTitleText = gTitle;
-            gateBodyText = gBody;
-            gateStayButton = gStayBtn;
-            gateStayLabel = gStayLbl;
-            gateProceedButton = gProceedBtn;
-        }
-
-        void Awake()
-        {
-            if (gateStayButton != null) gateStayButton.onClick.AddListener(CloseGateModal);
-            if (gateProceedButton != null) gateProceedButton.onClick.AddListener(ConfirmAdvanceToChapter2);
-            if (gateModalRoot != null) gateModalRoot.SetActive(false);
         }
 
         void OnEnable()
         {
             if (dialogueRunner != null) dialogueRunner.OnDialogueCompleted += HandleDialogueCompleted;
             if (phoneOverlay != null) phoneOverlay.OnPhoneStateChanged += HandlePhoneChanged;
+            StoryObjectiveOverride.Changed += RefreshObjectiveHud;
         }
 
         void OnDisable()
         {
             if (dialogueRunner != null) dialogueRunner.OnDialogueCompleted -= HandleDialogueCompleted;
             if (phoneOverlay != null) phoneOverlay.OnPhoneStateChanged -= HandlePhoneChanged;
+            StoryObjectiveOverride.Changed -= RefreshObjectiveHud;
         }
 
         void Start()
@@ -110,15 +95,10 @@ namespace HocKyDauTien.Game.Chapter1
                 phoneOverlay.RefreshUnreadBadgeFromSlot();
         }
 
-        void Update()
-        {
-            if (IsGateModalOpen && Time.frameCount != InputContextManager.LastChangedFrame && Input.GetKeyDown(KeyCode.Escape))
-                CloseGateModal();
-        }
-
         void LateUpdate()
         {
             UpdateLiveCampusAreaId();
+            if (ExternalCameraControl) return;
             SnapCameraToPlayer(false);
         }
 
@@ -136,7 +116,6 @@ namespace HocKyDauTien.Game.Chapter1
             Vector3 p = player.transform.position;
             if (p.y < -10.5f) slot.currentAreaId = GameIds.AREA_01;
             else if (p.x < 0f && p.y > 6.5f) slot.currentAreaId = GameIds.AREA_05;
-            else if (p.x > 12.5f && p.y > -4.0f) slot.currentAreaId = GameIds.AREA_06;
             else slot.currentAreaId = GameIds.AREA_02;
         }
 
@@ -228,7 +207,8 @@ namespace HocKyDauTien.Game.Chapter1
             TeleportImmediate(Chapter1Zone.ClassroomB204Area03, classroomSpawnPos, true);
 
             var slot = GameSession.Instance.CurrentSlot;
-            bool alreadyCompleted = slot != null && slot.completedQuests.Contains(GameIds.Q_01);
+            bool alreadyCompleted = slot != null && (slot.completedQuests.Contains(GameIds.Q_01)
+                || slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON));
             if (!alreadyCompleted && dialogueRunner != null)
             {
                 b204DialoguePending = true;
@@ -250,6 +230,7 @@ namespace HocKyDauTien.Game.Chapter1
                 {
                     if (!slot.wonMinigames.Contains(GameIds.MG_03)) slot.wonMinigames.Add(GameIds.MG_03);
                     if (!slot.storyFlags.Contains(GameIds.FLAG_KNOWS_ROOM_B204)) slot.storyFlags.Add(GameIds.FLAG_KNOWS_ROOM_B204);
+                    if (!slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON)) slot.storyFlags.Add(GameIds.STORY_FIRST_LESSON);
                     GameSession.Instance.SaveCurrentSlot();
                 }
             }
@@ -312,114 +293,35 @@ namespace HocKyDauTien.Game.Chapter1
             var hud = FindAnyObjectByType<UI.CharacterPlaygroundHud>();
             if (hud != null) hud.RefreshLabels();
 
-            bool q1Done = slot.completedQuests.Contains(GameIds.Q_01);
-            bool q2Done = slot.completedQuests.Contains(GameIds.Q_02);
+            if (StoryObjectiveOverride.HasOverride)
+            {
+                if (objectiveTitleText != null) objectiveTitleText.text = StoryObjectiveOverride.Title;
+                if (objectiveDetailText != null) objectiveDetailText.text = StoryObjectiveOverride.Detail;
+                return;
+            }
+
+            bool q1Done = slot.completedQuests.Contains(GameIds.Q_01)
+                || slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON);
             bool knows = KnowsRoomB204();
 
             if (objectiveTitleText != null)
-            {
-                objectiveTitleText.text = slot.currentChapter >= 2
-                    ? "Mục tiêu · Chương 2: Hòa nhập"
-                    : "Mục tiêu · Chương 1: Ngày đầu";
-            }
+                objectiveTitleText.text = "Mục tiêu · Học kỳ 1";
 
             if (objectiveDetailText != null)
             {
-                if (slot.currentChapter >= 2)
+                if (q1Done)
                 {
-                    objectiveDetailText.text = "Đã mở Chương 2! Mở Điện thoại [P] xem tin nhắn Mẹ.";
+                    objectiveDetailText.text = "Nhận nhiệm vụ lặp lại (dấu ! vàng trên bản đồ) để kiếm Xu, cân bằng Thể lực – Tinh thần – Kiến thức.";
                 }
-                else if (q1Done && q2Done)
+                else if (knows)
                 {
-                    objectiveDetailText.text = "Đã xong Q-01 (B204) & Q-02 (Vy). Ra Cổng trường để sang Chương 2!";
-                }
-                else if (!q1Done && !q2Done)
-                {
-                    objectiveDetailText.text = knows
-                        ? "• Vào Tòa B → lên Tầng 2 tìm Phòng B204\n• Trò chuyện với Vy gần lối vào sân"
-                        : "• Mở Điện thoại [P] xem tin Mẹ & Lịch học\n• Gặp bạn cùng lớp Vy trên trục cổng chính";
-                }
-                else if (!q1Done)
-                {
-                    objectiveDetailText.text = "Đã quen Vy (Q-02). Tiếp theo: Tới Tòa B (We Love HCMUS) → Tầng 2 tìm B204.";
+                    objectiveDetailText.text = "• Vào Tòa B → lên Tầng 2 tìm Phòng B204 cho buổi học đầu tiên\n• Có thể trò chuyện làm quen với Vy gần lối vào sân";
                 }
                 else
                 {
-                    objectiveDetailText.text = "Đã tìm thấy Phòng B204 (Q-01). Tiếp theo: Trò chuyện với Vy gần cổng chính.";
+                    objectiveDetailText.text = "• Mở Điện thoại [P] xem tin Mẹ & Lịch học\n• Tới Tòa B → lên Tầng 2 tìm Phòng B204";
                 }
             }
-        }
-
-        public void OpenChapterGateModal()
-        {
-            var slot = GameSession.Instance.CurrentSlot;
-            bool q1Done = slot != null && slot.completedQuests.Contains(GameIds.Q_01);
-            bool q2Done = slot != null && slot.completedQuests.Contains(GameIds.Q_02);
-            bool ready = q1Done && q2Done;
-
-            if (gateTitleText != null)
-                gateTitleText.text = ready ? "Sẵn sàng sang Chương 2: Hòa nhập" : "Chưa hoàn thành việc ngày đầu";
-
-            if (gateBodyText != null)
-            {
-                if (ready)
-                {
-                    gateBodyText.text =
-                        "Bạn đã hoàn thành cả hai mục tiêu Chương 1:\n" +
-                        "✓ Tìm đúng Giảng đường B204 — Tầng 2, Tòa B (Q-01 / MG-03)\n" +
-                        "✓ Làm quen với bạn cùng lớp Vy (Q-02)\n\n" +
-                        "Bạn muốn dạo thêm quanh khuôn viên hay chuyển sang Chương 2?";
-                }
-                else
-                {
-                    string missing = "";
-                    if (!q1Done) missing += "• [Q-01] Vào Tòa B → lên Tầng 2 tìm đúng Phòng B204.\n";
-                    if (!q2Done) missing += "• [Q-02] Trò chuyện làm quen với Vy gần lối vào sân.\n";
-                    gateBodyText.text = "Hãy hoàn thành các mục tiêu còn thiếu trước khi chuyển chương:\n\n" + missing;
-                }
-            }
-
-            if (gateProceedButton != null) gateProceedButton.gameObject.SetActive(ready);
-            if (gateStayLabel != null) gateStayLabel.text = ready ? "Đi dạo thêm" : "Tiếp tục khám phá";
-
-            if (gateModalRoot != null) gateModalRoot.SetActive(true);
-            InputContextManager.SetContext(InputContext.Dialogue);
-        }
-
-        public void CloseGateModal()
-        {
-            if (gateModalRoot != null) gateModalRoot.SetActive(false);
-            if (InputContextManager.Current == InputContext.Dialogue)
-                InputContextManager.SetContext(InputContext.Exploration);
-        }
-
-        public void ConfirmAdvanceToChapter2()
-        {
-            var slot = GameSession.Instance.CurrentSlot;
-            if (slot == null || !slot.completedQuests.Contains(GameIds.Q_01) || !slot.completedQuests.Contains(GameIds.Q_02))
-                return;
-
-            bool alreadyCh2 = slot.currentChapter >= 2 && slot.storyFlags.Contains(GameIds.FLAG_CH1_MOM_TRANSITION_SEEN);
-            if (alreadyCh2 && Application.CanStreamedLevelBeLoaded("Chapter2_Integration"))
-            {
-                if (gateModalRoot != null) gateModalRoot.SetActive(false);
-                UnityEngine.SceneManagement.SceneManager.LoadScene("Chapter2_Integration");
-                return;
-            }
-
-            slot.currentChapter = 2;
-            slot.currentAreaId = GameIds.AREA_02;
-            if (!slot.storyFlags.Contains(GameIds.FLAG_CH1_MOM_TRANSITION_SEEN))
-                slot.storyFlags.Add(GameIds.FLAG_CH1_MOM_TRANSITION_SEEN);
-            GameSession.Instance.SaveCurrentSlot();
-
-            if (gateModalRoot != null) gateModalRoot.SetActive(false);
-            RefreshObjectiveHud();
-
-            if (phoneOverlay != null)
-                phoneOverlay.NotifyNewMomMessage(autoOpenPhone: true);
-            else
-                InputContextManager.SetContext(InputContext.Exploration);
         }
 
         void SnapCameraToPlayer(bool instant)

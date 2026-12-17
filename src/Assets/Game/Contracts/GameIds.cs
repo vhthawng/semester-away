@@ -49,15 +49,9 @@ namespace HocKyDauTien.Game.Contracts
 
     public static class GameIds
     {
-        // Quests
+        // Quests (Giai đoạn 1 — Nhập học)
         public const string Q_01 = "Q-01";
         public const string Q_02 = "Q-02";
-        public const string Q_03 = "Q-03";
-        public const string Q_04 = "Q-04";
-        public const string Q_05 = "Q-05";
-        public const string Q_06 = "Q-06";
-        public const string Q_07 = "Q-07";
-        public const string Q_08 = "Q-08";
 
         // Repeatable Quests (Phase 2 Core Farm Loop)
         public const string RQ_01 = "RQ-01";
@@ -82,11 +76,8 @@ namespace HocKyDauTien.Game.Contracts
         public const string SCENE_CHAPTER1_FIRST_DAY = "Chapter1_FirstDay";
         public const string SCENE_EXAM_BOSS = "Scene_ExamBoss";
 
-        // Minigames
-        public const string MG_01 = "MG-01";
-        public const string MG_02 = "MG-02";
+        // Minigames (Giai đoạn 1 — Tìm phòng B204)
         public const string MG_03 = "MG-03";
-        public const string MG_04 = "MG-04";
 
         // Memories
         public const string MEM_01 = "MEM-01";
@@ -100,19 +91,15 @@ namespace HocKyDauTien.Game.Contracts
         public const string MEM_09 = "MEM-09";
 
         // Side dialogues
-        public const string DIA_01 = "DIA-01";
         public const string DIA_02 = "DIA-02";
         public const string DIA_03 = "DIA-03";
 
-        // Areas
+        // Areas (khuôn viên KHTN Cơ sở 2 Đông Hòa)
         public const string AREA_01 = "AREA-01";
         public const string AREA_02 = "AREA-02";
         public const string AREA_03 = "AREA-03";
         public const string AREA_04 = "AREA-04";
         public const string AREA_05 = "AREA-05";
-        public const string AREA_06 = "AREA-06";
-        public const string AREA_07 = "AREA-07";
-        public const string AREA_08 = "AREA-08";
 
         // Main NPCs & Family
         public const string NPC_01 = "NPC-01";
@@ -130,22 +117,32 @@ namespace HocKyDauTien.Game.Contracts
         public const string FLAG_KNOWS_ROOM_B204 = "KNOWS_ROOM_B204";
         public const string FLAG_READ_SCHEDULE_BOARD = "READ_SCHEDULE_BOARD";
         public const string FLAG_CHALK_TRACE_AREA03 = "CHALK_TRACE_AREA03";
-        public const string FLAG_CH1_MOM_TRANSITION_SEEN = "CH1_MOM_TRANSITION_SEEN";
         public const string FLAG_PROLOGUE_DONE = "PROLOGUE_DONE";
+        public const string FLAG_PROLOGUE_BONUS = "PROLOGUE_BONUS";
         public const string FLAG_HOMETOWN_DEPARTED = "HOMETOWN_DEPARTED";
         public const string FLAG_DORM_UNLOCKED = "DORM_UNLOCKED";
         public const string FLAG_HAS_STUDENT_CARD = "HAS_STUDENT_CARD";
-        public const string FLAG_CH2_INTRO_SEEN = "CH2_INTRO_SEEN";
-        public const string FLAG_Q06_ACCEPTED = "Q06_ACCEPTED";
-        public const string FLAG_DRINK_TRACE_AREA06 = "DRINK_TRACE_AREA06";
-        public const string FLAG_DIA01_DONE = "DIA_01_DONE";
-        public const string FLAG_CH2_TUAN_MET = "CH2_TUAN_MET";
-        public const string FLAG_CH2_MOM_TRANSITION_SEEN = "CH2_MOM_TRANSITION_SEEN";
+
+        // Story director onboarding flags (one-shot per save slot)
+        public const string STORY_TITLE_DEPART = "STORY_TITLE_DEPART";
+        public const string STORY_TITLE_DORM = "STORY_TITLE_DORM";
+        public const string STORY_DORM_ARRIVAL = "STORY_DORM_ARRIVAL";
+        public const string STORY_ROOM_FIRST = "STORY_ROOM_FIRST";
+        public const string STORY_CAMPUS_FLYOVER = "STORY_CAMPUS_FLYOVER";
+        public const string STORY_CARD_STEP = "STORY_CARD_STEP";
+        public const string STORY_FIRST_LESSON = "STORY_FIRST_LESSON";
+        public const string STORY_PHONE_DAY1 = "STORY_PHONE_DAY1";
+        public const string STORY_PHONE_DAY1_READ = "STORY_PHONE_DAY1_READ";
+
+        // Stable HUD highlight keys (SurvivalHudUI.RequestHighlight)
+        public const string HUD_STAMINA = "hud_stamina";
+        public const string HUD_SANITY = "hud_sanity";
+        public const string HUD_KNOWLEDGE = "hud_knowledge";
+        public const string HUD_COINS = "hud_coins";
+        public const string HUD_STUDENT_CARD = "hud_student_card";
 
         // Relationship event IDs (idempotent)
         public const string REL_NPC01_Q02 = "REL_NPC01_Q02";
-        public const string REL_NPC01_Q06 = "REL_NPC01_Q06";
-        public const string REL_NPC02_CH2_END = "REL_NPC02_CH2_END";
 
         // Default appearance option IDs
         public const string HAIR_MALE_BUZZ = "hair_male_buzz";

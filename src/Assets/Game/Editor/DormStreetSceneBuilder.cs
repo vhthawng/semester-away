@@ -278,6 +278,8 @@ namespace HocKyDauTien.Game.Editor
 
             detector.RefreshRegistry();
 
+            StoryOnboardingBuilder.AttachDormStreet(ctrl, phoneUi, explorer, cam, displayBold);
+
             EditorSceneManager.SaveScene(scene, DormStreetScenePath);
             MainMenuSceneBuilder.RegisterAllBuildScenes();
             AssetDatabase.SaveAssets();

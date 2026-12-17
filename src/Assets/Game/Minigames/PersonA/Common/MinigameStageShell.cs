@@ -295,6 +295,15 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             }
         }
 
+        /// <summary>
+        /// Test-only: presses "Tiếp tục" on the visible result card so automated verifiers
+        /// reach the real completion callback (reward, cooldown, autosave) like a player would.
+        /// </summary>
+        public void ContinueResultForTesting()
+        {
+            if (IsResultVisible) onContinueClicked?.Invoke();
+        }
+
         public void HideAll()
         {
             if (introOverlay != null) introOverlay.SetActive(false);

@@ -141,36 +141,19 @@ namespace HocKyDauTien.Game.Chapter1
                 ? slot.currentAreaId
                 : GameIds.AREA_01;
 
-            bool q1Done = slot != null && slot.completedQuests.Contains(GameIds.Q_01);
-            bool q2Done = slot != null && slot.completedQuests.Contains(GameIds.Q_02);
-            bool knowsRoom = slot != null && (slot.storyFlags.Contains(GameIds.FLAG_KNOWS_ROOM_B204)
-                || slot.storyFlags.Contains(GameIds.FLAG_READ_SCHEDULE_BOARD) || q2Done);
+            bool firstLessonDone = slot != null && (slot.completedQuests.Contains(GameIds.Q_01)
+                || slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON));
 
             string targetArea = "";
             string targetSummary;
-            if (slot != null && slot.currentChapter >= 2)
+            if (firstLessonDone)
             {
-                targetArea = GameIds.AREA_06;
-                targetSummary = "Khu mục tiêu: AREA-06 Quán nước / Khu sinh hoạt (Chương 2)";
-            }
-            else if (q1Done && q2Done)
-            {
-                targetArea = GameIds.AREA_01;
-                targetSummary = "Khu mục tiêu: AREA-01 Cổng & Sân (Mốc sang Chương 2)";
-            }
-            else if (!q1Done && knowsRoom)
-            {
-                targetArea = GameIds.AREA_03;
-                targetSummary = "Khu mục tiêu: AREA-03 Giảng đường (Tìm phòng B204)";
-            }
-            else if (!q2Done && q1Done)
-            {
-                targetArea = GameIds.AREA_01;
-                targetSummary = "Khu mục tiêu: AREA-01 Cổng & Sân (Gặp bạn cùng lớp Vy)";
+                targetSummary = "Đã xong buổi học đầu tiên — nhận nhiệm vụ lặp lại tại các dấu chấm xanh trên bản đồ nhỏ.";
             }
             else
             {
-                targetSummary = "Mục tiêu chưa chốt một khu — Hỏi Vy hoặc xem Bảng Lịch Học tại AREA-01";
+                targetArea = GameIds.AREA_03;
+                targetSummary = "Khu mục tiêu: AREA-03 Giảng đường Tòa B (Tìm phòng B204 cho buổi học đầu tiên)";
             }
 
             if (mapCurrentZoneText != null)
@@ -206,7 +189,6 @@ namespace HocKyDauTien.Game.Chapter1
             GameIds.AREA_03 => "AREA-03 · Hành lang & Giảng đường",
             GameIds.AREA_04 => "AREA-04 · Thư viện",
             GameIds.AREA_05 => "AREA-05 · Căng tin",
-            GameIds.AREA_06 => "AREA-06 · Khu sinh hoạt CLB",
             _ => areaId
         };
     }

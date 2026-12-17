@@ -2,88 +2,120 @@
 
 ## Purpose
 
-Tổ chức hành trình một học kỳ thành năm chương có tuyến chính hoàn chỉnh, cho người chơi tự chọn nhịp khám phá mà không bị hoạt động phụ khóa kết thúc.
+Tổ chức milestone hiện hành gồm **Giai đoạn 1 (Nhập học & Làm quen)** và **Giai đoạn 2 (Vòng lặp Sinh tồn & Cày cuốc)** cho game 2D top-down tại KHTN Cơ sở 2 Đông Hòa và Xóm trọ Làng Đại học, đồng thời giữ khung phạm vi cho ba giai đoạn sau (GĐ3–GĐ5).
 
-Nguồn: [GDD](../../../Nhom13-Proposal.md) 1.3, 3, 5.1–5.7, 7.5–7.7, 14.1 (F-STORY). Trạng thái: yêu cầu mục tiêu P0, chưa triển khai.
+Nguồn: [kế hoạch GĐ1–GĐ2](../../../docs/ke-hoach-gd1-gd2-2-nguoi.md) và [new-proposal.md](../../../new-proposal.md). Trạng thái: yêu cầu milestone GĐ1–GĐ2; GĐ3–GĐ5 nằm ngoài phạm vi triển khai hiện tại.
 
 ## Requirements
 
-### Requirement: Năm chương theo thứ tự
+### Requirement: Luồng dẫn nhập Giai đoạn 1
 
-Game SHALL có Ngày đầu, Hòa nhập, Giữa kỳ, Cuối kỳ và Về quê theo thứ tự; chương 1–4 dùng trường, chương 5 dùng quê đã chọn.
+Game SHALL dẫn người chơi qua chuỗi nhập học: Bến xe Miền Đông/Xóm trọ → trạm xe buýt tuyến 08 → Cổng KHTN Cơ sở 2 nhận Thẻ sinh viên nhựa → nhiệm vụ đầu tiên **"Tìm phòng học & Buổi học đầu tiên"** tại Tòa B / lớp `B204`. Trong buổi học đầu tiên, game SHALL hướng dẫn người chơi đọc bốn chỉ số HUD (Xu, Thể lực, Tinh thần, Kiến thức). Không còn cổng chuyển chương hay mục tiêu mở Chương 2/3 cũ.
 
-#### Scenario: Hoàn thành đường chính
+#### Scenario: Đi trọn ngày đầu từ bến xe tới lớp B204
 
-- **WHEN** người chơi hoàn thành các mốc bắt buộc đã xác nhận của từng chương
-- **THEN** hành trình đi qua đủ năm chương và tới cảnh gia đình đúng nhánh quê.
+- **WHEN** người chơi tạo nhân vật mới và đi qua bến xe, trạm buýt 08, Xóm trọ, nhận Thẻ sinh viên tại Tòa Điều Hành rồi tới lớp `B204`
+- **THEN** chuỗi nhập học hoàn tất liền mạch; hoàn thành buổi học đầu tiên ghi `MG-03`, `Q-01`, `MEM-01` và `STORY_FIRST_LESSON`, sau đó mục tiêu HUD chuyển sang lời nhắc nhận các nhiệm vụ lặp lại quanh trường.
 
-### Requirement: Hai tuyến NPC bắt buộc
+#### Scenario: Không còn nội dung Chương 2 cũ
 
-Game SHALL đưa cả NPC-01 và NPC-02 cùng nhờ vả riêng của mỗi người vào đường chính P0; người chơi không bỏ hẳn một NPC để hoàn thành truyện.
+- **WHEN** người chơi hoàn thành `Q-01`, `Q-02` hoặc nhận nhiệm vụ lặp lại đầu tiên
+- **THEN** không có cảnh, hội thoại, mục tiêu, tin nhắn Mẹ hay cổng chuyển chương nào dẫn sang Chương 2 Hòa nhập, `AREA-06`, `Q-06`, `MG-04` hoặc Chương 3.
 
-#### Scenario: Trải nghiệm cả hai tuyến
+### Requirement: Đúng hai quê và ba ô lưu
 
-- **WHEN** người chơi đi theo đường truyện chính
-- **THEN** họ gặp, tương tác và giúp cả bạn cùng lớp lẫn anh/chị khóa trên.
+Game SHALL giữ hai nhánh quê Bình Định và Quảng Ngãi trong cùng một bản build; mỗi ô lưu trong ba ô lưu độc lập đi theo đúng quê đã chọn ở màn Tạo nhân vật.
 
-### Requirement: Nội dung phụ không khóa chương
+#### Scenario: Hai ô lưu khác quê
 
-Game SHALL cho hoàn thành đường chính khi bỏ Q-08/MG-01, MEM-04/06/08 và các DIA tùy chọn; thiếu nội dung này không tạo kết thúc bị phạt.
+- **WHEN** ô 1 chọn Bình Định và ô 2 chọn Quảng Ngãi
+- **THEN** tiến trình, thẻ sinh viên, chỉ số, nhiệm vụ và Kỷ niệm của hai ô được lưu và khôi phục độc lập, không trộn nội dung quê.
 
-#### Scenario: Chỉ làm đường chính
+### Requirement: Vòng lặp nhiệm vụ lặp lại Giai đoạn 2
 
-- **WHEN** người chơi bỏ mọi nội dung phụ và hoàn thành các hoạt động bắt buộc
-- **THEN** vẫn sang chương tiếp theo và chọn được ba Kỷ niệm để kể ở cuối.
+Sau khi hoàn tất buổi học đầu tiên, game SHALL mở vòng lặp **12 nhiệm vụ lặp lại** (`RQ-01`..`RQ-12`) rải khắp khuôn viên KHTN Cơ sở 2 và Xóm trọ để kiếm Xu và các phần thưởng chỉ số. Mỗi nhiệm vụ SHALL có thời gian hồi chiêu được lưu theo ô lưu và không phát thưởng lặp khi chưa hết hồi chiêu hoặc khi tải lại.
 
-### Requirement: Tiến trình không có ngõ cụt vĩnh viễn
+#### Scenario: Nhận và hoàn thành một nhiệm vụ lặp lại
 
-Game SHALL giữ đường chính có thể hoàn thành sau mọi lựa chọn thoại hợp lệ và lỗi minigame; không có trạng thái game over hoặc điều kiện tiền/quan hệ chặn chương.
+- **WHEN** người chơi tương tác điểm nhận nhiệm vụ lặp lại đang sẵn sàng, không bị khóa bởi Overthinking và có đủ Thể lực cho chi phí của nhiệm vụ
+- **THEN** minigame tương ứng mở ra; thắng lượt ghi thưởng Xu/chỉ số vào đúng ô lưu, bắt đầu cooldown và trả điều khiển về khám phá.
 
-#### Scenario: Không chọn lời đáp thân thiết
+#### Scenario: Chưa hết hồi chiêu hoặc thiếu điều kiện
 
-- **WHEN** người chơi chọn lời đáp không tăng quan hệ rồi tiếp tục làm nhiệm vụ chính
-- **THEN** vẫn có đường đến chương Về quê và cùng hướng kết đoàn tụ.
+- **WHEN** người chơi tới điểm nhận nhiệm vụ đang hồi chiêu, đang ở trạng thái Overthinking hoặc thiếu Thể lực
+- **THEN** nhiệm vụ không mở; game hiển thị trạng thái còn lại (thời gian hồi chiêu, lý do khóa hoặc thiếu Thể lực) và không trừ tài nguyên.
 
-#### Scenario: Làm sai hoạt động bắt buộc
+#### Scenario: Giữ cooldown qua lưu/tải
 
-- **WHEN** người chơi thao tác sai trong minigame bắt buộc
-- **THEN** có thể sửa/thử lại để tiếp tục, không mất những Kỷ niệm đã nhận trước đó.
+- **WHEN** người chơi thắng một nhiệm vụ lặp lại rồi thoát và tải lại ô lưu
+- **THEN** thời gian hồi chiêu còn lại được khôi phục, không reset về sẵn sàng và không phát thưởng lần hai cho cùng một lượt.
 
-### Requirement: Mục tiêu giúp tìm bước tiếp
+### Requirement: Bốn chỉ số lõi và trạng thái bất lợi
 
-Game SHALL cung cấp thông tin mục tiêu và chỉ dẫn đủ để người chưa biết sơ đồ trường tìm được NPC/địa điểm cần cho đường chính.
+Game SHALL quản lý bốn chỉ số lõi gồm **Xu** (tiền tệ), **Thể lực** (tối đa 100, có thể tăng tối đa vĩnh viễn), **Tinh thần** (tối đa 100) và **Kiến thức** (mốc qua môn 300) và phản ánh ngay trên HUD. Khi Thể lực về 0, nhân vật rơi vào **Kiệt sức** (giảm 60% tốc độ, khóa chạy nhanh); khi Tinh thần về 0, nhân vật rơi vào **Overthinking** (giảm 50% tốc độ, khóa học tập và nhận nhiệm vụ) cho tới khi hồi phục.
 
-#### Scenario: Tiếp tục nhiệm vụ
+#### Scenario: Kiệt sức và hồi phục
 
-- **WHEN** người chơi cần tìm việc tiếp theo
-- **THEN** có thể xem mục tiêu và dùng biển/lời NPC/bản đồ theo khu để định hướng, không phải biết trước trường thật.
+- **WHEN** Thể lực giảm về 0 do chạy nhanh hoặc chi phí nhiệm vụ
+- **THEN** nhân vật đi chậm hơn và không chạy nhanh được; ăn tại Căn-tin hoặc ngủ tại phòng trọ hồi Thể lực và thoát trạng thái Kiệt sức.
 
-## Thiết kế đề xuất từ nguồn
+#### Scenario: Overthinking và hồi phục
 
-Các bảng dưới là đầu vào [D-05](../../decisions.md#d-05--cổng-chương-và-quest), chưa là yêu cầu cổng/quest đã duyệt. Giữ nguyên mã nguồn để bàn giao cho thiết kế kỹ thuật sau xác nhận.
+- **WHEN** Tinh thần giảm về 0 do học ca đêm hoặc hoạt động tiêu hao
+- **THEN** nhân vật bị khóa học tập và nhận nhiệm vụ lặp lại; uống trà đá vỉa hè hoặc nghỉ ngơi hồi Tinh thần và mở khóa lại.
 
-| ID | Chương | Điều kiện khép đề xuất | Kết quả đề xuất |
-| --- | --- | --- | --- |
-| Q-01 | 1 | Thông tin phòng từ bảng hoặc NPC-01 → đúng cửa MG-03 | Q-01_DONE, MEM-01 |
-| Q-02 | 1 | Gặp NPC-01, chọn đáp lời, xác nhận dòng kết | Q-02_DONE, MEM-02 |
-| Q-06 | 2 | Nhận nhờ vả NPC-01 → thắng MG-04 → giao ly/khép thoại | Q-06_DONE, MEM-03, quan hệ một lần |
-| Q-03/Q-07 | 3 | Nhận lời nhờ tìm tài liệu → thắng MG-02 → giao sách/khép thoại NPC-02 | Cả Q-03_DONE/Q-07_DONE, MEM-05 và quan hệ cùng một lần thưởng |
-| Q-04 | 4 | Nghe NPC-01 tại AREA-03 và NPC-02 tại AREA-04 theo thứ tự bất kỳ → họp tại sân | HEARD_01/02 rồi Q-04_DONE, MEM-07 |
-| Q-05 | 5 | Về nhà, xác nhận ba trang theo MEC-09 | Q-05_DONE; luật chọn/kể đã chấp thuận ở spec homecoming-ending |
-| Q-08 (phụ) | 2–4 | Thắng MG-01: giao đúng mọi phiếu trong lượt | Q-08_DONE, MEM-04; không cộng quan hệ |
+#### Scenario: Tăng Thể lực tối đa vĩnh viễn
 
-| Chuyển chương | Cổng đề xuất |
-| --- | --- |
-| LVL-01 → LVL-02 | Q-01_DONE và Q-02_DONE |
-| LVL-02 → LVL-03 | Q-06_DONE; gặp NPC-02 ở sân khi xác nhận chuyển |
-| LVL-03 → LVL-04 | Q-03_DONE, khép cùng Q-07 |
-| LVL-04 → LVL-05 | Q-04_DONE, xác nhận rời trường |
+- **WHEN** người chơi hoàn thành `RQ-02` lần đầu
+- **THEN** Thể lực tối đa tăng thêm 5 và mức tăng được giữ qua lưu/tải.
 
-- Trạng thái quest đề xuất: Chưa mở → Đang làm → Hoàn thành; không có thất bại vĩnh viễn. Không hoàn thành Q-02 chỉ vì mở hộp thoại.
-- Điểm chuyển chương đề xuất cho dạo thêm, liệt kê việc thiếu khi đến sớm. Gặp bạn và tìm phòng ở chương 1 có thể làm theo hai thứ tự.
-- Tin từ nhà, title card theo tháng, tình huống hai phiên bản slide và dấu vết sau quest: [D-04/D-14](../../decisions.md). Không tự thêm cốt truyện, vật phẩm điện thoại hoặc quest mới.
-- 30–60 phút/lượt, đích đường chính 35–45 phút và ước lượng từng chương 6–8/12–15 phút là mục tiêu chưa đo (D-12).
+### Requirement: Chu kỳ ngày 12 phút và ba ca
+
+Game SHALL chia mỗi ngày game dài 12 phút thực thành ba ca **Ca Sáng** (0–4 phút), **Ca Chiều** (4–8 phút) và **Ca Đêm** (8–12 phút), cập nhật HUD/ánh sáng theo ca và hỗ trợ ngủ tại phòng trọ để sang ngày mới kèm tự lưu.
+
+#### Scenario: Chuyển ca trong ngày
+
+- **WHEN** thời gian chơi trong ngày đi qua mốc 4 phút hoặc 8 phút
+- **THEN** HUD và ánh sáng chuyển sang Ca Chiều hoặc Ca Đêm tương ứng; hành vi ca không phụ thuộc giờ hệ thống.
+
+#### Scenario: Ngủ tại phòng trọ
+
+- **WHEN** người chơi tương tác giường ngủ tại phòng trọ
+- **THEN** Thể lực được hồi, tiến sang ngày mới tại Ca Sáng, trạng thái được lưu vào ô đang chơi và không phát thưởng trùng.
+
+### Requirement: Không có ngõ cụt vĩnh viễn
+
+Game SHALL giữ đường chính và vòng lặp GĐ1–GĐ2 có thể tiếp tục sau mọi lựa chọn thoại hợp lệ và lượt thua minigame; không có chiến đấu, game over hoặc điều kiện tiền/quan hệ chặn tiến trình.
+
+#### Scenario: Thua hoặc rời nhiệm vụ lặp lại
+
+- **WHEN** người chơi thua nhiệm vụ lặp lại hoặc rời minigame giữa chừng
+- **THEN** không mất Kỷ niệm, chỉ số đã có hay tiến trình dẫn nhập; người chơi có thể thử lại theo luật hồi chiêu.
+
+### Requirement: Mục tiêu và chỉ dẫn giúp tìm bước tiếp
+
+Game SHALL cung cấp mục tiêu HUD, minimap và biển/lời NPC đủ để người chưa biết sơ đồ trường tìm được địa điểm hoặc nhiệm vụ cần làm, kể cả trong lúc dẫn nhập và vòng lặp 12 nhiệm vụ.
+
+#### Scenario: Tìm bước tiếp theo
+
+- **WHEN** người chơi chưa hoàn tất buổi học đầu tiên hoặc đang tìm nhiệm vụ lặp lại
+- **THEN** mục tiêu HUD và minimap chỉ tới Tòa B/B204 hoặc tới các điểm nhiệm vụ đang sẵn sàng/dấu `!` vàng trên bản đồ.
+
+### Requirement: Phạm vi GĐ3–GĐ5 để giai đoạn sau
+
+Các hệ thống **Gacha & trang bị (GĐ3)**, **ba khu vực cấm (GĐ4)** và **ba màn thi boss + ba kết thúc (GĐ5)** MUST NOT được tính là hoàn thành trong milestone GĐ1–GĐ2; dữ liệu `isReadyToGoHome`, trang bị và khu cấm chỉ được chuẩn bị khung khi có triển khai riêng.
+
+#### Scenario: Kiểm tra phạm vi milestone
+
+- **WHEN** rà soát bản build GĐ1–GĐ2
+- **THEN** người chơi trải nghiệm trọn GĐ1 và vòng lặp GĐ2; không có màn hình Gacha, khu vực cấm hay màn thi boss nào được quảng cáo là đã hoàn tất.
+
+## Thiết kế nguồn
+
+- Luồng 5 giai đoạn, bảng nhiệm vụ GĐ2, thông số 4 chỉ số và tiêu chí nghiệm thu: [kế hoạch GĐ1–GĐ2](../../../docs/ke-hoach-gd1-gd2-2-nguoi.md) mục II–IV.
+- Chi tiết Bến xe/Xóm trọ/Trường và hai quê: [new-proposal.md](../../../new-proposal.md) mục 1–5.
+- Mã ổn định: `Q-01`, `Q-02`, `MG-03`, `MEM-01..09`, `RQ-01..12`, `NPC-01`, `NPC-02`, `FAM-01`, `AREA-01..05`.
 
 ## Phụ thuộc
 
-Cổng quest, nguồn nhận trang và lưu/tải cần đồng bộ với [minigames](../minigames/spec.md), [memory-journal](../memory-journal/spec.md), [dialogue-relationships](../dialogue-relationships/spec.md), [save-slots](../save-slots/spec.md). Sửa một điều kiện phải kiểm tra đủ trang học kỳ để chọn ba ở cuối.
+[world-exploration](../world-exploration/spec.md) quản lý địa điểm và bản đồ; [minigames](../minigames/spec.md) quản lý `MG-03` và 12 nhiệm vụ lặp lại; [save-slots](../save-slots/spec.md) quản lý lưu/tải chỉ số, cooldown và cờ dẫn nhập; [memory-journal](../memory-journal/spec.md) quản lý trang Kỷ niệm; [homecoming-ending](../homecoming-ending/spec.md) quản lý phạm vi kết thúc GĐ5.

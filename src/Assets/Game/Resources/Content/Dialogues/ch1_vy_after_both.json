@@ -6,7 +6,7 @@
       "id": "start",
       "speakerId": "NPC-01",
       "speakerName": "Vy (Bạn cùng lớp)",
-      "text": "Tuyệt quá {playerName}! Cậu vừa tìm được phòng B204 vừa làm quen với lớp rồi. Khi nào sẵn sàng thì tụi mình ra cổng chuyển sang Chương 2 nhé!",
+      "text": "Tuyệt quá {playerName}! Cậu vừa có buổi học đầu tiên ở B204 vừa làm quen với lớp rồi. Giờ thong thả nhận nhiệm vụ quanh trường kiếm Xu với Kiến thức nha — có gì tụi mình rủ nhau đi chung!",
       "nextNodeId": "",
       "choices": []
     }

@@ -325,8 +325,8 @@ namespace HocKyDauTien.Game.UI
                 targetScene = GameIds.SCENE_DORM_STREET;
             else if (sum.data.currentAreaId == GameIds.SCENE_CAMPUS && Application.CanStreamedLevelBeLoaded(GameIds.SCENE_CAMPUS))
                 targetScene = GameIds.SCENE_CAMPUS;
-            else if (sum.data.currentChapter >= 2 && Application.CanStreamedLevelBeLoaded("Chapter2_Integration"))
-                targetScene = "Chapter2_Integration";
+            else if (sum.data.currentAreaId.StartsWith("AREA-") && Application.CanStreamedLevelBeLoaded(GameIds.SCENE_CAMPUS))
+                targetScene = GameIds.SCENE_CAMPUS;
             else if (!sum.data.hasStudentCard && Application.CanStreamedLevelBeLoaded(GameIds.SCENE_DORM_STREET))
                 targetScene = GameIds.SCENE_DORM_STREET;
             else if (Application.CanStreamedLevelBeLoaded("Chapter1_FirstDay"))

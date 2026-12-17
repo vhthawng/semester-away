@@ -526,6 +526,12 @@ namespace HocKyDauTien.Game.Hometown
             StartCoachRide();
         }
 
+        /// <summary>
+        /// Story onboarding black curtain. Kept public so StoryDirector can darken the
+        /// station before the departure title card and fade it back out in 0.4 seconds.
+        /// </summary>
+        public void SetCurtainAlpha(float alpha) => SetFadeAlpha(alpha);
+
         public void StartCoachRide()
         {
             if (isRidingCoach || isFadingToCoastal || transitioningOut) return;

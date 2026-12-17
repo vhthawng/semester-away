@@ -41,6 +41,7 @@ namespace HocKyDauTien.Game.Chapter1
         public bool IsOpen => phoneModalRoot != null && phoneModalRoot.activeSelf;
         public bool HasUnreadNotification => hasUnreadMessage && redNotificationDot != null && redNotificationDot.activeSelf;
         public int ActiveTab => activeTab;
+        public string MessageThreadText => messageThreadText != null ? messageThreadText.text : "";
 
         public event Action OnPhoneStateChanged;
 
@@ -141,7 +142,10 @@ namespace HocKyDauTien.Game.Chapter1
         {
             var slot = GameSession.Instance.CurrentSlot;
             bool ch1Unread = slot != null && !slot.storyFlags.Contains(GameIds.FLAG_CH1_INTRO_SEEN);
-            hasUnreadMessage = ch1Unread;
+            bool day1Unread = slot != null
+                && slot.storyFlags.Contains(GameIds.STORY_PHONE_DAY1)
+                && !slot.storyFlags.Contains(GameIds.STORY_PHONE_DAY1_READ);
+            hasUnreadMessage = ch1Unread || day1Unread;
             if (redNotificationDot != null) redNotificationDot.SetActive(hasUnreadMessage);
         }
 
@@ -158,6 +162,12 @@ namespace HocKyDauTien.Game.Chapter1
                 if (!slot.storyFlags.Contains(GameIds.FLAG_CH1_INTRO_SEEN))
                 {
                     slot.storyFlags.Add(GameIds.FLAG_CH1_INTRO_SEEN);
+                    dirty = true;
+                }
+                if (slot.storyFlags.Contains(GameIds.STORY_PHONE_DAY1) &&
+                    !slot.storyFlags.Contains(GameIds.STORY_PHONE_DAY1_READ))
+                {
+                    slot.storyFlags.Add(GameIds.STORY_PHONE_DAY1_READ);
                     dirty = true;
                 }
             }
@@ -191,29 +201,18 @@ namespace HocKyDauTien.Game.Chapter1
             string name = slot != null && !string.IsNullOrWhiteSpace(slot.profile.playerName)
                 ? slot.profile.playerName
                 : "Tân sinh viên";
-            bool ch2Sent = slot != null && (slot.currentChapter >= 2 || slot.storyFlags.Contains(GameIds.FLAG_CH1_MOM_TRANSITION_SEEN));
-            bool ch3Sent = slot != null && (slot.currentChapter >= 3 || slot.storyFlags.Contains(GameIds.FLAG_CH2_MOM_TRANSITION_SEEN));
+            bool day1Sent = slot != null && slot.storyFlags.Contains(GameIds.STORY_PHONE_DAY1);
 
             if (messageThreadText != null)
             {
-                string thread =
-                    "<b>[Sáng nay · 07:15] Mẹ (FAM-01):</b>\n" +
-                    "\"Đến trường rồi thì báo mẹ nhé. Ngày đầu nhập học nhớ ăn sáng đầy đủ, tìm đúng phòng học rồi làm quen thêm bạn mới nha con!\"";
+                // When the dorm Day-1 message is active, it replaces the legacy morning SMS so the
+                // thread does not show two conflicting "day 1" morning/evening messages back to back.
+                string thread = day1Sent
+                    ? "<b>[Tối nay · 19:20] Mẹ (FAM-01):</b>\n" +
+                      "\"Con tới xóm trọ chưa? Nhớ cất thùng đồ ăn quê vô tủ lạnh cho khỏi hư, rồi soạn balo đi học ngày mai nghe. Mẹ ở nhà vẫn khỏe, đừng lo!\""
+                    : "<b>[Sáng nay · 07:15] Mẹ (FAM-01):</b>\n" +
+                      "\"Đến trường rồi thì báo mẹ nhé. Ngày đầu nhập học nhớ ăn sáng đầy đủ, tìm đúng phòng học rồi làm quen thêm bạn mới nha con!\"";
 
-                if (ch2Sent)
-                {
-                    thread +=
-                        "\n\n<b>[Trưa nay · 11:30] Mẹ (FAM-01):</b>\n" +
-                        "\"Tìm được lớp chưa con? Nhớ giữ gìn sức khỏe, học vui và ghé sinh hoạt CLB với các bạn nhé!\"\n" +
-                        "<i>(Đã mở khóa Chương 2 — Hòa nhập)</i>";
-                }
-                if (ch3Sent)
-                {
-                    thread +=
-                        "\n\n<b>[Tối cuối tuần · 19:45] Mẹ (FAM-01):</b>\n" +
-                        "\"Nghe con kể sinh hoạt CLB vui quá ha! Tuần sau vào giữa kỳ nhớ ăn uống đều đặn, đừng thức khuya quá nhé con.\"\n" +
-                        "<i>(Đã mở khóa Chương 3 — Giữa kỳ)</i>";
-                }
                 messageThreadText.text = thread;
             }
 

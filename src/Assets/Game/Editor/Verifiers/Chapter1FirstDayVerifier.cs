@@ -5,6 +5,7 @@ using HocKyDauTien.Game.Chapter1;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
+using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.Dialogue;
 using HocKyDauTien.Game.Exploration;
 using HocKyDauTien.Game.Save;
@@ -180,10 +181,9 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             var tuan = FindNpcById(GameIds.NPC_02);
             Assert(vy != null && tuan != null, "Both NPC-01 Vy and NPC-02 Tuan present on campus");
             vy.Interact(player);
-            dialogue.AdvanceOrCompleteTyping(); dialogue.AdvanceOrCompleteTyping();
-            dialogue.AdvanceOrCompleteTyping();
+            AdvanceUntilChoices();
             dialogue.SelectChoice(0);
-            dialogue.AdvanceOrCompleteTyping(); dialogue.AdvanceOrCompleteTyping();
+            AdvanceDialogueToEnd();
 
             var slot = GameSession.Instance.CurrentSlot;
             Assert(slot.completedQuests.Contains(GameIds.Q_02) && slot.unlockedMemories.Contains(GameIds.MEM_02)
@@ -241,23 +241,30 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 && GameObject.Find("Desk_R3_C4") != null,
                 "Classroom B204 contains Lecturer on podium, Vy seated, and 4x3 (12) student desks");
 
-            dialogue.AdvanceOrCompleteTyping(); dialogue.AdvanceOrCompleteTyping();
-            dialogue.AdvanceOrCompleteTyping(); dialogue.AdvanceOrCompleteTyping();
+            var spotted = new HashSet<string>();
+            AdvanceDialogueToEnd(spotted);
+            Assert(spotted.Contains(GameIds.HUD_COINS) && spotted.Contains(GameIds.HUD_STAMINA)
+                && spotted.Contains(GameIds.HUD_SANITY) && spotted.Contains(GameIds.HUD_KNOWLEDGE),
+                "First lesson at B204 walks through all four HUD indicators with spotlight");
 
             var slot = GameSession.Instance.CurrentSlot;
             Assert(slot.wonMinigames.Contains(GameIds.MG_03) && slot.completedQuests.Contains(GameIds.Q_01)
-                && slot.unlockedMemories.Contains(GameIds.MEM_01) && ch1.IsChalkTraceVisible,
-                "Completing B204 records MG-03, Q-01, MEM-01 and displays \"Chào lớp mới!\" chalk trace");
+                && slot.unlockedMemories.Contains(GameIds.MEM_01) && slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON)
+                && ch1.IsChalkTraceVisible,
+                "Completing B204 records MG-03, Q-01, MEM-01, STORY_FIRST_LESSON and displays \"Chào lớp mới!\" chalk trace");
+            Assert(!ch1.CurrentObjectiveDetail.Contains("Chương 2") && ch1.CurrentObjectiveDetail.Contains("nhiệm vụ lặp lại"),
+                "Campus objective banner hands the player to the repeatable quest loop without any legacy Chapter 2 reminder");
         }
 
         static void VerifyReloadPersistenceAndOrderB()
         {
             var reloaded = SaveSlotManager.InspectSlot(1);
             Assert(reloaded.status == SaveSlotStatus.Valid && reloaded.data.unlockedMemories.Count == 2
-                && reloaded.data.completedQuests.Contains(GameIds.Q_01) && reloaded.data.completedQuests.Contains(GameIds.Q_02),
-                "Reloaded Slot 1 preserves Q-01, Q-02, MEM-01 & MEM-02 without duplicates");
+                && reloaded.data.completedQuests.Contains(GameIds.Q_01) && reloaded.data.completedQuests.Contains(GameIds.Q_02)
+                && reloaded.data.storyFlags.Contains(GameIds.STORY_FIRST_LESSON),
+                "Reloaded Slot 1 preserves Q-01, Q-02, STORY_FIRST_LESSON, MEM-01 & MEM-02 without duplicates");
 
-            // Order B on Slot 2 (Q-01 first -> Gate blocks -> Q-02 -> Gate confirms -> Phone Mom Ch.2 message!)
+            // Order B on Slot 2 (B204 first -> Q-01 done -> optional Q-02 -> stays on campus loop, no Chapter 2 advance)
             var slot2 = SaveSlotData.CreateNew(2, new PlayerProfile
             {
                 playerName = "Trần Ngọc Thảo",
@@ -275,36 +282,66 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             FindInteractableById("PORTAL_TO_AREA03").Interact(player);
             FindInteractableById("STAIRS_UP_F1").Interact(player);
             FindDoor("B204").Interact(player);
-            dialogue.AdvanceOrCompleteTyping(); dialogue.AdvanceOrCompleteTyping();
-            dialogue.AdvanceOrCompleteTyping(); dialogue.AdvanceOrCompleteTyping();
+            AdvanceDialogueToEnd();
+            Assert(GameSession.Instance.CurrentSlot.completedQuests.Contains(GameIds.Q_01)
+                && GameSession.Instance.CurrentSlot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON),
+                "Order B: entering B204 first completes the first lesson without needing Q-02");
 
             FindInteractableById("PORTAL_B204_EXIT").Interact(player);
             FindInteractableById("STAIRS_DOWN_F2").Interact(player);
             FindInteractableById("PORTAL_TO_AREA01").Interact(player);
 
-            ch1.OpenChapterGateModal();
-            Assert(ch1.IsGateModalOpen && GameSession.Instance.CurrentSlot.currentChapter == 1,
-                "Order B: Gate blocks while Q-02 is still missing");
-            ch1.CloseGateModal();
-
             var vy = FindNpcById(GameIds.NPC_01);
             ch1.RefreshVyDialogueState();
             vy.Interact(player);
-            dialogue.AdvanceOrCompleteTyping(); dialogue.AdvanceOrCompleteTyping();
-            dialogue.AdvanceOrCompleteTyping();
+            AdvanceUntilChoices();
             dialogue.SelectChoice(2);
-            dialogue.AdvanceOrCompleteTyping(); dialogue.AdvanceOrCompleteTyping();
+            AdvanceDialogueToEnd();
 
-            ch1.OpenChapterGateModal();
-            ch1.ConfirmAdvanceToChapter2();
-            Assert(GameSession.Instance.CurrentSlot.currentChapter == 2 && phoneUi.IsOpen,
-                "Confirming Ch.1->Ch.2 advances chapter to 2 and opens Mom's new message on Smartphone");
-            phoneUi.Close();
+            var slotNow = GameSession.Instance.CurrentSlot;
+            Assert(slotNow.currentChapter == 1 && !phoneUi.IsOpen && !string.IsNullOrEmpty(ch1.CurrentObjectiveDetail)
+                && slotNow.completedQuests.Contains(GameIds.Q_02) && slotNow.unlockedMemories.Contains(GameIds.MEM_02),
+                "Order B: optional Q-02 after B204 stays on campus, keeps phone closed, and shows the repeatable loop objective");
 
             var diskSlot2 = SaveSlotManager.InspectSlot(2);
-            Assert(diskSlot2.status == SaveSlotStatus.Valid && diskSlot2.data.currentChapter == 2
-                && diskSlot2.data.unlockedMemories.Count == 2,
-                "Slot 2 persists Chapter 2 state cleanly on disk");
+            Assert(diskSlot2.status == SaveSlotStatus.Valid && diskSlot2.data.currentChapter == 1
+                && diskSlot2.data.unlockedMemories.Count == 2
+                && diskSlot2.data.storyFlags.Contains(GameIds.STORY_FIRST_LESSON),
+                "Slot 2 persists onboarding state cleanly on disk without entering any legacy Chapter 2");
+        }
+
+        static void AdvanceDialogueToEnd(HashSet<string> spotlights = null)
+        {
+            void OnSpotlight(string key, float seconds)
+            {
+                if (!string.IsNullOrEmpty(key)) spotlights?.Add(key);
+            }
+            if (spotlights != null) GameEventManager.OnHudSpotlightChanged += OnSpotlight;
+            try
+            {
+                for (int i = 0; i < 80 && dialogue != null && dialogue.IsRunning; i++)
+                {
+                    var node = dialogue.CurrentNode;
+                    if (!dialogue.IsTyping && node != null && node.choices != null && node.choices.Count > 0)
+                        return;
+                    dialogue.AdvanceOrCompleteTyping();
+                }
+            }
+            finally
+            {
+                if (spotlights != null) GameEventManager.OnHudSpotlightChanged -= OnSpotlight;
+            }
+        }
+
+        static void AdvanceUntilChoices()
+        {
+            for (int i = 0; i < 40 && dialogue != null && dialogue.IsRunning; i++)
+            {
+                var node = dialogue.CurrentNode;
+                if (!dialogue.IsTyping && node != null && node.choices != null && node.choices.Count > 0)
+                    return;
+                dialogue.AdvanceOrCompleteTyping();
+            }
         }
 
         static ClassroomDoorInteractable FindDoor(string code)
