@@ -807,6 +807,8 @@ namespace HocKyDauTien.Game.Campus
             float targetVol = inRange
                 ? maxVol * Mathf.Clamp01(1f - (distance - 1.5f) / (AudioProximityRadius - 1.5f))
                 : 0f;
+            targetVol *= Audio.AudioDirector.SfxVolume;
+            if (source.isPlaying && source.volume > 0.1f) Audio.AudioDirector.HoldForExternalMusic();
 
             if (inRange && !wasInRange && restartOnReenter)
             {

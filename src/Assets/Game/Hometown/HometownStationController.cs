@@ -346,6 +346,12 @@ namespace HocKyDauTien.Game.Hometown
         void Update()
         {
             float dt = Time.deltaTime;
+            // The coach plays its own music; keep the background track quiet meanwhile.
+            if (musicSource != null && musicSource.isPlaying)
+            {
+                Audio.AudioDirector.HoldForExternalMusic();
+                if (!isFadingToDorm) musicSource.volume = 0.72f * Audio.AudioDirector.MusicVolume;
+            }
             humPhase += dt * 10f;
             if (toastTimer > 0f)
             {
@@ -360,7 +366,7 @@ namespace HocKyDauTien.Game.Hometown
                 float a = Mathf.Clamp01(fadeTimer / TransitionFadeDuration);
                 SetFadeAlpha(a);
                 if (musicSource != null && musicSource.isPlaying)
-                    musicSource.volume = Mathf.Lerp(0.72f, 0f, a);
+                    musicSource.volume = Mathf.Lerp(0.72f, 0f, a) * Audio.AudioDirector.MusicVolume;
                 if (a >= 1f)
                     ArriveAtMienDong();
                 return;
@@ -1063,7 +1069,7 @@ namespace HocKyDauTien.Game.Hometown
             musicSource.clip = coachMusicClip;
             musicSource.loop = true;
             musicSource.playOnAwake = false;
-            musicSource.volume = 0.72f;
+            musicSource.volume = 0.72f * Audio.AudioDirector.MusicVolume;
         }
 
         void PlayCoachMusic()
@@ -1072,7 +1078,7 @@ namespace HocKyDauTien.Game.Hometown
                 coachMusicClip = Resources.Load<AudioClip>("Audio/Hometown/coach_bolero");
             if (musicSource == null || coachMusicClip == null) return;
             musicSource.clip = coachMusicClip;
-            musicSource.volume = 0.72f;
+            musicSource.volume = 0.72f * Audio.AudioDirector.MusicVolume;
             musicSource.mute = isMuted;
             musicSource.Play();
         }

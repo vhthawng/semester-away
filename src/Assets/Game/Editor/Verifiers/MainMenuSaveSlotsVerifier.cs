@@ -99,6 +99,17 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                     menu.ClickStart();
                     Assert(!menu.IsTitleVisible, "BẮT ĐẦU reveals the three save slots");
 
+                    var audio = HocKyDauTien.Game.Audio.AudioDirector.Instance;
+                    Assert(audio != null && audio.CurrentTrack == HocKyDauTien.Game.Audio.AudioDirector.Theme
+                        && HocKyDauTien.Game.Audio.AudioDirector.TrackForScene(GameIds.SCENE_HOMETOWN_STATION) == HocKyDauTien.Game.Audio.AudioDirector.Silence
+                        && HocKyDauTien.Game.Audio.AudioDirector.TrackForScene(GameIds.SCENE_CAMPUS) == HocKyDauTien.Game.Audio.AudioDirector.Daily
+                        && HocKyDauTien.Game.Audio.AudioDirector.TrackForScene(GameIds.SCENE_DORM_STREET) == HocKyDauTien.Game.Audio.AudioDirector.Daily,
+                        "The menu plays the theme; the station and daily-life scenes have their own tracks");
+                    bool sfxReady = true;
+                    foreach (var name in new[] { "ui_click", "quest_done", "memory", "footstep_1", "footstep_2", "footstep_3", "footstep_4" })
+                        sfxReady &= Resources.Load<AudioClip>("Audio/Sfx/" + name) != null;
+                    Assert(sfxReady, "Footstep and interface sounds are imported");
+
                     // Saves made under the old game name are copied once, never moved.
                     string legacy = Path.Combine(Application.temporaryCachePath, "legacy-saves-test");
                     string fresh = Path.Combine(Application.temporaryCachePath, "renamed-saves-test");
