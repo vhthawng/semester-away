@@ -45,7 +45,15 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
         // Phase 1: Registered course picker as the illustrated Tòa B hallway (walk to a classroom door)
         GameObject pickerPanel;
+        TextMeshProUGUI pickerTopTitle;
         TextMeshProUGUI pickerHintText;
+        TextMeshProUGUI pickerMinimapCaption;
+        static string enteredBuildingContext;
+
+        public static void SetEnteredBuildingContext(string buildingLabel)
+        {
+            enteredBuildingContext = buildingLabel ?? "";
+        }
         readonly List<CoursePanelDoor> pickerDoors = new List<CoursePanelDoor>(5);
         UiLayeredCharacterAvatar pickerPlayerAvatar;
         RectTransform pickerMinimapPlayerDot;
@@ -65,6 +73,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         MinigameClassroomKit.Backdrop classroomBackdrop;
         TextMeshProUGUI lectureRoomHeaderText;
         TextMeshProUGUI lecturerSpeechText;
+        TextMeshProUGUI classroomTimerText;
         TextMeshProUGUI walkBoardPromptText;
         Button interactBoardButton;
         RectTransform boardZoneHighlight;
@@ -74,13 +83,29 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         UiLayeredCharacterAvatar classmateB;
         RectTransform playerRt;
         Vector2 playerLocalPos;
+        Vector2 playerSeatLocalPos = new Vector2(105f, 35f);
+        bool isSeated;
         bool nearChalkboard;
         readonly List<MinigameClassroomKit.ClassroomSeat> classroomSeats = new List<MinigameClassroomKit.ClassroomSeat>();
         MinigameClassroomKit.ClassroomSeat nearestClassmate;
         string transientPromptText = "";
         float transientPromptUntil;
+        const int PlayerSeatIndex = 2;
         const float ClassroomRootHeight = 495f;
         const float ClassmateTalkRadius = 124f;
+
+        // Session timer & fixed 3-exercise loop
+        const float SessionDuration = 45f;
+        const int ExercisesPerSession = 3;
+        bool sessionStarted;
+        float sessionTimeRemaining;
+        CourseExercise[] sessionExercises = System.Array.Empty<CourseExercise>();
+        int currentExerciseIndex;
+        int exercisesSolved;
+        int exercisesAttempted;
+        bool pendingBoardAdvance;
+        bool boardAdvanceToFinish;
+        float boardAdvanceAt;
 
         // Phase 3: 1st-person chalkboard writing view
         GameObject firstPersonBoardPanel;
@@ -142,10 +167,10 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             topBar.rectTransform.pivot = new Vector2(0.5f, 1f);
             topBar.rectTransform.anchoredPosition = new Vector2(0f, -8f);
             topBar.rectTransform.sizeDelta = new Vector2(0f, 40f);
-            var topTitle = UiFactory.CreateText("PickerTopTitle", topBar.transform,
-                "HÀNH LANG TÒA B · TẦNG 1 — CHỌN CỬA LỚP HỌC HÔM NAY", bodyBold, 14.5f, UiTheme.BannerGold,
+            pickerTopTitle = UiFactory.CreateText("PickerTopTitle", topBar.transform,
+                "HÀNH LANG GIẢNG ĐƯỜNG — TÌM ĐÚNG PHÒNG HỌC HÔM NAY", bodyBold, 14.5f, UiTheme.BannerGold,
                 TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(topTitle.rectTransform, 14f, 2f, 14f, 2f);
+            UiFactory.StretchFill(pickerTopTitle.rectTransform, 14f, 2f, 14f, 2f);
 
             // Illustrated tiled hallway (wall + maroon stripe + tile floor + railing)
             var corridor = MinigameHallwayKit.BuildCorridor(pickerPanel.transform, "HallwayCorridor", roundedSp, bodyBold, null);
@@ -222,7 +247,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             pickerPlayerAvatar = UiLayeredCharacterAvatar.Create(corridor.walkArea, "PickerHallwayPlayer", new Vector2(74f, 82f));
 
             // Minimap HUD at bottom-right, clear of railing
-            MinigameHallwayKit.BuildMinimap(
+            var minimapRt = MinigameHallwayKit.BuildMinimap(
                 corridor.root,
                 new Vector2(1f, 0f),
                 new Vector2(-12f, 58f),
@@ -233,6 +258,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 roundedSp,
                 out pickerMinimapPlayerDot,
                 out pickerMinimapDoorDots);
+            if (minimapRt != null)
+                pickerMinimapCaption = minimapRt.GetComponentInChildren<TextMeshProUGUI>();
 
             // Bottom hint pill above the railing
             var hintBar = UiFactory.CreatePanel("PickerHintBar", corridor.root, new Color(0.14f, 0.10f, 0.07f, 0.84f), roundedSp, false);
@@ -279,7 +306,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             }, appearanceCatalog);
             classroomLecturerAvatar.SetFacing(0, false, 0);
 
-            // Lecturer speech card on the wall right of the chalkboard
+            // Lecturer speech card hidden — lecturer communicates via campus-style speech bubbles
             var speechCard = UiFactory.CreatePanel("LecturerSpeechCard", classroomBackdrop.overlayLayer,
                 new Color(1f, 0.98f, 0.90f, 0.95f), roundedSp, false);
             speechCard.rectTransform.anchorMin = new Vector2(0.715f, 0.635f);
@@ -290,6 +317,18 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             lecturerSpeechText = UiFactory.CreateText("LecturerSpeech", speechCard.transform, "",
                 bodyFont, 12.2f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
             UiFactory.StretchFill(lecturerSpeechText.rectTransform, 10f, 8f, 10f, 8f);
+            speechCard.gameObject.SetActive(false);
+
+            // Top-right session timer & exercise counter badge
+            var timerBadge = UiFactory.CreatePanel("ClassroomTimerBadge", classroomBackdrop.overlayLayer,
+                new Color(0.11f, 0.16f, 0.24f, 0.90f), roundedSp, false);
+            timerBadge.rectTransform.anchorMin = new Vector2(0.70f, 0.875f);
+            timerBadge.rectTransform.anchorMax = new Vector2(0.975f, 0.965f);
+            timerBadge.rectTransform.offsetMin = Vector2.zero;
+            timerBadge.rectTransform.offsetMax = Vector2.zero;
+            classroomTimerText = UiFactory.CreateText("ClassroomTimerText", timerBadge.transform,
+                "Còn 45s · Bài 0/3 · Đúng 0", bodyBold, 12.5f, UiTheme.BannerGold, TextAlignmentOptions.Center);
+            UiFactory.StretchFill(classroomTimerText.rectTransform, 6f, 2f, 6f, 2f);
 
             // Board trigger highlight over the podium in front of the chalkboard
             boardZoneHighlight = UiFactory.CreatePanel("PodiumInteractZone", classroomBackdrop.playerLayer,
@@ -324,7 +363,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             walkBoardPromptText.rectTransform.offsetMax = Vector2.zero;
 
             interactBoardButton = UiFactory.CreateCozyButton("BtnWriteOnBoard", classroomBackdrop.overlayLayer,
-                "Lên bảng viết bài [E]", bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 13.5f, 1.3f, true);
+                "Giơ tay lên bảng [E]", bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 13.5f, 1.3f, true);
             var ibRt = interactBoardButton.GetComponent<RectTransform>();
             ibRt.anchorMin = new Vector2(0.69f, 0.018f);
             ibRt.anchorMax = new Vector2(0.975f, 0.115f);
@@ -367,8 +406,19 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                     seat.displayName = ClassroomSeatNames[Mathf.Clamp(seatIndex, 0, ClassroomSeatNames.Length - 1)];
                     seat.chatLines = BuildClassmateChatLines(seatIndex);
                     classroomSeats.Add(seat);
-                    var capturedSeat = seat;
-                    MinigameClassroomKit.AddSeatClickTarget(seat, () => OnClassmateSeatClicked(capturedSeat));
+
+                    if (seatIndex == PlayerSeatIndex)
+                    {
+                        if (seat.student != null) seat.student.gameObject.SetActive(false);
+                        seat.displayName = "Chỗ ngồi của bạn";
+                        Vector2 seatCenter = MinigameClassroomKit.GetSeatLocalCenter(seat, ClassroomRootHeight);
+                        playerSeatLocalPos = new Vector2(seatCenter.x, seatCenter.y - 10f);
+                    }
+                    else
+                    {
+                        var capturedSeat = seat;
+                        MinigameClassroomKit.AddSeatClickTarget(seat, () => OnClassmateSeatClicked(capturedSeat));
+                    }
                 }
             }
 
@@ -487,6 +537,13 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             firstPersonBoardPanel.SetActive(false);
         }
 
+        public void BeginPickerForTesting()
+        {
+            if (!IsRunning) return;
+            shell?.HideIntro();
+            BeginPickerPhase();
+        }
+
         public void EnterClassroomForTesting(int courseIndex = 0)
         {
             if (!IsRunning) return;
@@ -513,7 +570,25 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         {
             if (!IsRunning) return;
             EnterFirstPersonBoardForTesting();
-            SubmitBoardAnswer(selectedCourse != null ? selectedCourse.correctIndex : 0);
+            if (selectedCourse != null)
+            {
+                if (sessionExercises == null || sessionExercises.Length == 0)
+                    sessionExercises = CourseCatalog.GetExercisesForCourse(selectedCourse);
+                int total = Mathf.Min(ExercisesPerSession, sessionExercises.Length);
+                while (exercisesAttempted < total)
+                {
+                    var ex = sessionExercises[Mathf.Clamp(currentExerciseIndex, 0, sessionExercises.Length - 1)];
+                    SubmitBoardAnswer(ex.correctIndex);
+                    if (exercisesAttempted < total)
+                    {
+                        currentExerciseIndex = exercisesAttempted;
+                        pendingBoardAdvance = false;
+                        EnterFirstPersonBoard();
+                    }
+                }
+                pendingBoardAdvance = false;
+                FinishSession();
+            }
             shell?.ConfirmResultForTesting();
         }
 
@@ -522,6 +597,14 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             SyncClassroomPeople();
             selectedCourse = null;
             answeredCurrentBoard = false;
+            sessionStarted = false;
+            sessionTimeRemaining = SessionDuration;
+            exercisesSolved = 0;
+            exercisesAttempted = 0;
+            currentExerciseIndex = 0;
+            pendingBoardAdvance = false;
+            boardAdvanceToFinish = false;
+            isSeated = false;
             phase = Phase.Intro;
 
             if (pickerPanel != null) pickerPanel.SetActive(true);
@@ -532,9 +615,9 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
             shell.ShowIntro(
                 "NGHE GIẢNG LỚP HỌC KHTN",
-                "• Chọn 1 môn bạn đã đăng ký trong học kỳ (hồi sau <b>1 ngày</b> cho mỗi môn).\n" +
-                "• Vào lớp nghe giảng viên hướng dẫn, dùng <b>WASD / Mũi tên</b> bước lên bục và bấm <b>[E]</b> để chuyển <b>góc nhìn thứ 1 viết bảng</b>.\n" +
-                "• Giải đúng tăng <b>Kiến thức & Tinh thần</b> (+Xu); làm sai sẽ bị trừ <b>Kiến thức</b>!",
+                "• Xem lịch học hôm nay trên điện thoại, đi tới đúng <b>tòa và phòng học</b> của môn đó.\n" +
+                "• Vào lớp ngồi vào bàn nghe thầy giảng, bấm <b>[E] Giơ tay lên bảng</b> giải <b>3 bài tập</b> trong <b>45 giây</b>.\n" +
+                "• <b>+Kiến thức</b> tính theo số bài giải đúng và thời gian còn lại!",
                 BeginPickerPhase);
         }
 
@@ -658,50 +741,126 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 : "Chưa Đăng ký Tín chỉ (RQ-04) — hôm nay học dự thính Giải tích 1B tại Tòa C";
             if (pickerHintText != null) pickerHintText.text = pickerDefaultHint;
 
-            // Resolve the specs for the 5 door slots
+            CourseSpec todaySpec = hasRegistered ? CourseCatalog.GetTodayScheduledCourse(slot, currentDay) : CourseCatalog.AllCourses[0];
+            string enteredBuilding = !string.IsNullOrEmpty(enteredBuildingContext)
+                ? CourseCatalog.NormalizeBuildingName(enteredBuildingContext)
+                : (todaySpec != null ? CourseCatalog.NormalizeBuildingName(todaySpec.buildingName) : "Tòa B");
+            if (pickerMinimapCaption != null)
+                pickerMinimapCaption.text = $"{enteredBuilding} · Hành lang";
+
+            // Collect courses belonging ONLY to enteredBuilding
+            var buildingCourses = new List<CourseSpec>(5);
+            if (hasRegistered)
+            {
+                for (int i = 0; i < regIds.Count; i++)
+                {
+                    var c = CourseCatalog.FindById(regIds[i]);
+                    if (c != null && CourseCatalog.NormalizeBuildingName(c.buildingName) == enteredBuilding)
+                        buildingCourses.Add(c);
+                }
+            }
+            else
+            {
+                buildingCourses.Add(CourseCatalog.AllCourses[0]);
+            }
+
+            // Fill remaining doors (up to 5) with other rooms of this same building so only enteredBuilding rooms appear
+            char bLetter = enteredBuilding.Length > 0 ? char.ToUpperInvariant(enteredBuilding[enteredBuilding.Length - 1]) : 'B';
+            var usedRooms = new HashSet<string>();
+            for (int i = 0; i < buildingCourses.Count; i++)
+                usedRooms.Add(CourseCatalog.GetRoomCode(buildingCourses[i]));
+
+            int n = 5;
             for (int i = 0; i < pickerDoors.Count; i++)
             {
                 var ui = pickerDoors[i];
-                CourseSpec spec = null;
-                if (hasRegistered && i < regIds.Count)
-                    spec = CourseCatalog.FindById(regIds[i]);
-                else if (!hasRegistered && i == 0)
-                    spec = CourseCatalog.AllCourses[0];
-                ui.spec = spec;
-                if (ui.door.rect != null) ui.door.rect.gameObject.SetActive(spec != null);
-                if (ui.matImage != null) ui.matImage.gameObject.SetActive(spec != null);
+                bool showDoor = i < n;
+                if (ui.door.rect != null) ui.door.rect.gameObject.SetActive(showDoor);
+                if (ui.matImage != null) ui.matImage.gameObject.SetActive(showDoor);
                 if (ui.door.highlight != null) ui.door.highlight.gameObject.SetActive(false);
+                if (!showDoor) { ui.spec = null; continue; }
+
+                ui.spec = i < buildingCourses.Count ? buildingCourses[i] : null;
             }
 
-            // Collect active doors to lay them out evenly along the corridor wall
-            var active = new List<CoursePanelDoor>(5);
-            for (int i = 0; i < pickerDoors.Count; i++)
-            {
-                if (pickerDoors[i].spec != null) active.Add(pickerDoors[i]);
-            }
-
-            int n = active.Count;
-            float spacing = n <= 1 ? 0f : Mathf.Min(PickerDoorSpacing, 640f / (n - 1));
+            bool isCorrectBuilding = todaySpec != null && CourseCatalog.NormalizeBuildingName(todaySpec.buildingName) == enteredBuilding;
+            int fillerNum = 1;
+            float spacing = Mathf.Min(PickerDoorSpacing, 640f / (n - 1));
             for (int j = 0; j < n; j++)
             {
-                var ui = active[j];
+                var ui = pickerDoors[j];
                 var spec = ui.spec;
-                float x = n == 1 ? 0f : (j - (n - 1) * 0.5f) * spacing;
+                float x = (j - (n - 1) * 0.5f) * spacing;
                 ui.door.rect.anchoredPosition = new Vector2(x, 33f);
-                ui.door.codeText.text = $"B10{j + 1}";
                 ui.matPos = new Vector2(x, PickerMatY);
                 ui.matRt.anchoredPosition = ui.matPos;
 
-                bool readyToday = !hasRegistered || slot.CanStudyCourse(spec.courseId, currentDay);
-                ui.titleTxt.text = $"{spec.courseCode}\n{spec.courseName}";
-                ui.statusTxt.text = readyToday ? "Sẵn sàng · [E/Click]" : "Hồi 1 ngày";
-                ui.statusTxt.color = readyToday
-                    ? new Color(0.62f, 1f, 0.72f, 1f)
-                    : new Color(1f, 0.66f, 0.58f, 1f);
-                ui.door.button.interactable = readyToday;
-                ui.door.image.color = readyToday ? Color.white : new Color(0.62f, 0.60f, 0.58f, 0.86f);
-                ui.matImage.color = new Color(0.46f, 0.34f, 0.24f, 0.36f);
+                if (spec != null)
+                {
+                    string roomCode = CourseCatalog.GetRoomCode(spec);
+                    ui.door.codeText.text = roomCode;
+                    bool isTodayCourse = !hasRegistered || (todaySpec != null && spec.courseId == todaySpec.courseId);
+                    bool readyToday = !hasRegistered || slot.CanStudyCourse(spec.courseId, currentDay);
+                    bool canEnter = isTodayCourse && readyToday && (!hasRegistered || isCorrectBuilding);
+
+                    ui.titleTxt.text = isTodayCourse && hasRegistered
+                        ? $"<color=#FFE074>[HÔM NAY]</color> · {enteredBuilding}\n{spec.courseName}"
+                        : $"{enteredBuilding} · {spec.courseCode}\n{spec.courseName}";
+                    ui.statusTxt.text = !readyToday
+                        ? "Đã học hôm nay"
+                        : (canEnter ? "Đúng phòng [E/Click]" : "Chưa tới lịch");
+                    ui.statusTxt.color = !readyToday
+                        ? new Color(1f, 0.66f, 0.58f, 1f)
+                        : (canEnter ? new Color(1f, 0.90f, 0.42f, 1f) : new Color(0.76f, 0.80f, 0.86f, 0.85f));
+                    ui.door.button.interactable = canEnter;
+                    ui.door.image.color = canEnter ? Color.white : new Color(0.62f, 0.60f, 0.58f, 0.86f);
+                    ui.matImage.color = canEnter
+                        ? new Color(0.95f, 0.78f, 0.22f, 0.56f)
+                        : new Color(0.46f, 0.34f, 0.24f, 0.36f);
+                }
+                else
+                {
+                    string fillerCode;
+                    do
+                    {
+                        fillerCode = $"{bLetter}20{fillerNum++}";
+                    } while (usedRooms.Contains(fillerCode));
+                    usedRooms.Add(fillerCode);
+
+                    ui.door.codeText.text = fillerCode;
+                    ui.titleTxt.text = $"{enteredBuilding} · Phòng {fillerCode}\nLớp khác";
+                    ui.statusTxt.text = "Không có lịch";
+                    ui.statusTxt.color = new Color(0.76f, 0.80f, 0.86f, 0.80f);
+                    ui.door.button.interactable = false;
+                    ui.door.image.color = new Color(0.62f, 0.60f, 0.58f, 0.86f);
+                    ui.matImage.color = new Color(0.46f, 0.34f, 0.24f, 0.36f);
+                }
             }
+
+            if (todaySpec != null)
+            {
+                string todayRoom = CourseCatalog.GetRoomCode(todaySpec);
+                string todayBldg = CourseCatalog.NormalizeBuildingName(todaySpec.buildingName);
+                if (isCorrectBuilding || !hasRegistered)
+                {
+                    if (pickerTopTitle != null)
+                        pickerTopTitle.text = $"{enteredBuilding.ToUpperInvariant()} — TÌM ĐÚNG PHÒNG {todayRoom} ({todaySpec.courseName})";
+                    pickerDefaultHint = $"Đang ở {enteredBuilding}: Vào đúng phòng {todayRoom} ({todaySpec.courseName}) nhấn [E] hoặc Click!";
+                }
+                else
+                {
+                    if (pickerTopTitle != null)
+                        pickerTopTitle.text = $"ĐÂY LÀ {enteredBuilding.ToUpperInvariant()} — LỊCH HÔM NAY Ở {todayBldg.ToUpperInvariant()} ({todayRoom})";
+                    pickerDefaultHint = $"Sai tòa rồi! Hôm nay học {todaySpec.courseName} ở {todayBldg} (Phòng {todayRoom}). Hãy ra sân trường tìm tới {todayBldg}!";
+                }
+            }
+            else
+            {
+                if (pickerTopTitle != null)
+                    pickerTopTitle.text = $"{enteredBuilding.ToUpperInvariant()} — HÀNH LANG PHÒNG HỌC";
+                pickerDefaultHint = "Dùng [WASD / Mũi tên] đi tới đúng cửa phòng học rồi nhấn [E] (hoặc Click vào cửa)!";
+            }
+            if (pickerHintText != null) pickerHintText.text = pickerDefaultHint;
 
             // Sync minimap door dots with the actual active doors
             if (pickerMinimapDoorDots != null)
@@ -802,9 +961,12 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 {
                     var ui = pickerDoors[nearestPickerDoor];
                     bool ready = ui.door.button == null || ui.door.button.interactable;
-                    pickerHintText.text = ready
-                        ? $"{ui.door.codeText.text} · {ui.spec.courseCode} {ui.spec.courseName} — Bấm [E] hoặc Click để vào lớp!"
-                        : $"{ui.door.codeText.text} · {ui.spec.courseName} vừa học hôm nay — hồi lại sau 1 ngày";
+                    if (ready && ui.spec != null)
+                        pickerHintText.text = $"{ui.door.codeText.text} · {ui.spec.courseName} — Bấm [E] hoặc Click để vào lớp!";
+                    else if (ui.spec != null)
+                        pickerHintText.text = $"{ui.door.codeText.text} · {ui.spec.courseName} không phải phòng học hôm nay!";
+                    else
+                        pickerHintText.text = $"{ui.door.codeText.text} · Phòng này không có lịch học hôm nay!";
                 }
                 else
                 {
@@ -845,14 +1007,51 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (pickerHintText != null) pickerHintText.text = pickerDefaultHint;
         }
 
+        void SetPlayerSeated(bool seated)
+        {
+            isSeated = seated;
+            if (playerRt == null) return;
+
+            if (seated && PlayerSeatIndex >= 0 && PlayerSeatIndex < classroomSeats.Count
+                && classroomSeats[PlayerSeatIndex]?.rect != null)
+            {
+                var seatRt = classroomSeats[PlayerSeatIndex].rect;
+                playerRt.SetParent(seatRt, false);
+                playerRt.SetSiblingIndex(0);
+                playerRt.anchorMin = playerRt.anchorMax = new Vector2(0.5f, 0f);
+                playerRt.pivot = new Vector2(0.5f, 0f);
+                playerRt.anchoredPosition = new Vector2(0f, 16f);
+                classroomPlayerAvatar?.SetSeated(true);
+                classroomPlayerAvatar?.SetFacing(1, false, 0);
+            }
+            else
+            {
+                if (classroomBackdrop != null && classroomBackdrop.playerLayer != null)
+                    playerRt.SetParent(classroomBackdrop.playerLayer, false);
+                playerRt.anchorMin = playerRt.anchorMax = new Vector2(0.5f, 0.5f);
+                playerRt.pivot = new Vector2(0.5f, 0f);
+                playerRt.anchoredPosition = playerLocalPos;
+                classroomPlayerAvatar?.SetSeated(false);
+            }
+            classroomPlayerAvatar?.ResetIdle();
+        }
+
         void EnterClassroom(CourseSpec spec)
         {
             selectedCourse = spec;
             phase = Phase.Classroom;
-            playerLocalPos = new Vector2(0f, -155f);
-            if (playerRt != null) playerRt.anchoredPosition = playerLocalPos;
-            classroomPlayerAvatar?.SetFacing(1, false, 0);
-            classroomPlayerAvatar?.ResetIdle();
+            if (!sessionStarted)
+            {
+                sessionStarted = true;
+                sessionTimeRemaining = SessionDuration;
+                exercisesSolved = 0;
+                exercisesAttempted = 0;
+                currentExerciseIndex = 0;
+                sessionExercises = CourseCatalog.GetExercisesForCourse(spec);
+            }
+
+            playerLocalPos = playerSeatLocalPos;
+            SetPlayerSeated(true);
             transientPromptText = "";
             transientPromptUntil = 0f;
             nearestClassmate = null;
@@ -861,37 +1060,58 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (firstPersonBoardPanel != null) firstPersonBoardPanel.SetActive(false);
             if (classroomPanel != null) classroomPanel.SetActive(true);
 
+            string roomCode = CourseCatalog.GetRoomCode(spec);
             if (lectureRoomHeaderText != null)
-                lectureRoomHeaderText.text = $"{spec.courseCode} · {spec.courseName}\n{spec.buildingName}";
+                lectureRoomHeaderText.text = $"{spec.courseCode} · {spec.courseName}\n{spec.buildingName} — Phòng {roomCode}";
             if (lecturerSpeechText != null)
-                lecturerSpeechText.text = $"<b>Giảng viên:</b>\n\"{spec.lectureIntro}\"\nHãy bước lên bục bảng bấm <b>[E]</b> giải bài tập nhé!";
+                lecturerSpeechText.text = spec.lectureIntro;
 
+            classroomLecturerAvatar?.ShowSpeechTag(
+                $"{spec.lectureIntro}\nAi giơ tay lên bảng giải bài [E]?",
+                uiBodyBold, new Color(0.14f, 0.22f, 0.36f, 0.96f), 5.0f, 36f);
+
+            UpdateClassroomTimerText();
             UpdateBoardProximityUi();
+        }
+
+        void UpdateClassroomTimerText()
+        {
+            if (classroomTimerText == null) return;
+            int total = Mathf.Max(1, Mathf.Min(ExercisesPerSession, sessionExercises != null ? sessionExercises.Length : ExercisesPerSession));
+            classroomTimerText.text = $"Còn {Mathf.CeilToInt(Mathf.Max(0f, sessionTimeRemaining))}s · Bài {exercisesAttempted}/{total} · Đúng {exercisesSolved}";
         }
 
         void EnterFirstPersonBoard()
         {
             if (selectedCourse == null) return;
+            if (sessionExercises == null || sessionExercises.Length == 0)
+                sessionExercises = CourseCatalog.GetExercisesForCourse(selectedCourse);
+
+            int total = Mathf.Min(ExercisesPerSession, sessionExercises.Length);
+            int idx = Mathf.Clamp(currentExerciseIndex, 0, Mathf.Max(0, total - 1));
+            CourseExercise ex = sessionExercises[idx];
+
             phase = Phase.FirstPersonBoard;
             answeredCurrentBoard = false;
+            pendingBoardAdvance = false;
 
             if (classroomPanel != null) classroomPanel.SetActive(false);
             if (firstPersonBoardPanel != null) firstPersonBoardPanel.SetActive(true);
 
             if (boardSubjectTitleText != null)
-                boardSubjectTitleText.text = $"GÓC NHÌN THỨ 1 · BẢNG {selectedCourse.courseCode} — {selectedCourse.courseName}";
+                boardSubjectTitleText.text = $"{selectedCourse.courseCode} — {selectedCourse.courseName} · Câu {idx + 1}/{total} · Còn {Mathf.CeilToInt(Mathf.Max(0f, sessionTimeRemaining))}s";
             if (boardQuestionText != null)
-                boardQuestionText.text = selectedCourse.boardQuestion;
+                boardQuestionText.text = ex.question;
             if (boardSolutionText != null)
                 boardSolutionText.text = "";
 
             for (int i = 0; i < 4; i++)
             {
-                bool hasChoice = selectedCourse.boardChoices != null && i < selectedCourse.boardChoices.Length;
+                bool hasChoice = ex.choices != null && i < ex.choices.Length;
                 choiceButtons[i].gameObject.SetActive(hasChoice);
                 choiceButtons[i].interactable = true;
                 if (hasChoice)
-                    choiceTexts[i].text = $"{i + 1}. {selectedCourse.boardChoices[i]}";
+                    choiceTexts[i].text = $"{i + 1}. {ex.choices[i]}";
             }
         }
 
@@ -915,6 +1135,15 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
             if (phase == Phase.Classroom)
             {
+                sessionTimeRemaining -= dt;
+                UpdateClassroomTimerText();
+                if (sessionTimeRemaining <= 0f)
+                {
+                    sessionTimeRemaining = 0f;
+                    FinishSession();
+                    return;
+                }
+
                 Vector2 move = Vector2.zero;
                 if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) move.x -= 1f;
                 if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) move.x += 1f;
@@ -923,6 +1152,10 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
                 if (move.sqrMagnitude > 0.01f)
                 {
+                    if (isSeated)
+                        sessionStarted = false;
+            pendingBoardAdvance = false;
+            SetPlayerSeated(false);
                     move.Normalize();
                     playerLocalPos += move * PlayerMoveSpeed * dt;
                     playerLocalPos.x = Mathf.Clamp(playerLocalPos.x, -340f, 340f);
@@ -942,24 +1175,58 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
                 UpdateBoardProximityUi();
 
+                if (!isSeated && Input.GetKeyDown(KeyCode.C) && Vector2.Distance(playerLocalPos, playerSeatLocalPos) <= 68f)
+                {
+                    playerLocalPos = playerSeatLocalPos;
+                    SetPlayerSeated(true);
+                }
+
                 if (Input.GetKeyDown(KeyCode.T) || Input.GetKeyDown(KeyCode.R))
                 {
                     if (nearestClassmate != null) TalkToClassmate(nearestClassmate);
                     else SetTransientPrompt("Hãy lại gần một bạn học rồi nhấn [T] hoặc Click để trò chuyện!");
                 }
 
-                if (Input.GetKeyDown(KeyCode.E))
+                if (Input.GetKeyDown(KeyCode.E) || (isSeated && Input.GetKeyDown(KeyCode.Space)))
                 {
-                    if (nearChalkboard) EnterFirstPersonBoard();
+                    if (isSeated || nearChalkboard) HandleGoToBoardAction();
                     else if (nearestClassmate != null) TalkToClassmate(nearestClassmate);
                 }
             }
-            else if (phase == Phase.FirstPersonBoard && !answeredCurrentBoard)
+            else if (phase == Phase.FirstPersonBoard)
             {
-                if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) SubmitBoardAnswer(0);
-                else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) SubmitBoardAnswer(1);
-                else if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) SubmitBoardAnswer(2);
-                else if (Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) SubmitBoardAnswer(3);
+                sessionTimeRemaining -= dt;
+                if (boardSubjectTitleText != null && selectedCourse != null)
+                {
+                    int total = Mathf.Max(1, Mathf.Min(ExercisesPerSession, sessionExercises.Length));
+                    int idx = Mathf.Clamp(currentExerciseIndex, 0, total - 1);
+                    boardSubjectTitleText.text = $"{selectedCourse.courseCode} — {selectedCourse.courseName} · Câu {idx + 1}/{total} · Còn {Mathf.CeilToInt(Mathf.Max(0f, sessionTimeRemaining))}s";
+                }
+
+                if (pendingBoardAdvance && Time.unscaledTime >= boardAdvanceAt)
+                {
+                    pendingBoardAdvance = false;
+                    if (boardAdvanceToFinish || sessionTimeRemaining <= 0f)
+                        FinishSession();
+                    else
+                        EnterFirstPersonBoard();
+                    return;
+                }
+
+                if (sessionTimeRemaining <= 0f && !pendingBoardAdvance)
+                {
+                    sessionTimeRemaining = 0f;
+                    FinishSession();
+                    return;
+                }
+
+                if (!answeredCurrentBoard)
+                {
+                    if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) SubmitBoardAnswer(0);
+                    else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) SubmitBoardAnswer(1);
+                    else if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) SubmitBoardAnswer(2);
+                    else if (Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) SubmitBoardAnswer(3);
+                }
             }
         }
 
@@ -983,6 +1250,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                     walkBoardPromptText.text = transientPromptText;
                     walkBoardPromptText.color = new Color(0.20f, 0.22f, 0.36f, 1f);
                 }
+                else if (isSeated)
+                {
+                    walkBoardPromptText.text = "<b>Đang ngồi nghe giảng</b> · Nhấn <b>[E] / [Space]</b> để giơ tay lên bảng giải bài · [WASD] đứng dậy";
+                    walkBoardPromptText.color = new Color(0.10f, 0.42f, 0.22f, 1f);
+                }
                 else if (nearChalkboard)
                 {
                     walkBoardPromptText.text = "<b>[OK] Đã tới trước bảng! Nhấn [E] để viết bài (góc nhìn thứ 1)</b> · [T] trò chuyện bạn kế bên";
@@ -995,7 +1267,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 }
                 else
                 {
-                    walkBoardPromptText.text = "Dùng [WASD / Mũi tên] đi lên vùng Bục bảng vàng rồi nhấn [E]! · Lại gần bạn học nhấn [T]/Click để trò chuyện";
+                    walkBoardPromptText.text = "Dùng [WASD] lên bục bảng nhấn [E] · Hoặc về chỗ nhấn [C] ngồi xuống · [T] trò chuyện bạn học";
                     walkBoardPromptText.color = UiTheme.WoodBrown;
                 }
             }
@@ -1029,6 +1301,13 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         void HandleGoToBoardAction()
         {
             if (phase != Phase.Classroom) return;
+            if (isSeated)
+            {
+                sessionStarted = false;
+            pendingBoardAdvance = false;
+            SetPlayerSeated(false);
+                classroomPlayerAvatar?.ShowSpeechTag("Em giơ tay ạ!", uiBodyBold, new Color(0.14f, 0.22f, 0.36f, 0.96f), 1.6f, 0f);
+            }
             playerLocalPos = BoardTargetPos;
             if (playerRt != null) playerRt.anchoredPosition = playerLocalPos;
             nearChalkboard = true;
@@ -1042,29 +1321,52 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             for (int i = 0; i < choiceButtons.Length; i++)
                 choiceButtons[i].interactable = false;
 
-            bool correct = chosenIdx == selectedCourse.correctIndex;
+            if (sessionExercises == null || sessionExercises.Length == 0)
+                sessionExercises = CourseCatalog.GetExercisesForCourse(selectedCourse);
+            int total = Mathf.Min(ExercisesPerSession, sessionExercises.Length);
+            int idx = Mathf.Clamp(currentExerciseIndex, 0, Mathf.Max(0, total - 1));
+            CourseExercise ex = sessionExercises[idx];
+
+            bool correct = chosenIdx == ex.correctIndex;
+            exercisesAttempted++;
+            if (correct)
+            {
+                exercisesSolved++;
+                MinigameAudioController.EnsureInstance()?.PlaySuccess();
+            }
+            else
+            {
+                MinigameAudioController.EnsureInstance()?.PlayFail();
+            }
+
             if (boardSolutionText != null)
             {
                 boardSolutionText.text = correct
-                    ? $"[ĐÚNG] {selectedCourse.chalkSolution}"
-                    : $"[SAI] Đáp án: {selectedCourse.chalkSolution}";
+                    ? $"[ĐÚNG {exercisesSolved}/{total}] {ex.solution}"
+                    : $"[CHƯA ĐÚNG] Đáp án: {ex.solution}";
                 boardSolutionText.color = correct
                     ? new Color(0.56f, 0.98f, 0.68f, 1f)
                     : new Color(1f, 0.56f, 0.52f, 1f);
             }
 
-            FinishClass(won: correct);
+            bool finishedAll = exercisesAttempted >= total || sessionTimeRemaining <= 0f;
+            currentExerciseIndex = Mathf.Min(total - 1, currentExerciseIndex + 1);
+            pendingBoardAdvance = true;
+            boardAdvanceToFinish = finishedAll;
+            boardAdvanceAt = Time.unscaledTime + 1.15f;
         }
 
-        void FinishClass(bool won)
+        void FinishSession()
         {
             phase = Phase.Result;
+            pendingBoardAdvance = false;
             var q = ActiveQuest;
             var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
             int currentDay = DayCycleManager.Instance != null
                 ? DayCycleManager.Instance.DayIndex
                 : (slot != null ? Mathf.Max(1, slot.dayIndex) : 1);
 
+            bool won = exercisesSolved > 0;
             if (won)
             {
                 if (slot != null && selectedCourse != null)
@@ -1073,28 +1375,32 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                     GameSession.Instance?.SaveCurrentSlot();
                 }
 
-                const int bonusKnow = 10;
-                const float bonusSan = 10f;
+                int totalExercises = Mathf.Max(1, Mathf.Min(ExercisesPerSession, sessionExercises != null ? sessionExercises.Length : ExercisesPerSession));
+                int timeBonus = Mathf.RoundToInt(Mathf.Clamp(sessionTimeRemaining, 0f, SessionDuration) * 0.35f);
+                int bonusKnow = Mathf.Max(10, exercisesSolved * 8 + timeBonus);
+                float bonusSan = 6f + exercisesSolved * 2f;
+                int totalKnowledge = q.rewardKnowledge + bonusKnow;
+
                 pendingResult = MinigameResult.Success(q.questId,
-                    $"Giải đúng bài môn {selectedCourse?.courseName}! +40 Kiến thức, +10 Tinh thần!",
+                    $"Hoàn thành {exercisesSolved}/{totalExercises} bài môn {selectedCourse?.courseName}! +{totalKnowledge} Kiến thức!",
                     bonusKnowledge: bonusKnow,
                     bonusSanity: bonusSan);
 
-                shell.ShowResult("RANK S", new Color(0.86f, 0.52f, 0.06f, 1f), "GIẢI BÀI TRÊN BẢNG XUẤT SẮC!",
-                    $"Môn: <b>{selectedCourse?.courseCode} · {selectedCourse?.courseName}</b>\n" +
-                    $"Lời giải phấn trắng: <i>{selectedCourse?.chalkSolution}</i>\n" +
-                    $"Thưởng: <b>+{q.rewardCoins} Xu</b> · <b>+{q.rewardKnowledge + bonusKnow} Kiến thức</b> · <b>+{bonusSan:0} Tinh thần</b> (Môn này hồi sau 1 ngày)",
+                shell.ShowResult("RANK S", new Color(0.86f, 0.52f, 0.06f, 1f), "HOÀN THÀNH BUỔI HỌC!",
+                    $"Môn: <b>{selectedCourse?.courseCode} · {selectedCourse?.courseName}</b> ({CourseCatalog.GetRoomCode(selectedCourse)})\n" +
+                    $"Số bài giải đúng: <b>{exercisesSolved}/{totalExercises}</b> · Thời gian còn: <b>{Mathf.CeilToInt(Mathf.Max(0f, sessionTimeRemaining))}s</b>\n" +
+                    $"Thưởng: <b>+{q.rewardCoins} Xu</b> · <b>+{totalKnowledge} Kiến thức</b> (theo số bài + thời gian) · <b>+{bonusSan:0} Tinh thần</b>",
                     () => CompleteMinigame(pendingResult));
             }
             else
             {
-                PlayerStatsManager.EnsureInstance().AddKnowledge(-10, "Làm sai bài trên bảng");
+                PlayerStatsManager.EnsureInstance().AddKnowledge(-10, "Chưa giải đúng bài trên bảng");
                 pendingResult = MinigameResult.Failure(q.questId,
-                    $"Làm sai bài môn {selectedCourse?.courseName} (-10 Kiến thức)!");
+                    $"Chưa giải đúng bài môn {selectedCourse?.courseName} (-10 Kiến thức)!");
 
-                shell.ShowResult("SAI RỒI", new Color(0.58f, 0.24f, 0.20f, 1f), "VIẾT BẢNG CHƯA ĐÚNG (-10 KIẾN THỨC)",
+                shell.ShowResult("HẾT GIỜ / CHƯA ĐẠT", new Color(0.58f, 0.24f, 0.20f, 1f), "CHƯA CÓ BÀI ĐÚNG TRÊN BẢNG (-10 KIẾN THỨC)",
                     $"Môn: <b>{selectedCourse?.courseCode} · {selectedCourse?.courseName}</b>\n" +
-                    $"Đáp án đúng: <i>{selectedCourse?.chalkSolution}</i>\n" +
+                    $"Số bài giải đúng: <b>0/{ExercisesPerSession}</b>\n" +
                     $"Bị trừ <b>-10 Kiến thức</b>. Ôn lại bài rồi lên bảng lại nhé!",
                     () => CompleteMinigame(pendingResult));
             }
@@ -1103,6 +1409,12 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         protected override void OnMinigameCleanup()
         {
             phase = Phase.Intro;
+            enteredBuildingContext = "";
+            sessionStarted = false;
+            pendingBoardAdvance = false;
+            SetPlayerSeated(false);
+            classroomPlayerAvatar?.HideSpeechTag();
+            classroomLecturerAvatar?.HideSpeechTag();
             transientPromptText = "";
             transientPromptUntil = 0f;
             nearestClassmate = null;

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
   questId: RQ-09
   displayName: "L\xE0m quen b\u1EA1n m\u1EDBi"
-  description: "\u0110\u1ECDc bi\u1EC3u c\u1EA3m v\xE0 ch\u1ECDn c\xE2u m\u1EDF \u0111\u1EA7u kh\u1EDBp s\u1EDF th\xEDch (M\u1ECDt s\xE1ch, Game th\u1EE7, H\u01B0\u1EDBng n\u1ED9i)."
+  description: "L\u1eafng nghe 3 b\u1ea1n m\u1edbi gi\u1edbi thi\u1ec7u T\xean, Qu\xea qu\xe1n v\xe0 Ng\xe0nh h\u1ecdc r\u1ed3i tr\u1ea3 l\u1eddi \u0111\xfang c\xe2u h\u1ecfi \u0111\u1ec3 k\u1ebft b\u1ea1n."
   mechanicGroup: 2
   inputMode: 0
   staminaCost: 5

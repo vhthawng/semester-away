@@ -39,6 +39,12 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         [SerializeField] Sprite q10CafeTableSp;
         [SerializeField] Sprite q10DormBuildingSp;
         [SerializeField] Sprite q10SidewalkTileSp;
+        [SerializeField] Sprite q10StreetBgSp;
+        [SerializeField] Sprite q10KumquatTeaSp;
+        [SerializeField] Sprite q10SunflowerSeedsSp;
+        [SerializeField] Sprite slotNormalSp;
+        [SerializeField] Sprite slotSelectedSp;
+        [SerializeField] Sprite thinkingBubbleSp;
         [SerializeField] Sprite q11StageBgSp;
         [SerializeField] Sprite q11CoffeeBagSp;
         [SerializeField] Sprite q11IceBucketSp;
@@ -53,6 +59,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         RQ10_StreetIcedTeaMinigame rq10;
         RQ11_DormCoffeeMakingMinigame rq11;
         RQ12_ParkingLotPuzzleMinigame rq12;
+        RQ13_GymPenaltyMinigame rq13;
         bool stagesBuilt;
 
         public CharacterAppearanceCatalog Catalog => catalog;
@@ -67,7 +74,9 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             Sprite q10Table = null, Sprite q10Dorm = null, Sprite q10Sidewalk = null,
             Sprite q11StageBg = null, Sprite q11Bag = null, Sprite q11Ice = null,
             Sprite q11Milk = null, Sprite q11Kettle = null,
-            Sprite q11GlassCup = null, Sprite q11PhinTop = null)
+            Sprite q11GlassCup = null, Sprite q11PhinTop = null,
+            Sprite q10StreetBg = null, Sprite q10KumquatTea = null, Sprite q10SunflowerSeeds = null,
+            Sprite slotNormal = null, Sprite slotSelected = null, Sprite thinkingBubble = null)
         {
             hudCanvas = targetCanvas;
             if (appearanceCatalog != null) catalog = appearanceCatalog;
@@ -77,6 +86,12 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             if (q10Table != null) q10CafeTableSp = q10Table;
             if (q10Dorm != null) q10DormBuildingSp = q10Dorm;
             if (q10Sidewalk != null) q10SidewalkTileSp = q10Sidewalk;
+            if (q10StreetBg != null) q10StreetBgSp = q10StreetBg;
+            if (q10KumquatTea != null) q10KumquatTeaSp = q10KumquatTea;
+            if (q10SunflowerSeeds != null) q10SunflowerSeedsSp = q10SunflowerSeeds;
+            if (slotNormal != null) slotNormalSp = slotNormal;
+            if (slotSelected != null) slotSelectedSp = slotSelected;
+            if (thinkingBubble != null) thinkingBubbleSp = thinkingBubble;
             if (q11StageBg != null) q11StageBgSp = q11StageBg;
             if (q11Bag != null) q11CoffeeBagSp = q11Bag;
             if (q11Ice != null) q11IceBucketSp = q11Ice;
@@ -114,6 +129,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             mgr.UnregisterMinigame(GameIds.RQ_10, rq10);
             mgr.UnregisterMinigame(GameIds.RQ_11, rq11);
             mgr.UnregisterMinigame(GameIds.RQ_12, rq12);
+            mgr.UnregisterMinigame(GameIds.RQ_13, rq13);
         }
 
         public void RegisterAllWithQuestManager()
@@ -126,11 +142,13 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             if (rq10 != null) mgr.RegisterMinigame(GameIds.RQ_10, rq10);
             if (rq11 != null) mgr.RegisterMinigame(GameIds.RQ_11, rq11);
             if (rq12 != null) mgr.RegisterMinigame(GameIds.RQ_12, rq12);
+            if (rq13 != null) mgr.RegisterMinigame(GameIds.RQ_13, rq13);
         }
 
         public void EnsureStagesBuilt()
         {
             if (stagesBuilt || hudCanvas == null) return;
+            if (thinkingBubbleSp != null) UiLayeredCharacterAvatar.SetDefaultBubbleSprite(thinkingBubbleSp);
 
             rq05 = gameObject.AddComponent<RQ05_FindClassroomMazeMinigame>();
             rq05.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
@@ -147,7 +165,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             rq10 = gameObject.AddComponent<RQ10_StreetIcedTeaMinigame>();
             rq10.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q10IcedTeaSp, catalog,
-                q10BusShelterSp, q10BusVehicleSp, q10DrinkCartSp, q10CafeTableSp, q10DormBuildingSp, q10SidewalkTileSp);
+                q10BusShelterSp, q10BusVehicleSp, q10DrinkCartSp, q10CafeTableSp, q10DormBuildingSp, q10SidewalkTileSp,
+                q10StreetBgSp, q10KumquatTeaSp, q10SunflowerSeedsSp, slotNormalSp, slotSelectedSp);
 
             rq11 = gameObject.AddComponent<RQ11_DormCoffeeMakingMinigame>();
             rq11.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
@@ -158,6 +177,10 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             rq12 = gameObject.AddComponent<RQ12_ParkingLotPuzzleMinigame>();
             rq12.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q12MotorbikeSp, catalog);
+
+            rq13 = gameObject.AddComponent<RQ13_GymPenaltyMinigame>();
+            rq13.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
+                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, catalog);
 
             stagesBuilt = true;
         }
@@ -173,6 +196,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
                 case GameIds.RQ_10: return rq10;
                 case GameIds.RQ_11: return rq11;
                 case GameIds.RQ_12: return rq12;
+                case GameIds.RQ_13: return rq13;
                 default: return null;
             }
         }

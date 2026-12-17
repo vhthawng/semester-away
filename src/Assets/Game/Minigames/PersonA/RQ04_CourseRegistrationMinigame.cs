@@ -720,8 +720,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 var r = courseRows[i];
                 r.isTarget = targetCourseIdSet.Contains(r.spec.courseId);
                 r.registered = false;
-                r.seatsFloat = r.isTarget ? Random.Range(22f, 34f) : Random.Range(14f, 30f);
-                r.drainRate = r.isTarget ? Random.Range(0.45f, 0.72f) : Random.Range(0.65f, 1.35f);
+                r.seatsFloat = r.isTarget ? Random.Range(24f, 34f) : Random.Range(14f, 30f);
+                r.drainRate = r.isTarget ? Random.Range(0.95f, 1.45f) : Random.Range(0.75f, 1.35f);
             }
         }
 

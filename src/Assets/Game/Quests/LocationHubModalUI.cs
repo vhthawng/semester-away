@@ -588,6 +588,8 @@ namespace HocKyDauTien.Game.Quests
         {
             if (refs == null || string.IsNullOrEmpty(refs.boundQuestId)) return false;
             string qid = refs.boundQuestId;
+            if (qid == GameIds.RQ_03 && currentHub != null)
+                HocKyDauTien.Game.Minigames.PersonA.RQ03_LectureQteMinigame.SetEnteredBuildingContext(currentHub.LocationTitle);
             Close();
             return RepeatableQuestManager.EnsureInstance().TryStartQuest(qid);
         }

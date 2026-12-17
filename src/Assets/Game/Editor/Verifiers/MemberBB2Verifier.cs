@@ -452,13 +452,25 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(rq04SetupOk && rq04Locked60Days,
                 $"RQ-04 registers 5 random courses from 20-course list with visible people and locks for 60 days (nextDay={verifySlot.nextCourseRegistrationDay})");
 
+            var phoneUi = UnityEngine.Object.FindAnyObjectByType<HocKyDauTien.Game.Chapter1.PhoneOverlayUI>();
+            if (phoneUi != null)
+            {
+                phoneUi.Open(1);
+                CaptureScreen("scene_campus_phone_tkb.png", 1440, 900);
+                phoneUi.Close();
+            }
+
             bool startRq03 = questMgr.TryStartQuest(GameIds.RQ_03);
             var mg3 = UnityEngine.Object.FindAnyObjectByType<RQ03_LectureQteMinigame>();
+            mg3?.BeginPickerForTesting();
+            CaptureScreen("scene_campus_rq03_hallway.png", 1440, 900);
             mg3?.EnterClassroomForTesting(0);
+            CaptureScreen("scene_campus_rq03_classroom_seated.png", 1440, 900);
             bool rq03People = startRq03 && mg3 != null && mg3.IsRunning && mg3.HasVisiblePeople;
             mg3?.EnterFirstPersonBoardForTesting();
             bool rq03Board = mg3 != null && mg3.IsFirstPersonBoardActive;
             int knowBefore3 = stats.Knowledge;
+            CaptureScreen("scene_campus_rq03_board.png", 1440, 900);
             mg3?.CompleteForTesting();
             string firstRegCourse = verifySlot.registeredCourseIds.Count > 0 ? verifySlot.registeredCourseIds[0] : "";
             bool rq03Studied = !questMgr.IsAnyMinigameRunning && stats.Knowledge >= knowBefore3 + 40
@@ -472,6 +484,22 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 && questMgr.CanStartQuest(GameIds.RQ_03, out _);
             Assert(rq03People && rq03Board && rq03Studied && rq03BlockedSameDay && rq03ResetNextDay,
                 $"RQ-03 classroom + 1st-person board awards +Knowledge/+Sanity and enforces 1-day per-course cooldown (nextDay={cycle.DayIndex})");
+
+            if (questMgr.TryStartQuest(GameIds.RQ_13))
+            {
+                var mg13 = UnityEngine.Object.FindAnyObjectByType<HocKyDauTien.Game.Minigames.PersonB.RQ13_GymPenaltyMinigame>();
+                mg13?.BeginAimForTesting();
+                CaptureScreen("scene_campus_rq13_gym_penalty.png", 1440, 900);
+                mg13?.CancelMinigame();
+            }
+
+            if (questMgr.TryStartQuest(GameIds.RQ_09))
+            {
+                var mg9 = UnityEngine.Object.FindAnyObjectByType<HocKyDauTien.Game.Minigames.PersonB.RQ09_MakeFriendsDialogueMinigame>();
+                mg9?.BeginMemorizeForTesting();
+                CaptureScreen("scene_campus_rq09_friends.png", 1440, 900);
+                mg9?.CancelMinigame();
+            }
         }
 
         static void AssertTriggerOnlyLandmark(string goName, Vector2 expectedPos, string label)
@@ -583,6 +611,17 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 && !hubModal.IsOpen && InputContextManager.Current == InputContext.Exploration,
                 "Drink Stall shop item deducts 10 Coins, restores +25 Sanity, and closes cleanly");
 
+            drinkHub.Interact(explorer);
+            bool startedQ10 = hubModal.TryStartQuestAtIndex(0);
+            var rq10Mg = UnityEngine.Object.FindAnyObjectByType<RQ10_StreetIcedTeaMinigame>();
+            Assert(startedQ10 && rq10Mg != null && rq10Mg.IsRunning && rq10Mg.HasVisiblePeople
+                && InputContextManager.Current == InputContext.MinigameUI,
+                "HUB_DORM_DRINK_STALL launches RQ10_StreetIcedTeaMinigame with created player avatar cleanly");
+            rq10Mg?.PrepareShowcaseForTesting();
+            CaptureScreen("scene_dormstreet_q10_tea.png", 1440, 900);
+            rq10Mg?.CancelMinigame();
+            Assert(InputContextManager.Current == InputContext.Exploration, "Cancelling Q10 restores Exploration input");
+
             // 5. Post-17:30 Curfew & Mandatory Overnight Sleep to End Day
             var ctrl = UnityEngine.Object.FindAnyObjectByType<DormStreetController>();
             var cycle = DayCycleManager.EnsureInstance();
@@ -668,9 +707,36 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             float stBeforeCook = stats.Stamina;
             float saBeforeCook = stats.Sanity;
             kitchenInteract.Interact(explorer);
+            var kitchenUi = UnityEngine.Object.FindAnyObjectByType<DormKitchenModalUI>(FindObjectsInactive.Include);
+            var cardHomeBtn = GameObject.Find("CardRecipeHomeMeal")?.GetComponent<Button>();
+            var cardNoodleBtn = GameObject.Find("CardRecipeNoodle")?.GetComponent<Button>();
+            var stageIngBtn = GameObject.Find("BtnStageIngredient")?.GetComponent<Button>();
+            var stirBtn = GameObject.Find("BtnStirPot")?.GetComponent<Button>();
+            Assert(ctrl.IsKitchenModalOpen && kitchenUi != null && cardHomeBtn != null && cardNoodleBtn != null
+                && stageIngBtn != null && stirBtn != null,
+                "Interactive Kitchen modal opens with recipe cards, ingredient slot, and stir button");
+
+            if (stageIngBtn != null) stageIngBtn.onClick.Invoke();
+            Assert(kitchenUi != null && kitchenUi.IsIngredientStaged,
+                "Kitchen ingredient slot stages ingredient into pot");
+            Canvas.ForceUpdateCanvases();
+            var kitchenCardRt = GameObject.Find("KitchenModalOverlay")?.transform.Find("Card") as RectTransform;
+            Assert(kitchenCardRt != null && kitchenCardRt.rect.width > 500f && kitchenCardRt.rect.height > 400f,
+                "Kitchen modal Card RectTransform has positive non-zero layout bounds");
+            string kitchenShot = CaptureScreen("scene_dormstreet_kitchen_ui.png", 1440, 900);
+            Assert(File.Exists(kitchenShot) && new FileInfo(kitchenShot).Length > 1024,
+                "Captured 1440x900 interactive Kitchen UI screenshot");
+
+            if (cardNoodleBtn != null) cardNoodleBtn.onClick.Invoke();
+            var cookNoodleBtn = GameObject.Find("BtnKitchenCookNoodle")?.GetComponent<Button>();
+            Assert(kitchenUi != null && kitchenUi.SelectedRecipe == DormKitchenModalUI.RecipeKind.Noodle
+                && cookNoodleBtn != null && cookNoodleBtn.gameObject.activeInHierarchy,
+                "Selecting Noodle card activates Noodle cook action");
+
+            if (cardHomeBtn != null) cardHomeBtn.onClick.Invoke();
             var cookHomeBtn = GameObject.Find("BtnKitchenCookHome")?.GetComponent<Button>();
             Assert(ctrl.IsKitchenModalOpen && cookHomeBtn != null && cookHomeBtn.interactable,
-                "Kitchen modal opens with Cook Home Meal action");
+                "Selecting Home Meal card activates Cook Home Meal action");
             cookHomeBtn.onClick.Invoke();
             ctrl.CloseAllModals();
             Assert(activeSlot.fridgeFoodServings == 3

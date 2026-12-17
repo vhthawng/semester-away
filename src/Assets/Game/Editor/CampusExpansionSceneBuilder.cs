@@ -326,6 +326,38 @@ namespace HocKyDauTien.Game.Editor
             b204Col.isTrigger = true;
             b204Col.size = new Vector2(2.4f, 1.8f);
 
+            // Outdoor building entrances for Tòa A, B, C, D, E, F, G so students walk to the exact scheduled building
+            SpawnBuildingLectureEntrance("Quest_Building_ToaA", "PORTAL_TOA_A",
+                "Tòa A", "Toa A", new Vector3(-42.0f, -0.3f, 0f), labelFont, root);
+            SpawnBuildingLectureEntrance("Quest_Building_ToaB", "PORTAL_TOA_B",
+                "Tòa B", "Toa B", new Vector3(-30.5f, -0.3f, 0f), labelFont, root);
+            SpawnBuildingLectureEntrance("Quest_Building_ToaC", "PORTAL_TOA_C",
+                "Tòa C", "Toa C", new Vector3(-16.5f, -0.3f, 0f), labelFont, root);
+            SpawnBuildingLectureEntrance("Quest_Building_ToaD", "PORTAL_TOA_D",
+                "Tòa D", "Toa D", new Vector3(-7.5f, -0.3f, 0f), labelFont, root);
+            SpawnBuildingLectureEntrance("Quest_Building_ToaE", "PORTAL_TOA_E",
+                "Tòa E", "Toa E", new Vector3(4.0f, 1.5f, 0f), labelFont, root);
+            SpawnBuildingLectureEntrance("Quest_Building_ToaF", "PORTAL_TOA_F",
+                "Tòa F", "Toa F", new Vector3(29.8f, -0.3f, 0f), labelFont, root);
+            SpawnBuildingLectureEntrance("Quest_Building_ToaG", "PORTAL_TOA_G",
+                "Tòa G", "Toa G", new Vector3(39.6f, -0.3f, 0f), labelFont, root);
+
+            // Nhà Thể Dục KHTN — Đá Penalty (RQ-13)
+            var gymGo = new GameObject("Quest_Gym_Penalty");
+            gymGo.transform.SetParent(root, false);
+            var nhaTheDuc = GameObject.Find("Nha The Duc");
+            gymGo.transform.position = nhaTheDuc != null
+                ? new Vector3(nhaTheDuc.transform.position.x, 10.2f, 0f)
+                : new Vector3(24.8f, 10.2f, 0f);
+            var gymPortal = gymGo.AddComponent<GymPenaltyPortal>();
+            gymPortal.Configure("PORTAL_GYM_PENALTY", "Nhà Thể Dục KHTN — Đá Penalty");
+            var gymCol = gymGo.AddComponent<BoxCollider2D>();
+            gymCol.isTrigger = true;
+            gymCol.size = new Vector2(4.2f, 2.2f);
+            var gymBeacon = gymGo.AddComponent<WorldQuestBeacon>();
+            gymBeacon.Configure(new[] { GameIds.RQ_13 }, new Vector3(0f, 1.95f, -0.05f), labelFont, beaconDiscSp);
+            AddWorldLabel(gymGo.transform, "Nhà Thể Dục · Đá Penalty", labelFont, new Vector3(0f, 1.35f, 0f));
+
             var findRoomGo = SpawnQuestHub(
                 "Quest_RQ05_FindRoom", "HUB_CAMPUS_FIND_CLASSROOM",
                 "Dãy Tòa B – C", "Thử thách tìm đúng phòng học trong khuôn viên",
@@ -442,8 +474,8 @@ namespace HocKyDauTien.Game.Editor
                 }
             }
 
-            ExtendRoadStrip("Vien duong noi E - Bai xe", new Vector2(-13.5f, -10.8f), new Vector2(53.0f, 5.2f), false);
-            ExtendRoadStrip("Duong noi E - Bai xe", new Vector2(-13.5f, -10.8f), new Vector2(53.0f, 4.4f), true);
+            ExtendRoadStrip("Vien duong noi E - Bai xe", new Vector2(-13.55f, -10.8f), new Vector2(52.9f, 5.2f), false);
+            ExtendRoadStrip("Duong noi E - Bai xe", new Vector2(-13.8f, -10.8f), new Vector2(52.4f, 4.4f), true);
 
             // 3. Pave extra brick plaza across the western academic courtyard (Tòa A - B - C - D) down to Duong noi E - Bai xe
             var sanAndLoiDi = GameObject.Find("01 - San va loi di");
@@ -463,6 +495,23 @@ namespace HocKyDauTien.Game.Editor
             Chapter1SceneBuilder.PlaceTiled(groundParent, "CampusExp_WestBrickPlaza", new Vector2(-24.5f, -5.6f), new Vector2(44.6f, 5.8f),
                 "Assets/CampusPrototype/Art/Tiles/tile-gach-32bit.png", new Vector2(44.6f, 5.8f), new Color(0.95f, 0.90f, 0.80f, 1f),
                 -9002, quad, tiledShader);
+
+            // 4. Align covered walkway canopies so their curved legs sit nearly flush with the brick paths underneath
+            var maiVomB42 = GameObject.Find("Mai vom B4.2");
+            if (maiVomB42 != null)
+            {
+                maiVomB42.transform.position = new Vector3(4.0f, 8.85f, maiVomB42.transform.position.z);
+                maiVomB42.transform.localScale = new Vector3(0.68f, 0.92f, 1f);
+            }
+
+            string[] horizCanopies = { "Mai vom Tay 1", "Mai vom Tay 2", "Mai vom Dong 1", "Mai vom Dong 2", "Mai vom Dong 3", "Mai vom Dong 4" };
+            for (int i = 0; i < horizCanopies.Length; i++)
+            {
+                var cGo = GameObject.Find(horizCanopies[i]);
+                if (cGo == null) continue;
+                cGo.transform.position = new Vector3(cGo.transform.position.x, -6.58f, cGo.transform.position.z);
+                cGo.transform.localScale = new Vector3(1f, 1.02f, 1f);
+            }
         }
 
         static void BuildAmbientTrafficAndEasterEggs(
@@ -1006,6 +1055,31 @@ namespace HocKyDauTien.Game.Editor
             closeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
 
             root.SetActive(false);
+        }
+
+        static void SpawnBuildingLectureEntrance(
+            string goName,
+            string portalId,
+            string shortLabel,
+            string buildingGoName,
+            Vector3 fallbackPos,
+            TMP_FontAsset labelFont,
+            Transform parent)
+        {
+            Vector3 pos = fallbackPos;
+            var bldgGo = GameObject.Find(buildingGoName);
+            if (bldgGo != null)
+                pos = new Vector3(bldgGo.transform.position.x + (buildingGoName == "Toa C" ? 2.5f : 0f), fallbackPos.y, 0f);
+
+            var go = new GameObject(goName);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            var portal = go.AddComponent<CampusBuildingLecturePortal>();
+            portal.Configure(portalId, shortLabel);
+            var col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(3.6f, 2.0f);
+            AddWorldLabel(go.transform, shortLabel, labelFont, new Vector3(0f, 1.35f, 0f));
         }
     }
 }

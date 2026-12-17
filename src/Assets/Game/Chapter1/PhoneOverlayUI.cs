@@ -322,12 +322,58 @@ namespace HocKyDauTien.Game.Chapter1
 
             if (scheduleBodyText != null)
             {
-                scheduleBodyText.text =
-                    "<b>CỔNG THÔNG TIN SINH VIÊN KHTN CƠ SỞ 2</b>\n" +
-                    $"Sinh viên: <b>{name}</b>\n\n" +
-                    "• <b>Môn học:</b> Giải tích 1A (Tiết đầu buổi sáng)\n" +
-                    "• <b>Phòng học:</b> <color=#1C3B69><b>B204 — Tầng 2, Tòa B</b></color>\n" +
-                    "• <b>Cách đi:</b> Từ Cổng đi thẳng tới ngã tư, rẽ trái dọc dãy Giảng đường A–E tới <b>Tòa B</b> (ngay sau biểu tượng We Love HCMUS), leo cầu thang lên <b>Tầng 2</b>.";
+                if (slot != null && slot.registeredCourseIds != null && slot.registeredCourseIds.Count > 0)
+                {
+                    int currentDay = DayCycleManager.Instance != null
+                        ? DayCycleManager.Instance.DayIndex
+                        : Mathf.Max(1, slot.dayIndex);
+                    int count = slot.registeredCourseIds.Count;
+                    int todayIdx = CourseCatalog.GetTodayScheduledCourseIndex(slot, currentDay);
+                    CourseSpec todaySpec = CourseCatalog.GetTodayScheduledCourse(slot, currentDay);
+                    string todayRoom = CourseCatalog.GetRoomCode(todaySpec);
+                    bool canStudyToday = todaySpec != null && slot.CanStudyCourse(todaySpec.courseId, currentDay);
+
+                    var sb = new System.Text.StringBuilder();
+                    sb.AppendLine("<b>CỔNG THÔNG TIN SINH VIÊN KHTN CƠ SỞ 2</b>");
+                    sb.AppendLine($"Sinh viên: <b>{name}</b> · Ngày {currentDay}");
+                    sb.AppendLine();
+
+                    if (todaySpec != null)
+                    {
+                        string statusStr = canStudyToday
+                            ? $"<color=#9E5216>Chưa học · Đến {todaySpec.buildingName}, vào phòng {todayRoom}</color>"
+                            : "<color=#256B38>Đã hoàn thành buổi học hôm nay</color>";
+                        sb.AppendLine($"<b>• HÔM NAY (Môn {todayIdx + 1}/{count}):</b> <color=#1C3B69><b>{todaySpec.courseCode} — {todaySpec.courseName}</b></color>");
+                        sb.AppendLine($"• <b>Phòng học:</b> <color=#1C3B69><b>{todayRoom} — {todaySpec.buildingName}</b></color>");
+                        sb.AppendLine($"• <b>Trạng thái:</b> {statusStr}");
+                        sb.AppendLine();
+                    }
+
+                    sb.AppendLine($"<b>LỊCH HỌC {count} MÔN ĐÃ ĐĂNG KÝ:</b>");
+                    for (int i = 0; i < count; i++)
+                    {
+                        CourseSpec c = CourseCatalog.FindById(slot.registeredCourseIds[i]);
+                        if (c == null) continue;
+                        string r = CourseCatalog.GetRoomCode(c);
+                        bool isToday = i == todayIdx;
+                        bool studiedToday = !slot.CanStudyCourse(c.courseId, currentDay);
+                        string tag = isToday
+                            ? (studiedToday ? "<color=#256B38>[HÔM NAY ✓]</color>" : "<color=#B35A14>[HÔM NAY]</color>")
+                            : (studiedToday ? "<color=#256B38>[Đã học]</color>" : "<color=#5A6878>[Theo lịch]</color>");
+                        sb.AppendLine($"{i + 1}. <b>{c.courseName}</b> · {c.buildingName} (<b>{r}</b>) {tag}");
+                    }
+
+                    scheduleBodyText.text = sb.ToString();
+                }
+                else
+                {
+                    scheduleBodyText.text =
+                        "<b>CỔNG THÔNG TIN SINH VIÊN KHTN CƠ SỞ 2</b>\n" +
+                        $"Sinh viên: <b>{name}</b>\n\n" +
+                        "• <b>Môn học:</b> Giải tích 1A (Tiết đầu buổi sáng)\n" +
+                        "• <b>Phòng học:</b> <color=#1C3B69><b>B204 — Tầng 2, Tòa B</b></color>\n" +
+                        "• <b>Cách đi:</b> Từ Cổng đi thẳng tới ngã tư, rẽ trái dọc dãy Giảng đường A–E tới <b>Tòa B</b> (ngay sau biểu tượng We Love HCMUS), leo cầu thang lên <b>Tầng 2</b>.";
+                }
             }
         }
     }

@@ -138,10 +138,11 @@ namespace HocKyDauTien.Game.Editor
                 woodBtnNormalSp, woodBtnSelectedSp, greenBtnSp, out var busRoot, out var busInfo, out var campusBtn, out var campusLbl, out var q7Btn, out var closeBusBtn);
             BuildFridgeModal(canvas.transform, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp,
                 woodBtnNormalSp, greenBtnSp, out var fridgeRoot, out var fridgeInfo, out var fridgeEatBtn, out var closeFridgeBtn);
-            BuildKitchenModal(canvas.transform, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp,
-                woodBtnNormalSp, woodBtnSelectedSp, greenBtnSp, out var kitchenRoot, out var kitchenInfo, out var kitchenCookHomeBtn, out var kitchenCookNoodleBtn, out var closeKitchenBtn);
-
             var roundedSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.RoundedSpritePath);
+            BuildKitchenModal(canvas.transform, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp,
+                slotNormalSp, slotSelectedSp, woodBtnNormalSp, woodBtnSelectedSp, greenBtnSp, roundedSp,
+                out var kitchenRoot, out var kitchenInfo, out var kitchenCookHomeBtn, out var kitchenCookNoodleBtn, out var closeKitchenBtn);
+
             var beaconDiscSp = EnsureQuestBeaconDiscSprite();
             var hubModal = LocationHubModalUI.Create(
                 canvas.transform, displayBold, bodyFont, bodyBold,
@@ -227,6 +228,13 @@ namespace HocKyDauTien.Game.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-sleeve-left.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-sleeve-right.png"));
 
+            string q10StreetPath = MgArt + "q10-street-backdrop.png";
+            string q10KumquatPath = MgArt + "q10-kumquat-tea.png";
+            string q10SunflowerPath = MgArt + "q10-sunflower-seeds.png";
+            EnsureDormHiBitUiSpriteImport(q10StreetPath);
+            EnsureDormHiBitUiSpriteImport(q10KumquatPath);
+            EnsureDormHiBitUiSpriteImport(q10SunflowerPath);
+
             var hubBGo = new GameObject("PersonBMinigameHub");
             var mgHubB = hubBGo.AddComponent<PersonBMinigameHub>();
             mgHubB.WireReferences(
@@ -256,7 +264,13 @@ namespace HocKyDauTien.Game.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-milk-can.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-kettle-pour.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-glass-cup.png"),
-                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-phin-top.png"));
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-phin-top.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(q10StreetPath),
+                AssetDatabase.LoadAssetAtPath<Sprite>(q10KumquatPath),
+                AssetDatabase.LoadAssetAtPath<Sprite>(q10SunflowerPath),
+                slotNormalSp,
+                slotSelectedSp,
+                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Campus/Vehicles/thinking-bubble-32bit.png"));
 
             detector.RefreshRegistry();
 
@@ -671,15 +685,406 @@ namespace HocKyDauTien.Game.Editor
         }
 
         static void BuildKitchenModal(Transform canvasRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold,
-            Sprite modalFrameSp, Sprite sectionBoxSp, Sprite woodBtnSp, Sprite woodSelSp, Sprite greenBtnSp,
+            Sprite modalFrameSp, Sprite sectionBoxSp, Sprite slotNormalSp, Sprite slotSelectedSp,
+            Sprite woodBtnSp, Sprite woodSelSp, Sprite greenBtnSp, Sprite roundedSp,
             out GameObject modalRoot, out TextMeshProUGUI infoText,
             out Button cookHomeBtn, out Button cookNoodleBtn, out Button closeBtn)
         {
-            BuildHomeUtilityModal("KitchenModalOverlay", "KHU BẾP MINI P.204 — NẤU ĂN TẠI NHÀ",
-                canvasRoot, displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
-                "Nấu bữa cơm quê nóng hổi (1 phần tủ lạnh → +65 TL, +45 TT)", "BtnKitchenCookHome",
-                "Nấu mì trứng nhanh (10 Xu → +35 Thể lực, +15 Tinh thần)", "BtnKitchenCookNoodle", "BtnCloseKitchen",
-                out modalRoot, out infoText, out cookHomeBtn, out cookNoodleBtn, out closeBtn, woodSelSp);
+            infoText = null;
+
+            string homeMealPath = DormArt + "kitchen-home-meal.png";
+            string noodleEggPath = DormArt + "kitchen-noodle-egg.png";
+            string stoveStagePath = DormArt + "kitchen-stove-stage.png";
+            EnsureDormHiBitUiSpriteImport(homeMealPath);
+            EnsureDormHiBitUiSpriteImport(noodleEggPath);
+            EnsureDormHiBitUiSpriteImport(stoveStagePath);
+
+            var homeMealSp = AssetDatabase.LoadAssetAtPath<Sprite>(homeMealPath);
+            var noodleEggSp = AssetDatabase.LoadAssetAtPath<Sprite>(noodleEggPath);
+            var stoveStageSp = AssetDatabase.LoadAssetAtPath<Sprite>(stoveStagePath);
+            var fridgeIconSp = AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "dorm-mini-fridge.png");
+            var boxIconSp = AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "prop-styrofoam-box.png");
+            var coinIconSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Survival/Icons/icon-coin.png");
+            var stamIconSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Survival/Icons/icon-stamina.png");
+            var sanIconSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Survival/Icons/icon-sanity.png");
+
+            var dim = UiFactory.CreatePanel("KitchenModalOverlay", canvasRoot, new Color(0.06f, 0.05f, 0.04f, 0.66f), null, true);
+            UiFactory.StretchFill(dim.rectTransform);
+            var ui = dim.gameObject.AddComponent<DormKitchenModalUI>();
+
+            var card = UiFactory.CreatePanel("Card", dim.transform, Color.white, modalFrameSp, false, 1.25f);
+            card.rectTransform.anchorMin = card.rectTransform.anchorMax = card.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            card.rectTransform.sizeDelta = new Vector2(860f, 560f);
+
+            var title = UiFactory.CreateText("Title", card.transform, "KHU BẾP MINI P.204 — NẤU ĂN TẠI NHÀ",
+                displayBold, 18f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 14f;
+            title.fontSizeMax = 18.5f;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.rectTransform.anchorMin = new Vector2(0f, 1f);
+            title.rectTransform.anchorMax = new Vector2(1f, 1f);
+            title.rectTransform.pivot = new Vector2(0.5f, 1f);
+            title.rectTransform.anchoredPosition = new Vector2(0f, -34f);
+            title.rectTransform.sizeDelta = new Vector2(-390f, 34f);
+
+            closeBtn = UiFactory.CreateCozyButton("BtnCloseKitchen", card.transform, "Đóng (Esc)",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 14f, 1.4f, true);
+            var closeRt = closeBtn.GetComponent<RectTransform>();
+            closeRt.anchorMin = closeRt.anchorMax = closeRt.pivot = new Vector2(1f, 1f);
+            closeRt.anchoredPosition = new Vector2(-30f, -26f);
+            closeRt.sizeDelta = new Vector2(124f, 38f);
+
+            var body = UiFactory.CreateRect("KitchenBody", card.transform);
+            UiFactory.StretchFill(body, 36f, 22f, 36f, 144f);
+
+            // 1. Top Resource Pills & Live Stat Preview Bars (54px)
+            var topStrip = UiFactory.CreateRect("TopHudStrip", body);
+            topStrip.anchorMin = new Vector2(0f, 1f);
+            topStrip.anchorMax = new Vector2(1f, 1f);
+            topStrip.pivot = new Vector2(0.5f, 1f);
+            topStrip.anchoredPosition = Vector2.zero;
+            topStrip.sizeDelta = new Vector2(0f, 54f);
+
+            CreateKitchenResourcePill(topStrip, "FridgePill", sectionBoxSp, fridgeIconSp,
+                "Tủ lạnh: 5 phần", bodyBold, 0f, 152f, out var fridgeCountText);
+            CreateKitchenResourcePill(topStrip, "CoinPill", sectionBoxSp, coinIconSp,
+                "115 Xu", bodyBold, 162f, 118f, out var coinsCountText);
+
+            BuildKitchenStatBar(topStrip, "StaminaPreviewBar", stamIconSp, new Color(0.24f, 0.76f, 0.44f, 1f),
+                new Color(0.56f, 0.92f, 0.56f, 0.95f), roundedSp, bodyBold, 294f, 240f,
+                out var stamFill, out var stamPreview, out var stamValText, out var stamGainBadge);
+            BuildKitchenStatBar(topStrip, "SanityPreviewBar", sanIconSp, new Color(0.32f, 0.60f, 0.90f, 1f),
+                new Color(0.62f, 0.84f, 0.98f, 0.95f), roundedSp, bodyBold, 548f, 240f,
+                out var sanFill, out var sanPreview, out var sanValText, out var sanGainBadge);
+
+            // 2. Main Split Content (348px)
+            var split = UiFactory.CreateRect("SplitColumns", body);
+            UiFactory.StretchFill(split, 0f, 0f, 0f, 62f);
+
+            // LEFT PANEL: Menu Recipe Cards (width 348px)
+            var leftPanel = UiFactory.CreatePanel("MenuColumn", split, Color.white, sectionBoxSp, false, 1.3f);
+            leftPanel.rectTransform.anchorMin = new Vector2(0f, 0f);
+            leftPanel.rectTransform.anchorMax = new Vector2(0f, 1f);
+            leftPanel.rectTransform.pivot = new Vector2(0f, 0.5f);
+            leftPanel.rectTransform.anchoredPosition = Vector2.zero;
+            leftPanel.rectTransform.sizeDelta = new Vector2(348f, 0f);
+
+            var leftVlg = leftPanel.gameObject.AddComponent<VerticalLayoutGroup>();
+            leftVlg.padding = new RectOffset(14, 14, 12, 12);
+            leftVlg.spacing = 10f;
+            leftVlg.childControlWidth = true;
+            leftVlg.childControlHeight = true;
+            leftVlg.childForceExpandHeight = false;
+
+            var menuHeading = UiFactory.CreateText("MenuHeading", leftPanel.transform, "THỰC ĐƠN",
+                displayBold, 16f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
+            menuHeading.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
+
+            var homeCardBtn = CreateKitchenRecipeCard(
+                "CardRecipeHomeMeal", leftPanel.transform, slotSelectedSp, homeMealSp,
+                "Cơm quê nhà", "1 phần tủ lạnh", "+65 TL", "+45 TT",
+                displayBold, bodyFont, bodyBold, roundedSp,
+                out var homeCardBg, out var homeCostText);
+
+            var noodleCardBtn = CreateKitchenRecipeCard(
+                "CardRecipeNoodle", leftPanel.transform, slotNormalSp, noodleEggSp,
+                "Mì trứng nhanh", "10 Xu", "+35 TL", "+15 TT",
+                displayBold, bodyFont, bodyBold, roundedSp,
+                out var noodleCardBg, out var noodleCostText);
+
+            // RIGHT PANEL: Interactive Mini Stove Station (width 426px)
+            var rightPanel = UiFactory.CreatePanel("StoveStationColumn", split, Color.white, sectionBoxSp, false, 1.3f);
+            rightPanel.rectTransform.anchorMin = new Vector2(1f, 0f);
+            rightPanel.rectTransform.anchorMax = new Vector2(1f, 1f);
+            rightPanel.rectTransform.pivot = new Vector2(1f, 0.5f);
+            rightPanel.rectTransform.anchoredPosition = Vector2.zero;
+            rightPanel.rectTransform.sizeDelta = new Vector2(426f, 0f);
+
+            var rightVlg = rightPanel.gameObject.AddComponent<VerticalLayoutGroup>();
+            rightVlg.padding = new RectOffset(14, 14, 12, 12);
+            rightVlg.spacing = 8f;
+            rightVlg.childControlWidth = true;
+            rightVlg.childControlHeight = true;
+            rightVlg.childForceExpandHeight = false;
+
+            // 2a. Diorama Frame (158px)
+            var dioramaBorder = UiFactory.CreatePanel("StoveDioramaFrame", rightPanel.transform, new Color(0.42f, 0.25f, 0.13f, 1f), roundedSp, false);
+            dioramaBorder.gameObject.AddComponent<LayoutElement>().preferredHeight = 158f;
+
+            var dioramaInner = UiFactory.CreateRect("StoveDioramaInner", dioramaBorder.transform);
+            UiFactory.StretchFill(dioramaInner, 5f, 5f, 5f, 5f);
+            dioramaInner.gameObject.AddComponent<RectMask2D>();
+
+            var stoveStageImg = UiFactory.CreatePanel("StoveStageArt", dioramaInner, Color.white, stoveStageSp, false);
+            UiFactory.StretchFill(stoveStageImg.rectTransform);
+            stoveStageImg.type = Image.Type.Simple;
+            stoveStageImg.preserveAspect = false;
+
+            var flameGlow = UiFactory.CreatePanel("FlameGlow", stoveStageImg.transform, new Color(1f, 0.62f, 0.18f, 0.26f), roundedSp, false);
+            flameGlow.rectTransform.anchorMin = flameGlow.rectTransform.anchorMax = flameGlow.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            flameGlow.rectTransform.anchoredPosition = new Vector2(-10f, -26f);
+            flameGlow.rectTransform.sizeDelta = new Vector2(90f, 22f);
+
+            var steamRts = new RectTransform[3];
+            var steamImgs = new Image[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var puff = UiFactory.CreatePanel($"SteamPuff_{i}", stoveStageImg.transform, new Color(1f, 0.99f, 0.94f, 0.28f), roundedSp, false);
+                puff.rectTransform.anchorMin = puff.rectTransform.anchorMax = puff.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                puff.rectTransform.anchoredPosition = new Vector2((i - 1) * 14f - 8f, 22f + i * 10f);
+                puff.rectTransform.sizeDelta = new Vector2(16f, 10f);
+                steamRts[i] = puff.rectTransform;
+                steamImgs[i] = puff;
+            }
+
+            var stoveTapGo = UiFactory.CreatePanel("BtnStovePotInteract", dioramaInner, new Color(1f, 1f, 1f, 0f), null, true);
+            UiFactory.StretchFill(stoveTapGo.rectTransform);
+            var stovePotBtn = stoveTapGo.gameObject.AddComponent<Button>();
+            stovePotBtn.targetGraphic = stoveTapGo;
+
+            // 2b. Interactive Ingredient & Stir Slots Row (52px)
+            var slotsRow = UiFactory.CreateRect("IngredientSlotsRow", rightPanel.transform);
+            slotsRow.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;
+            var slotsHlg = slotsRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            slotsHlg.spacing = 10f;
+            slotsHlg.childControlWidth = true;
+            slotsHlg.childControlHeight = true;
+            slotsHlg.childForceExpandWidth = true;
+            slotsHlg.childForceExpandHeight = true;
+
+            var stageBg = UiFactory.CreatePanel("BtnStageIngredient", slotsRow, Color.white, slotNormalSp, true, 1.5f);
+            stageBg.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.2f;
+            var stageBtn = stageBg.gameObject.AddComponent<Button>();
+            stageBtn.targetGraphic = stageBg;
+
+            var stageIconRt = UiFactory.CreateRect("IngredientIcon", stageBg.transform);
+            stageIconRt.anchorMin = stageIconRt.anchorMax = stageIconRt.pivot = new Vector2(0f, 0.5f);
+            stageIconRt.anchoredPosition = new Vector2(10f, 0f);
+            stageIconRt.sizeDelta = new Vector2(32f, 32f);
+            var stageIcon = stageIconRt.gameObject.AddComponent<Image>();
+            stageIcon.sprite = boxIconSp;
+            stageIcon.preserveAspect = true;
+            stageIcon.raycastTarget = false;
+
+            var stageTxt = UiFactory.CreateText("IngredientLabel", stageBg.transform, "Đồ quê: 1/1",
+                bodyBold, 12.5f, UiTheme.InkPrimary, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            stageTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            stageTxt.enableAutoSizing = true;
+            stageTxt.fontSizeMin = 10.5f;
+            stageTxt.fontSizeMax = 12.5f;
+            UiFactory.StretchFill(stageTxt.rectTransform, 44f, 4f, 38f, 4f);
+
+            var readyBadge = UiFactory.CreatePanel("ReadyCheckBadge", stageBg.transform, new Color(0.20f, 0.65f, 0.34f, 1f), roundedSp, false);
+            readyBadge.rectTransform.anchorMin = readyBadge.rectTransform.anchorMax = readyBadge.rectTransform.pivot = new Vector2(1f, 0.5f);
+            readyBadge.rectTransform.anchoredPosition = new Vector2(-8f, 0f);
+            readyBadge.rectTransform.sizeDelta = new Vector2(26f, 20f);
+            var readyTxt = UiFactory.CreateText("Check", readyBadge.transform, "OK", bodyBold, 10.5f, UiTheme.InkOnDark, TextAlignmentOptions.Center, FontStyles.Bold);
+            readyTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            UiFactory.StretchFill(readyTxt.rectTransform);
+            readyBadge.gameObject.SetActive(false);
+
+            var stirBtn = UiFactory.CreateCozyButton("BtnStirPot", slotsRow, "Bỏ vào & Khuấy",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out var stirLbl, 13f, 1.4f, true);
+            stirBtn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 0.85f;
+
+            // 2c. Simmering Progress Bar (26px)
+            var simmerTrack = UiFactory.CreatePanel("SimmerBarTrack", rightPanel.transform, new Color(0.45f, 0.28f, 0.14f, 0.92f), roundedSp, false);
+            simmerTrack.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
+
+            var simmerFill = UiFactory.CreatePanel("SimmerFill", simmerTrack.transform, new Color(0.95f, 0.68f, 0.22f, 1f), roundedSp, false);
+            simmerFill.rectTransform.anchorMin = Vector2.zero;
+            simmerFill.rectTransform.anchorMax = new Vector2(0.25f, 1f);
+            simmerFill.rectTransform.offsetMin = Vector2.zero;
+            simmerFill.rectTransform.offsetMax = Vector2.zero;
+
+            var simmerTxt = UiFactory.CreateText("SimmerStatus", simmerTrack.transform, "Sẵn sàng nấu!",
+                bodyBold, 12f, UiTheme.InkOnDark, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(simmerTxt.rectTransform, 8f, 2f, 8f, 2f);
+            var simmerShadow = simmerTxt.gameObject.AddComponent<Shadow>();
+            simmerShadow.effectColor = new Color(0.16f, 0.08f, 0.03f, 0.75f);
+            simmerShadow.effectDistance = new Vector2(0f, -1f);
+
+            // 2d. Primary Cook Action Row (44px) — keeps BtnKitchenCookHome & BtnKitchenCookNoodle cleanly wired!
+            var cookActionRow = UiFactory.CreateRect("CookActionRow", rightPanel.transform);
+            cookActionRow.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
+
+            cookHomeBtn = UiFactory.CreateCozyButton("BtnKitchenCookHome", cookActionRow, "BẬT BẾP NẤU NGAY!",
+                displayBold, greenBtnSp, UiTheme.InkOnDark, out var cookHomeLbl, 16f, 1.4f, true);
+            UiFactory.StretchFill(cookHomeBtn.GetComponent<RectTransform>());
+
+            cookNoodleBtn = UiFactory.CreateCozyButton("BtnKitchenCookNoodle", cookActionRow, "BẬT BẾP NẤU NGAY!",
+                displayBold, greenBtnSp, UiTheme.InkOnDark, out var cookNoodleLbl, 16f, 1.4f, true);
+            UiFactory.StretchFill(cookNoodleBtn.GetComponent<RectTransform>());
+            cookNoodleBtn.gameObject.SetActive(false);
+
+            ui.WireReferences(
+                fridgeCountText, coinsCountText,
+                stamFill.rectTransform, stamPreview.rectTransform, stamValText, stamGainBadge,
+                sanFill.rectTransform, sanPreview.rectTransform, sanValText, sanGainBadge,
+                homeCardBtn, homeCardBg, homeCostText,
+                noodleCardBtn, noodleCardBg, noodleCostText,
+                stovePotBtn, stoveStageImg.rectTransform, flameGlow, steamRts, steamImgs,
+                stageBtn, stageIcon, stageTxt, readyBadge.gameObject,
+                stirBtn, stirLbl,
+                simmerFill.rectTransform, simmerTxt,
+                cookHomeBtn, cookHomeLbl, cookNoodleBtn, cookNoodleLbl,
+                slotNormalSp, slotSelectedSp,
+                boxIconSp ?? fridgeIconSp, coinIconSp);
+
+            modalRoot = dim.gameObject;
+            modalRoot.SetActive(false);
+        }
+
+        static RectTransform CreateKitchenResourcePill(
+            Transform parent, string name, Sprite boxSp, Sprite iconSp, string initialText,
+            TMP_FontAsset font, float xOffset, float width, out TextMeshProUGUI label)
+        {
+            var pill = UiFactory.CreatePanel(name, parent, Color.white, boxSp, false, 1.4f);
+            pill.rectTransform.anchorMin = pill.rectTransform.anchorMax = pill.rectTransform.pivot = new Vector2(0f, 0.5f);
+            pill.rectTransform.anchoredPosition = new Vector2(xOffset, 0f);
+            pill.rectTransform.sizeDelta = new Vector2(width, 42f);
+
+            var iconRt = UiFactory.CreateRect("Icon", pill.transform);
+            iconRt.anchorMin = iconRt.anchorMax = iconRt.pivot = new Vector2(0f, 0.5f);
+            iconRt.anchoredPosition = new Vector2(9f, 0f);
+            iconRt.sizeDelta = new Vector2(22f, 22f);
+            var iconImg = iconRt.gameObject.AddComponent<Image>();
+            iconImg.sprite = iconSp;
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+
+            label = UiFactory.CreateText("Label", pill.transform, initialText, font, 13f, UiTheme.InkPrimary, TextAlignmentOptions.MidlineLeft);
+            UiFactory.StretchFill(label.rectTransform, 36f, 4f, 8f, 4f);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            return pill.rectTransform;
+        }
+
+        static void BuildKitchenStatBar(
+            Transform parent, string name, Sprite iconSp, Color fillColor, Color previewColor,
+            Sprite roundedSp, TMP_FontAsset font, float xOffset, float width,
+            out Image fillImg, out Image previewImg, out TextMeshProUGUI valueTxt, out TextMeshProUGUI gainBadgeTxt)
+        {
+            var row = UiFactory.CreateRect(name, parent);
+            row.anchorMin = row.anchorMax = row.pivot = new Vector2(0f, 0.5f);
+            row.anchoredPosition = new Vector2(xOffset, 0f);
+            row.sizeDelta = new Vector2(width, 46f);
+
+            var iconRt = UiFactory.CreateRect("Icon", row);
+            iconRt.anchorMin = iconRt.anchorMax = iconRt.pivot = new Vector2(0f, 1f);
+            iconRt.anchoredPosition = new Vector2(0f, -2f);
+            iconRt.sizeDelta = new Vector2(20f, 20f);
+            var iconImg = iconRt.gameObject.AddComponent<Image>();
+            iconImg.sprite = iconSp;
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+
+            valueTxt = UiFactory.CreateText("Value", row, "100/100", font, 12.5f, UiTheme.InkPrimary, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            valueTxt.rectTransform.anchorMin = new Vector2(0f, 1f);
+            valueTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
+            valueTxt.rectTransform.pivot = new Vector2(0.5f, 1f);
+            valueTxt.rectTransform.anchoredPosition = new Vector2(0f, -1f);
+            valueTxt.rectTransform.sizeDelta = new Vector2(0f, 22f);
+            valueTxt.rectTransform.offsetMin = new Vector2(26f, valueTxt.rectTransform.offsetMin.y);
+            valueTxt.rectTransform.offsetMax = new Vector2(-46f, valueTxt.rectTransform.offsetMax.y);
+            valueTxt.textWrappingMode = TextWrappingModes.NoWrap;
+
+            var badgeBg = UiFactory.CreatePanel("GainBadge", row, new Color(fillColor.r, fillColor.g, fillColor.b, 0.22f), roundedSp, false);
+            badgeBg.rectTransform.anchorMin = badgeBg.rectTransform.anchorMax = badgeBg.rectTransform.pivot = new Vector2(1f, 1f);
+            badgeBg.rectTransform.anchoredPosition = new Vector2(0f, -2f);
+            badgeBg.rectTransform.sizeDelta = new Vector2(44f, 20f);
+            gainBadgeTxt = UiFactory.CreateText("GainText", badgeBg.transform, "+65", font, 11.5f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(gainBadgeTxt.rectTransform);
+
+            var track = UiFactory.CreatePanel("Track", row, new Color(0.32f, 0.20f, 0.10f, 0.24f), roundedSp, false);
+            track.rectTransform.anchorMin = new Vector2(0f, 0f);
+            track.rectTransform.anchorMax = new Vector2(1f, 0f);
+            track.rectTransform.pivot = new Vector2(0.5f, 0f);
+            track.rectTransform.anchoredPosition = new Vector2(0f, 4f);
+            track.rectTransform.sizeDelta = new Vector2(0f, 13f);
+
+            previewImg = UiFactory.CreatePanel("PreviewFill", track.transform, previewColor, roundedSp, false);
+            fillImg = UiFactory.CreatePanel("Fill", track.transform, fillColor, roundedSp, false);
+            UiFactory.StretchFill(fillImg.rectTransform);
+        }
+
+        static Button CreateKitchenRecipeCard(
+            string name, Transform parent, Sprite bgSprite, Sprite dishSprite,
+            string titleStr, string costStr, string stamStr, string sanStr,
+            TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold, Sprite roundedSp,
+            out Image bgImg, out TextMeshProUGUI costTxt)
+        {
+            bgImg = UiFactory.CreatePanel(name, parent, Color.white, bgSprite, true, 1.45f);
+            bgImg.gameObject.AddComponent<LayoutElement>().preferredHeight = 126f;
+            var btn = bgImg.gameObject.AddComponent<Button>();
+            btn.targetGraphic = bgImg;
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.03f, 1.01f, 0.96f, 1f);
+            colors.pressedColor = new Color(0.92f, 0.88f, 0.80f, 1f);
+            colors.selectedColor = Color.white;
+            btn.colors = colors;
+
+            var iconBox = UiFactory.CreatePanel("DishFrame", bgImg.transform, new Color(1f, 0.98f, 0.92f, 0.72f), roundedSp, false);
+            iconBox.rectTransform.anchorMin = iconBox.rectTransform.anchorMax = iconBox.rectTransform.pivot = new Vector2(0f, 0.5f);
+            iconBox.rectTransform.anchoredPosition = new Vector2(12f, 0f);
+            iconBox.rectTransform.sizeDelta = new Vector2(84f, 84f);
+
+            var dishRt = UiFactory.CreateRect("DishIcon", iconBox.transform);
+            UiFactory.StretchFill(dishRt, 6f, 6f, 6f, 6f);
+            var dishImg = dishRt.gameObject.AddComponent<Image>();
+            dishImg.sprite = dishSprite;
+            dishImg.preserveAspect = true;
+            dishImg.raycastTarget = false;
+
+            var info = UiFactory.CreateRect("InfoCol", bgImg.transform);
+            UiFactory.StretchFill(info, 108f, 14f, 12f, 14f);
+
+            var title = UiFactory.CreateText("Title", info, titleStr, displayBold, 16.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft, FontStyles.Bold);
+            title.rectTransform.anchorMin = new Vector2(0f, 1f);
+            title.rectTransform.anchorMax = new Vector2(1f, 1f);
+            title.rectTransform.pivot = new Vector2(0.5f, 1f);
+            title.rectTransform.anchoredPosition = Vector2.zero;
+            title.rectTransform.sizeDelta = new Vector2(0f, 24f);
+
+            costTxt = UiFactory.CreateText("Cost", info, costStr, bodyFont, 13f, UiTheme.InkSecondary, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            costTxt.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            costTxt.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+            costTxt.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            costTxt.rectTransform.anchoredPosition = new Vector2(0f, 4f);
+            costTxt.rectTransform.sizeDelta = new Vector2(0f, 22f);
+
+            var stamPill = UiFactory.CreatePanel("StamBadge", info, new Color(0.24f, 0.72f, 0.42f, 0.22f), roundedSp, false);
+            stamPill.rectTransform.anchorMin = stamPill.rectTransform.anchorMax = stamPill.rectTransform.pivot = new Vector2(0f, 0f);
+            stamPill.rectTransform.anchoredPosition = Vector2.zero;
+            stamPill.rectTransform.sizeDelta = new Vector2(82f, 24f);
+            var stamLbl = UiFactory.CreateText("Lbl", stamPill.transform, stamStr, bodyBold, 12f, UiTheme.ForestDeep, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(stamLbl.rectTransform);
+
+            var sanPill = UiFactory.CreatePanel("SanBadge", info, new Color(0.32f, 0.58f, 0.88f, 0.22f), roundedSp, false);
+            sanPill.rectTransform.anchorMin = sanPill.rectTransform.anchorMax = sanPill.rectTransform.pivot = new Vector2(0f, 0f);
+            sanPill.rectTransform.anchoredPosition = new Vector2(90f, 0f);
+            sanPill.rectTransform.sizeDelta = new Vector2(82f, 24f);
+            var sanLbl = UiFactory.CreateText("Lbl", sanPill.transform, sanStr, bodyBold, 12f, UiTheme.NavyKhtn, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(sanLbl.rectTransform);
+
+            return btn;
+        }
+
+        static void EnsureDormHiBitUiSpriteImport(string assetPath)
+        {
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null) return;
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 48f;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.spritePivot = new Vector2(0.5f, 0.5f);
+            importer.SaveAndReimport();
         }
 
         static void BuildHomeUtilityModal(

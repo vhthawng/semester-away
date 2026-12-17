@@ -1,14 +1,24 @@
 using System.Collections.Generic;
+using HocKyDauTien.Game.Contracts;
 using UnityEngine;
 
 namespace HocKyDauTien.Game.Quests
 {
+    public struct CourseExercise
+    {
+        public string question;
+        public string[] choices;
+        public int correctIndex;
+        public string solution;
+    }
+
     public sealed class CourseSpec
     {
         public string courseId;
         public string courseCode;
         public string courseName;
         public string buildingName;
+        public string roomCode;
         public string lectureIntro;
         public string boardQuestion;
         public string[] boardChoices;
@@ -107,7 +117,7 @@ namespace HocKyDauTien.Game.Quests
             },
             new CourseSpec
             {
-                courseId = "CRS_AI", courseCode = "CSC14003", courseName = "Cơ sở Trí tuệ Nhân tạo", buildingName = "Tòa I",
+                courseId = "CRS_AI", courseCode = "CSC14003", courseName = "Cơ sở Trí tuệ Nhân tạo", buildingName = "Tòa E",
                 lectureIntro = "Thuật toán A* kết hợp chi phí đã đi g(n) và hàm ước lượng heuristic h(n).",
                 boardQuestion = "Để A* luôn tìm được đường đi ngắn nhất trên đồ thị, hàm heuristic h(n) cần thỏa:",
                 boardChoices = new[] { "h(n) ≤ chi phí thực tế (Admissible)", "h(n) = g(n)²", "h(n) càng lớn càng tốt", "h(n) < 0" },
@@ -188,7 +198,7 @@ namespace HocKyDauTien.Game.Quests
             },
             new CourseSpec
             {
-                courseId = "CRS_DHMT", courseCode = "CSC12003", courseName = "Đồ họa Máy tính Cơ bản", buildingName = "Tòa I",
+                courseId = "CRS_DHMT", courseCode = "CSC12003", courseName = "Đồ họa Máy tính Cơ bản", buildingName = "Tòa F",
                 lectureIntro = "Hệ tọa độ 2D/3D biến đổi điểm bằng nhân ma trận tịnh tiến, xoay và tỉ lệ.",
                 boardQuestion = "Trong đồ họa pixel, kỹ thuật phóng ảnh giữ cạnh sắc nét không bị mờ nhòe gọi là:",
                 boardChoices = new[] { "Point / Nearest Filtering", "Gaussian Blur", "Motion Vector", "Anisotropic 16x" },
@@ -234,6 +244,347 @@ namespace HocKyDauTien.Game.Quests
             for (int i = 0; i < take; i++)
                 picked.Add(AllCourses[indices[i]].courseId);
             return picked;
+        }
+
+        public static string GetRoomCode(CourseSpec spec)
+        {
+            if (spec == null) return "B204";
+            if (!string.IsNullOrEmpty(spec.roomCode)) return spec.roomCode;
+            return spec.courseId switch
+            {
+                "CRS_GT1B" => "C101",
+                "CRS_DSTT" => "B204",
+                "CRS_NMLT" => "E301",
+                "CRS_KTLT" => "E102",
+                "CRS_CTDL" => "F101",
+                "CRS_CSDL" => "E304",
+                "CRS_HDH" => "F102",
+                "CRS_MMT" => "G201",
+                "CRS_HTMT" => "B105",
+                "CRS_AI" => "E302",
+                "CRS_CNPM" => "F202",
+                "CRS_VLDC" => "D102",
+                "CRS_TRIET" => "A102",
+                "CRS_XSTK" => "C105",
+                "CRS_TRR" => "B201",
+                "CRS_OOP" => "E202",
+                "CRS_TTHCM" => "A201",
+                "CRS_AVCN" => "D204",
+                "CRS_DHMT" => "F204",
+                "CRS_ATBM" => "G203",
+                _ => "B101"
+            };
+        }
+
+        public static string NormalizeBuildingName(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "Tòa B";
+            if (raw.Contains("Tòa A") || raw.Contains("Giảng đường A")) return "Tòa A";
+            if (raw.Contains("Tòa B") || raw.Contains("B204")) return "Tòa B";
+            if (raw.Contains("Tòa C")) return "Tòa C";
+            if (raw.Contains("Tòa D")) return "Tòa D";
+            if (raw.Contains("Tòa E")) return "Tòa E";
+            if (raw.Contains("Tòa F")) return "Tòa F";
+            if (raw.Contains("Tòa G")) return "Tòa G";
+            if (raw.Contains("Tòa I")) return "Tòa F";
+            return raw;
+        }
+
+        public static bool IsCalculusCourse(CourseSpec spec)
+        {
+            if (spec == null) return false;
+            return spec.courseId == "CRS_GT1B" ||
+                   (!string.IsNullOrEmpty(spec.courseName) &&
+                    (spec.courseName.Contains("Giải tích") || spec.courseName.Contains("Vi tích phân")));
+        }
+
+        public static int GetTodayScheduledCourseIndex(SaveSlotData slot, int dayIndex)
+        {
+            if (slot == null || slot.registeredCourseIds == null || slot.registeredCourseIds.Count == 0)
+                return -1;
+            int safeDay = Mathf.Max(1, dayIndex);
+            return (safeDay - 1) % slot.registeredCourseIds.Count;
+        }
+
+        public static CourseSpec GetTodayScheduledCourse(SaveSlotData slot, int dayIndex)
+        {
+            int idx = GetTodayScheduledCourseIndex(slot, dayIndex);
+            if (idx < 0 || idx >= slot.registeredCourseIds.Count) return null;
+            return FindById(slot.registeredCourseIds[idx]);
+        }
+
+        public static CourseExercise[] GetExercisesForCourse(CourseSpec spec)
+        {
+            if (spec == null) return System.Array.Empty<CourseExercise>();
+            var first = new CourseExercise
+            {
+                question = spec.boardQuestion,
+                choices = spec.boardChoices ?? new[] { "A", "B", "C", "D" },
+                correctIndex = spec.correctIndex,
+                solution = spec.chalkSolution
+            };
+
+            (CourseExercise second, CourseExercise third) = spec.courseId switch
+            {
+                "CRS_GT1B" => (
+                    new CourseExercise
+                    {
+                        question = "Tính nguyên hàm bất định ∫ 3x² dx bằng bao nhiêu?",
+                        choices = new[] { "x³ + C", "6x + C", "3x³ + C", "x² + C" },
+                        correctIndex = 0,
+                        solution = "∫ 3x² dx = 3 · (x³/3) + C = x³ + C"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Giới hạn lim(x→0) (sin x) / x có giá trị bằng:",
+                        choices = new[] { "0", "1", "∞", "Không tồn tại" },
+                        correctIndex = 1,
+                        solution = "Giới hạn cơ bản Vi tích phân: lim(x→0) sin(x)/x = 1"
+                    }
+                ),
+                "CRS_KTLT" => (
+                    new CourseExercise
+                    {
+                        question = "Trong C/C++, toán tử nào lấy địa chỉ bộ nhớ của một biến?",
+                        choices = new[] { "*", "&", "->", "::" },
+                        correctIndex = 1,
+                        solution = "&x trả về địa chỉ của biến x; *p giải tham chiếu con trỏ"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Hàm đệ quy bắt buộc phải có thành phần nào để không lặp vô tận?",
+                        choices = new[] { "Biến toàn cục", "Điều kiện dừng (Base case)", "Vòng lặp for", "Con trỏ hàm" },
+                        correctIndex = 1,
+                        solution = "Mọi hàm đệ quy phải tiến dần về Base Case để thoát"
+                    }
+                ),
+                "CRS_DS1" => (
+                    new CourseExercise
+                    {
+                        question = "Ma trận đơn vị cấp 2 (I₂) có định thức det(I₂) bằng:",
+                        choices = new[] { "0", "1", "2", "-1" },
+                        correctIndex = 1,
+                        solution = "det(I_n) = 1 với mọi cấp n ≥ 1"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Hai vector u và v khác 0 vuông góc khi tích vô hướng u · v bằng:",
+                        choices = new[] { "1", "-1", "0", "||u||·||v||" },
+                        correctIndex = 2,
+                        solution = "u ⊥ v ⇔ u · v = ||u||·||v||·cos(90°) = 0"
+                    }
+                ),
+                "CRS_VLDC1" => (
+                    new CourseExercise
+                    {
+                        question = "Công cơ học của lực F không đổi làm vật dịch chuyển s theo hướng lực:",
+                        choices = new[] { "A = F / s", "A = F · s", "A = m · v²", "A = F · t" },
+                        correctIndex = 1,
+                        solution = "Khi F cùng hướng dịch chuyển s: A = F · s · cos(0°) = F · s"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Đơn vị chuẩn SI của động lượng p = m · v là gì?",
+                        choices = new[] { "kg·m/s", "N/m²", "Joule (J)", "Watt (W)" },
+                        correctIndex = 0,
+                        solution = "p = m·v nên đơn vị là kg·m/s"
+                    }
+                ),
+                "CRS_NMLT" => (
+                    new CourseExercise
+                    {
+                        question = "Kiểu dữ liệu nào lưu giá trị đúng/sai (true/false) trong lập trình?",
+                        choices = new[] { "int", "float", "bool", "char" },
+                        correctIndex = 2,
+                        solution = "bool biểu diễn hai trạng thái logic true / false"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Kết quả của phép chia lấy dư 17 % 5 là bao nhiêu?",
+                        choices = new[] { "3", "2", "5", "1" },
+                        correctIndex = 1,
+                        solution = "17 = 3 × 5 + 2 ⇒ 17 % 5 = 2"
+                    }
+                ),
+                "CRS_TDCK" => (
+                    new CourseExercise
+                    {
+                        question = "Trong hệ 5 câu chuẩn, nhịp hít thở hợp lý cho chạy sức bền là:",
+                        choices = new[] { "Nín thở hoàn toàn", "Hít mũi thở miệng đều đặn", "Thở gấp liên tục", "Chỉ thở bằng mũi khi chạy" },
+                        correctIndex = 1,
+                        solution = "Giữ nhịp thở sâu, đều giúp cung cấp oxy ổn định cho cơ bắp"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Thời gian khởi động khớp trước khi vận động mạnh tối thiểu khoảng:",
+                        choices = new[] { "30 giây", "5–10 phút", "60 phút", "Không cần khởi động" },
+                        correctIndex = 1,
+                        solution = "Khởi động 5–10 phút giúp tăng tuần hoàn và tránh chấn thương"
+                    }
+                ),
+                "CRS_PLDC" => (
+                    new CourseExercise
+                    {
+                        question = "Văn bản nào có hiệu lực pháp lý cao nhất trong hệ thống pháp luật Việt Nam?",
+                        choices = new[] { "Nghị định", "Thông tư", "Hiến pháp", "Quyết định" },
+                        correctIndex = 2,
+                        solution = "Hiến pháp là luật cơ bản của Nhà nước, có hiệu lực pháp lý cao nhất"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Độ tuổi công dân Việt Nam đủ quyền bầu cử đại biểu Quốc hội là từ:",
+                        choices = new[] { "16 tuổi", "18 tuổi trở lên", "21 tuổi trở lên", "25 tuổi" },
+                        correctIndex = 1,
+                        solution = "Công dân đủ 18 tuổi trở lên có quyền bầu cử theo Hiến pháp"
+                    }
+                ),
+                "CRS_CTDL" => (
+                    new CourseExercise
+                    {
+                        question = "Cấu trúc dữ liệu Stack hoạt động theo nguyên tắc nào?",
+                        choices = new[] { "FIFO (Vào trước ra trước)", "LIFO (Vào sau ra trước)", "Ngẫu nhiên", "Ưu tiên nhỏ nhất" },
+                        correctIndex = 1,
+                        solution = "Stack là ngăn xếp LIFO: phần tử Push sau cùng sẽ được Pop đầu tiên"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Độ phức tạp truy cập phần tử theo chỉ số a[i] trong mảng (Array) là:",
+                        choices = new[] { "O(1)", "O(log n)", "O(n)", "O(n²)" },
+                        correctIndex = 0,
+                        solution = "Mảng lưu liên tiếp trong RAM nên tính địa chỉ trực tiếp trong O(1)"
+                    }
+                ),
+                "CRS_MMT" => (
+                    new CourseExercise
+                    {
+                        question = "Giao thức nào phân giải tên miền (domain) sang địa chỉ IP?",
+                        choices = new[] { "HTTP", "DNS", "FTP", "SMTP" },
+                        correctIndex = 1,
+                        solution = "DNS (Domain Name System) ánh xạ tên miền thành địa chỉ IP"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Cổng (Port) mặc định của giao thức HTTPS an toàn là:",
+                        choices = new[] { "21", "80", "443", "8080" },
+                        correctIndex = 2,
+                        solution = "HTTP dùng cổng 80; HTTPS (TLS/SSL) dùng cổng 443"
+                    }
+                ),
+                "CRS_CSDL" => (
+                    new CourseExercise
+                    {
+                        question = "Khóa chính (Primary Key) trong một bảng quan hệ có đặc điểm gì?",
+                        choices = new[] { "Có thể trùng lặp", "Được phép NULL", "Duy nhất và NOT NULL", "Chỉ gồm kiểu chuỗi" },
+                        correctIndex = 2,
+                        solution = "Primary Key định danh duy nhất mỗi dòng dữ liệu và không được NULL"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Mệnh đề SQL nào dùng để lọc các nhóm sau khi thực hiện GROUP BY?",
+                        choices = new[] { "WHERE", "HAVING", "ORDER BY", "DISTINCT" },
+                        correctIndex = 1,
+                        solution = "WHERE lọc từng dòng trước gom nhóm; HAVING lọc sau GROUP BY"
+                    }
+                ),
+                "CRS_OOP" => (
+                    new CourseExercise
+                    {
+                        question = "Tính chất nào che giấu dữ liệu nội bộ, chỉ mở phương thức truy cập an toàn?",
+                        choices = new[] { "Đóng gói (Encapsulation)", "Kế thừa", "Nạp chồng toán tử", "Ép kiểu" },
+                        correctIndex = 0,
+                        solution = "Encapsulation dùng private/protected + getter/setter bảo vệ trạng thái"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Từ khóa nào trong C#/Java dùng để tạo một thể hiện (object) mới từ lớp?",
+                        choices = new[] { "class", "new", "this", "static" },
+                        correctIndex = 1,
+                        solution = "Toán tử new cấp phát đối tượng và gọi hàm khởi tạo (Constructor)"
+                    }
+                ),
+                "CRS_TTHCM" => (
+                    new CourseExercise
+                    {
+                        question = "Theo tư tưởng Hồ Chí Minh, động lực chủ chốt để học tập tốt là:",
+                        choices = new[] { "Học để làm việc, làm người, phụng sự", "Học chỉ để thi qua môn", "Học thuộc lòng máy móc", "Chỉ đọc giáo trình cũ" },
+                        correctIndex = 0,
+                        solution = "Bác căn dặn: Học để làm việc, làm người, làm cán bộ phục vụ nhân dân"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Phương châm kết hợp trong phương pháp học tập theo Bác Hồ là:",
+                        choices = new[] { "Lý luận gắn liền với thực tiễn", "Chỉ lý thuyết thuần túy", "Tách rời thực hành", "Học tủ theo đề" },
+                        correctIndex = 0,
+                        solution = "Học đi đôi với hành, lý luận gắn liền thực tiễn"
+                    }
+                ),
+                "CRS_AVCN" => (
+                    new CourseExercise
+                    {
+                        question = "Trong tài liệu phần mềm, cụm từ 'Deprecated API' mang nghĩa gì?",
+                        choices = new[] { "API mới ra mắt", "API lỗi thời, sắp ngừng hỗ trợ", "API chạy nhanh nhất", "API chỉ dùng nội bộ" },
+                        correctIndex = 1,
+                        solution = "Deprecated = đã lỗi thời, không nên dùng cho code mới"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Thuật ngữ 'Stack Overflow' thường xảy ra do nguyên nhân nào sau đây?",
+                        choices = new[] { "Đệ quy vô tận tràn bộ nhớ ngăn xếp", "Ổ cứng hết dung lượng", "Mất tín hiệu Wi-Fi", "Sai tên file ảnh" },
+                        correctIndex = 0,
+                        solution = "Đệ quy không có điểm dừng làm đầy Call Stack gây Stack Overflow"
+                    }
+                ),
+                "CRS_DHMT" => (
+                    new CourseExercise
+                    {
+                        question = "Hệ màu RGB kết hợp 3 kênh cơ bản nào để hiển thị trên màn hình?",
+                        choices = new[] { "Đỏ – Vàng – Xanh dương", "Red – Green – Blue", "Cyan – Magenta – Yellow", "Hue – Alpha – Gamma" },
+                        correctIndex = 1,
+                        solution = "Màn hình dùng hệ màu cộng RGB (Red, Green, Blue)"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Kênh Alpha (A) trong định dạng màu RGBA quy định thuộc tính gì?",
+                        choices = new[] { "Độ bão hòa", "Độ trong suốt (Opacity)", "Độ phân giải", "Tốc độ khung hình" },
+                        correctIndex = 1,
+                        solution = "Alpha = 0 là trong suốt hoàn toàn, Alpha = 255/1.0 là đục hoàn toàn"
+                    }
+                ),
+                "CRS_ATBM" => (
+                    new CourseExercise
+                    {
+                        question = "Tấn công SQL Injection nhắm vào lỗ hổng ở lớp nào của ứng dụng?",
+                        choices = new[] { "Phần cứng CPU", "Truy vấn CSDL chưa tham số hóa", "Cáp mạng LAN", "Tần số màn hình" },
+                        correctIndex = 1,
+                        solution = "Luôn dùng Prepared Statement / Parameterized Query để chặn SQLi"
+                    },
+                    new CourseExercise
+                    {
+                        question = "Xác thực 2 yếu tố (2FA) kết hợp những thành phần nào để bảo vệ tài khoản?",
+                        choices = new[] { "Hai mật khẩu giống nhau", "Mật khẩu + mã OTP / thiết bị tin cậy", "Chỉ cần tên đăng nhập", "Lưu mật khẩu lên trình duyệt" },
+                        correctIndex = 1,
+                        solution = "2FA kết hợp thứ bạn biết (mật khẩu) và thứ bạn có (OTP/khoá bảo mật)"
+                    }
+                ),
+                _ => (
+                    new CourseExercise
+                    {
+                        question = $"Ôn tập trọng tâm môn {spec.courseName}: bước đầu tiên khi phân tích đề là?",
+                        choices = new[] { "Xác định giả thiết & dữ kiện đề", "Đoán mò đáp án", "Bỏ qua đơn vị đo", "Chép đề lại" },
+                        correctIndex = 0,
+                        solution = "Xác định rõ dữ kiện và yêu cầu giúp chọn đúng phương pháp giải"
+                    },
+                    new CourseExercise
+                    {
+                        question = $"Sau khi giải xong bài tập {spec.courseName} trên bảng, cần kiểm tra điều gì?",
+                        choices = new[] { "Đối chiếu điều kiện biên & kết quả", "Xóa ngay bài giải", "Không cần kiểm tra", "Đổi đề bài" },
+                        correctIndex = 0,
+                        solution = "Kiểm tra điều kiện biên giúp đảm bảo đáp án chính xác hoàn toàn"
+                    }
+                )
+            };
+
+            return new[] { first, second, third };
         }
     }
 }

@@ -12,25 +12,47 @@ using UnityEngine.UI;
 namespace HocKyDauTien.Game.Minigames.PersonB
 {
     /// <summary>
-    /// RQ-12: Xếp xe bãi giữ xe KHTN (Irregular polygon packing puzzle with live ghost preview).
-    /// Features a 20-cell irregular L-protruded parking lot map on a 6x6 grid with 8 differently sized
-    /// vehicles that show a live hover footprint preview, rotate with [R], and pack flush.
+    /// RQ-12: Xếp xe bãi giữ xe KHTN (Procedural irregular polygon packing puzzle).
+    /// Each run generates a random connected 20-cell irregular parking lot inside the 6x6 grid
+    /// together with 8 randomly sized vehicles guaranteed to tile it cleanly.
+    /// Vehicles are displayed visually (proportional top-down vehicle + cell grid) instead of text dimensions.
     /// </summary>
     public sealed class RQ12_ParkingLotPuzzleMinigame : MinigameBase
     {
         const int GridSize = 6;
         const float CellPx = 58f;
         const int TotalValidCells = 20;
+        const int PieceCount = 8;
 
-        static readonly int[,] LotMask =
+        // Every partition has exactly 8 pieces whose total area equals 20 cells.
+        static readonly (int w, int h)[][] VehiclePartitions =
         {
-            { 0, 0, 0, 1, 1, 0 },
-            { 0, 1, 1, 1, 1, 0 },
-            { 0, 1, 1, 1, 1, 0 },
-            { 0, 1, 1, 1, 1, 0 },
-            { 1, 1, 1, 1, 1, 0 },
-            { 1, 0, 0, 0, 0, 0 }
+            new[] { (2, 2), (3, 1), (3, 1), (2, 1), (2, 1), (2, 1), (2, 1), (2, 1) },
+            new[] { (2, 2), (2, 2), (3, 1), (2, 1), (2, 1), (2, 1), (2, 1), (1, 1) },
+            new[] { (3, 1), (3, 1), (3, 1), (3, 1), (2, 1), (2, 1), (2, 1), (2, 1) },
+            new[] { (2, 2), (3, 1), (3, 1), (3, 1), (2, 1), (2, 1), (2, 1), (1, 1) },
+            new[] { (2, 2), (2, 2), (2, 2), (2, 1), (2, 1), (2, 1), (1, 1), (1, 1) },
+            new[] { (4, 1), (3, 1), (3, 1), (2, 1), (2, 1), (2, 1), (2, 1), (2, 1) },
+            new[] { (2, 2), (4, 1), (3, 1), (2, 1), (2, 1), (2, 1), (2, 1), (1, 1) }
         };
+
+        static readonly Color[] PiecePalette =
+        {
+            new Color(0.88f, 0.42f, 0.24f, 1f),
+            new Color(0.24f, 0.56f, 0.86f, 1f),
+            new Color(0.26f, 0.72f, 0.48f, 1f),
+            new Color(0.92f, 0.70f, 0.20f, 1f),
+            new Color(0.62f, 0.42f, 0.84f, 1f),
+            new Color(0.22f, 0.70f, 0.74f, 1f),
+            new Color(0.84f, 0.36f, 0.62f, 1f),
+            new Color(0.46f, 0.66f, 0.28f, 1f)
+        };
+
+        static readonly string[] Names2x2 = { "Xe Mini", "Ô tô Con", "Xe Hatchback" };
+        static readonly string[] Names4x1 = { "Xe Tải Dài", "Xe Khách Nhỏ" };
+        static readonly string[] Names3x1 = { "Xe 7 Chỗ", "Xe Bán Tải", "Xe Van", "Xe Tải Nhỏ" };
+        static readonly string[] Names2x1 = { "Xe SH", "Xe Wave", "Xe Lead", "Xe Vision", "Xe Tay Ga", "Xe Máy Điện" };
+        static readonly string[] Names1x1 = { "Xe Đạp Điện", "Xe Đạp" };
 
         sealed class VehiclePiece
         {
@@ -42,6 +64,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             public int curH;
             public int solCol;
             public int solRow;
+            public int solW;
+            public int solH;
             public int placedCol = -1;
             public int placedRow = -1;
             public bool placed;
@@ -49,10 +73,12 @@ namespace HocKyDauTien.Game.Minigames.PersonB
 
             public Button dockBtn;
             public Image dockBg;
-            public TextMeshProUGUI dockTxt;
+            public TextMeshProUGUI dockIdTxt;
+            public RectTransform dockVisualRoot;
             public Button boardBtn;
+            public Image boardBg;
             public RectTransform boardRect;
-            public RectTransform boardIconRect;
+            public RectTransform boardVisualRoot;
             public TextMeshProUGUI boardTagTxt;
         }
 
@@ -61,26 +87,32 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         UiLayeredCharacterAvatar playerAvatar;
         UiLayeredCharacterAvatar guardAvatar;
         TMP_FontAsset uiBodyBold;
+        Sprite motorbikeSprite;
+        Sprite roundedSprite;
 
         RectTransform gridRootRect;
+        readonly Image[,] cellImages = new Image[GridSize, GridSize];
+        readonly Button[,] cellButtons = new Button[GridSize, GridSize];
+        readonly TextMeshProUGUI[,] cellWallTexts = new TextMeshProUGUI[GridSize, GridSize];
+        readonly int[,] lotMask = new int[GridSize, GridSize];
+        readonly int[,] occupancy = new int[GridSize, GridSize];
+
         TextMeshProUGUI fillStatusText;
         TextMeshProUGUI selectedInfoText;
         TextMeshProUGUI feedbackText;
         Button rotateButton;
         Button resetButton;
 
-        // Live placement hover ghost + held-shape mini preview
+        // Live placement hover ghost + held-vehicle visual preview
         RectTransform hoverGhostRect;
         Image hoverGhostBg;
-        RectTransform hoverGhostIconRect;
+        RectTransform hoverGhostVisualRoot;
         TextMeshProUGUI hoverGhostLabel;
-        RectTransform heldPreviewShapeRect;
-        Image heldPreviewShapeImg;
+        RectTransform heldPreviewRoot;
         int hoverCol = -1;
         int hoverRow = -1;
 
-        readonly int[,] occupancy = new int[GridSize, GridSize];
-        readonly List<VehiclePiece> pieces = new List<VehiclePiece>(8);
+        readonly List<VehiclePiece> pieces = new List<VehiclePiece>(PieceCount);
         int selectedPieceIdx;
         int moveCount;
         bool playing;
@@ -101,6 +133,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         {
             appearanceCatalog = catalog;
             uiBodyBold = bodyBold;
+            motorbikeSprite = motorbikeSp;
+            roundedSprite = roundedSp;
 
             shell = MinigameStageShell.Create(canvasRoot, "Minigame_RQ12_ParkingPuzzle",
                 displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
@@ -128,33 +162,35 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             {
                 for (int c = 0; c < GridSize; c++)
                 {
-                    bool valid = LotMask[r, c] == 1;
                     var cellImg = UiFactory.CreatePanel($"Cell_{c}_{r}", gridRootRect,
-                        valid ? new Color(0.42f, 0.45f, 0.48f, 1f) : new Color(0.16f, 0.24f, 0.17f, 0.72f),
-                        null, valid);
+                        new Color(0.42f, 0.45f, 0.48f, 1f), null, true);
                     cellImg.rectTransform.anchorMin = cellImg.rectTransform.anchorMax = cellImg.rectTransform.pivot = new Vector2(0f, 1f);
                     cellImg.rectTransform.anchoredPosition = new Vector2(c * CellPx + 2f, -r * CellPx - 2f);
                     cellImg.rectTransform.sizeDelta = new Vector2(CellPx - 4f, CellPx - 4f);
 
-                    if (valid)
-                    {
-                        int capCol = c;
-                        int capRow = r;
-                        var cellBtn = cellImg.gameObject.AddComponent<Button>();
-                        cellBtn.targetGraphic = cellImg;
-                        cellBtn.onClick.AddListener(() => TryPlaceSelectedAt(capCol, capRow));
+                    int capCol = c;
+                    int capRow = r;
+                    var cellBtn = cellImg.gameObject.AddComponent<Button>();
+                    cellBtn.targetGraphic = cellImg;
+                    cellBtn.onClick.AddListener(() => TryPlaceSelectedAt(capCol, capRow));
 
-                        var trig = cellImg.gameObject.AddComponent<EventTrigger>();
-                        var enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                        enterEntry.callback.AddListener(_ => SetHoverCell(capCol, capRow));
-                        trig.triggers.Add(enterEntry);
-                    }
-                    else
+                    var trig = cellImg.gameObject.AddComponent<EventTrigger>();
+                    var enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                    enterEntry.callback.AddListener(_ =>
                     {
-                        var wallTxt = UiFactory.CreateText("X", cellImg.transform, ".", bodyBold, 14f,
-                            new Color(0.32f, 0.42f, 0.34f, 0.55f), TextAlignmentOptions.Center);
-                        UiFactory.StretchFill(wallTxt.rectTransform);
-                    }
+                        if (lotMask[capRow, capCol] == 1)
+                            SetHoverCell(capCol, capRow);
+                    });
+                    trig.triggers.Add(enterEntry);
+
+                    var wallTxt = UiFactory.CreateText("X", cellImg.transform, ".", bodyBold, 14f,
+                        new Color(0.32f, 0.42f, 0.34f, 0.55f), TextAlignmentOptions.Center);
+                    UiFactory.StretchFill(wallTxt.rectTransform);
+                    wallTxt.gameObject.SetActive(false);
+
+                    cellImages[r, c] = cellImg;
+                    cellButtons[r, c] = cellBtn;
+                    cellWallTexts[r, c] = wallTxt;
                 }
             }
 
@@ -165,57 +201,54 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             infoCard.rectTransform.offsetMin = new Vector2(400f, 0f);
             infoCard.rectTransform.offsetMax = new Vector2(-18f, 0f);
 
-            fillStatusText = UiFactory.CreateText("FillStatus", infoCard.transform, "Đã xếp: 0 / 20 ô · Lượt đặt: 0",
-                displayBold, 17f, UiTheme.WoodBrown, TextAlignmentOptions.Left, FontStyles.Bold);
-            fillStatusText.rectTransform.anchorMin = new Vector2(0.04f, 0.88f);
-            fillStatusText.rectTransform.anchorMax = new Vector2(0.96f, 0.97f);
+            fillStatusText = UiFactory.CreateText("FillStatus", infoCard.transform, "Đã xếp: 0/20 ô · Lượt đặt: 0",
+                displayBold, 16.5f, UiTheme.WoodBrown, TextAlignmentOptions.Left, FontStyles.Bold);
+            fillStatusText.rectTransform.anchorMin = new Vector2(0.04f, 0.91f);
+            fillStatusText.rectTransform.anchorMax = new Vector2(0.96f, 0.98f);
             fillStatusText.rectTransform.offsetMin = Vector2.zero;
             fillStatusText.rectTransform.offsetMax = Vector2.zero;
 
             selectedInfoText = UiFactory.CreateText("SelectedInfo", infoCard.transform, "",
-                bodyBold, 13f, UiTheme.NavyKhtn, TextAlignmentOptions.Left);
-            selectedInfoText.rectTransform.anchorMin = new Vector2(0.04f, 0.78f);
-            selectedInfoText.rectTransform.anchorMax = new Vector2(0.74f, 0.88f);
+                bodyBold, 13f, UiTheme.NavyKhtn, TextAlignmentOptions.MidlineLeft);
+            selectedInfoText.rectTransform.anchorMin = new Vector2(0.04f, 0.70f);
+            selectedInfoText.rectTransform.anchorMax = new Vector2(0.54f, 0.90f);
             selectedInfoText.rectTransform.offsetMin = Vector2.zero;
             selectedInfoText.rectTransform.offsetMax = Vector2.zero;
 
-            // Live mini shape preview box showing the exact held vehicle dimensions (curW x curH)
+            // Large live visual vehicle preview box showing exact held vehicle & current rotation
             var heldBox = UiFactory.CreatePanel("HeldShapePreviewBox", infoCard.transform, new Color(0.90f, 0.86f, 0.76f, 1f), roundedSp, false);
-            heldBox.rectTransform.anchorMin = new Vector2(0.75f, 0.78f);
-            heldBox.rectTransform.anchorMax = new Vector2(0.96f, 0.89f);
+            heldBox.rectTransform.anchorMin = new Vector2(0.56f, 0.70f);
+            heldBox.rectTransform.anchorMax = new Vector2(0.96f, 0.905f);
             heldBox.rectTransform.offsetMin = Vector2.zero;
             heldBox.rectTransform.offsetMax = Vector2.zero;
 
-            heldPreviewShapeImg = UiFactory.CreatePanel("HeldShape", heldBox.transform, new Color(0.88f, 0.42f, 0.24f, 1f), roundedSp, false);
-            heldPreviewShapeRect = heldPreviewShapeImg.rectTransform;
-            heldPreviewShapeRect.anchorMin = heldPreviewShapeRect.anchorMax = new Vector2(0.5f, 0.5f);
-            heldPreviewShapeRect.anchoredPosition = Vector2.zero;
-            heldPreviewShapeRect.sizeDelta = new Vector2(36f, 24f);
+            heldPreviewRoot = UiFactory.CreateRect("HeldVehicleVisual", heldBox.transform);
+            UiFactory.StretchFill(heldPreviewRoot, 4f, 4f, 4f, 4f);
 
-            // 8 Vehicle Dock Buttons (2x4 Grid)
+            // 8 Vehicle Dock Buttons (2x4 Grid — all shown large & horizontal for instant clarity)
             var dockGo = new GameObject("VehiclesDockGrid", typeof(RectTransform), typeof(GridLayoutGroup));
             dockGo.transform.SetParent(infoCard.transform, false);
             var dRt = dockGo.GetComponent<RectTransform>();
-            dRt.anchorMin = new Vector2(0.04f, 0.34f);
-            dRt.anchorMax = new Vector2(0.96f, 0.77f);
+            dRt.anchorMin = new Vector2(0.04f, 0.285f);
+            dRt.anchorMax = new Vector2(0.96f, 0.685f);
             dRt.offsetMin = Vector2.zero;
             dRt.offsetMax = Vector2.zero;
 
             var grid = dockGo.GetComponent<GridLayoutGroup>();
             grid.cellSize = new Vector2(204f, 42f);
-            grid.spacing = new Vector2(8f, 6f);
+            grid.spacing = new Vector2(8f, 4f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 2;
 
-            CreateVehicleDefs(dockGo.transform, motorbikeSp, roundedSp, bodyBold);
-            BuildHoverGhost(motorbikeSp, roundedSp, bodyBold);
+            CreateVehicleSlots(dockGo.transform, roundedSp, bodyBold);
+            BuildHoverGhost(roundedSp, bodyBold);
 
             // Rotate & Reset Buttons + Player/Guard Avatars on bottom strip
             rotateButton = UiFactory.CreateCozyButton("BtnRotateVehicle", infoCard.transform, "Xoay xe [R]",
                 bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 13.5f, 1.3f, true);
             var rRt = rotateButton.GetComponent<RectTransform>();
-            rRt.anchorMin = new Vector2(0.04f, 0.21f);
-            rRt.anchorMax = new Vector2(0.49f, 0.32f);
+            rRt.anchorMin = new Vector2(0.04f, 0.165f);
+            rRt.anchorMax = new Vector2(0.49f, 0.268f);
             rRt.offsetMin = Vector2.zero;
             rRt.offsetMax = Vector2.zero;
             rotateButton.onClick.AddListener(RotateSelected);
@@ -223,34 +256,36 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             resetButton = UiFactory.CreateCozyButton("BtnResetLot", infoCard.transform, "Xếp lại tất cả",
                 bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13.5f, 1.3f, true);
             var rsRt = resetButton.GetComponent<RectTransform>();
-            rsRt.anchorMin = new Vector2(0.51f, 0.21f);
-            rsRt.anchorMax = new Vector2(0.96f, 0.32f);
+            rsRt.anchorMin = new Vector2(0.51f, 0.165f);
+            rsRt.anchorMax = new Vector2(0.96f, 0.268f);
             rsRt.offsetMin = Vector2.zero;
             rsRt.offsetMax = Vector2.zero;
             resetButton.onClick.AddListener(ResetAllPlacements);
 
-            playerAvatar = UiLayeredCharacterAvatar.Create(infoCard.transform, "ParkingPlayerAvatar", new Vector2(62f, 70f));
+            playerAvatar = UiLayeredCharacterAvatar.Create(infoCard.transform, "ParkingPlayerAvatar", new Vector2(56f, 64f));
             var pRt = playerAvatar.GetComponent<RectTransform>();
-            pRt.anchorMin = pRt.anchorMax = new Vector2(0.11f, 0.02f);
+            pRt.anchorMin = pRt.anchorMax = new Vector2(0.10f, 0.01f);
             pRt.anchoredPosition = Vector2.zero;
 
-            guardAvatar = UiLayeredCharacterAvatar.Create(infoCard.transform, "ParkingGuardAvatar", new Vector2(62f, 70f));
+            guardAvatar = UiLayeredCharacterAvatar.Create(infoCard.transform, "ParkingGuardAvatar", new Vector2(56f, 64f));
             var gRt = guardAvatar.GetComponent<RectTransform>();
-            gRt.anchorMin = gRt.anchorMax = new Vector2(0.89f, 0.02f);
+            gRt.anchorMin = gRt.anchorMax = new Vector2(0.90f, 0.01f);
             gRt.anchoredPosition = Vector2.zero;
 
             feedbackText = UiFactory.CreateText("ParkingFeedback", infoCard.transform,
                 "Rê chuột lên ô xám để xem trước vị trí đặt xe!",
-                bodyBold, 12.5f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-            feedbackText.rectTransform.anchorMin = new Vector2(0.22f, 0.03f);
-            feedbackText.rectTransform.anchorMax = new Vector2(0.78f, 0.19f);
+                bodyBold, 12f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
+            feedbackText.rectTransform.anchorMin = new Vector2(0.20f, 0.015f);
+            feedbackText.rectTransform.anchorMax = new Vector2(0.80f, 0.155f);
             feedbackText.rectTransform.offsetMin = Vector2.zero;
             feedbackText.rectTransform.offsetMax = Vector2.zero;
+
+            GenerateRandomPuzzle();
         }
 
-        void BuildHoverGhost(Sprite motorbikeSp, Sprite roundedSp, TMP_FontAsset font)
+        void BuildHoverGhost(Sprite roundedSp, TMP_FontAsset font)
         {
-            hoverGhostBg = UiFactory.CreatePanel("HoverPlacementGhost", gridRootRect, new Color(0.22f, 0.85f, 0.44f, 0.56f), roundedSp, false);
+            hoverGhostBg = UiFactory.CreatePanel("HoverPlacementGhost", gridRootRect, new Color(0.22f, 0.85f, 0.44f, 0.50f), roundedSp, false);
             hoverGhostRect = hoverGhostBg.rectTransform;
             hoverGhostRect.anchorMin = hoverGhostRect.anchorMax = hoverGhostRect.pivot = new Vector2(0f, 1f);
 
@@ -258,87 +293,62 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             outline.effectColor = new Color(1f, 0.94f, 0.45f, 0.95f);
             outline.effectDistance = new Vector2(2f, -2f);
 
-            if (motorbikeSp != null)
-            {
-                var iconImg = new GameObject("GhostBikeIcon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-                iconImg.transform.SetParent(hoverGhostBg.transform, false);
-                iconImg.sprite = motorbikeSp;
-                iconImg.preserveAspect = true;
-                iconImg.color = new Color(1f, 1f, 1f, 0.85f);
-                iconImg.raycastTarget = false;
-                hoverGhostIconRect = iconImg.rectTransform;
-                UiFactory.StretchFill(hoverGhostIconRect, 6f, 6f, 6f, 6f);
-            }
+            hoverGhostVisualRoot = UiFactory.CreateRect("GhostVehicleVisual", hoverGhostBg.transform);
+            UiFactory.StretchFill(hoverGhostVisualRoot, 2f, 2f, 2f, 2f);
 
-            hoverGhostLabel = UiFactory.CreateText("GhostLbl", hoverGhostBg.transform, "", font, 12.5f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            hoverGhostLabel = UiFactory.CreateText("GhostLbl", hoverGhostBg.transform, "", font, 13f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
             UiFactory.StretchFill(hoverGhostLabel.rectTransform);
             hoverGhostBg.gameObject.SetActive(false);
         }
 
-        void CreateVehicleDefs(Transform dockParent, Sprite motorbikeSp, Sprite roundedSp, TMP_FontAsset font)
+        void CreateVehicleSlots(Transform dockParent, Sprite roundedSp, TMP_FontAsset font)
         {
             pieces.Clear();
-            var specs = new[]
+            for (int i = 0; i < PieceCount; i++)
             {
-                (id: 1, name: "Xe Mini 2x2", w: 2, h: 2, sc: 1, sr: 1, col: new Color(0.88f, 0.42f, 0.24f, 1f)),
-                (id: 2, name: "Xe 7 Chỗ 1x3", w: 3, h: 1, sc: 3, sr: 0, col: new Color(0.24f, 0.56f, 0.86f, 1f)),
-                (id: 3, name: "Xe Tải 1x3", w: 3, h: 1, sc: 4, sr: 0, col: new Color(0.26f, 0.72f, 0.48f, 1f)),
-                (id: 4, name: "Xe SH 1x2", w: 2, h: 1, sc: 0, sr: 4, col: new Color(0.92f, 0.72f, 0.22f, 1f)),
-                (id: 5, name: "Xe Wave 2x1", w: 2, h: 1, sc: 1, sr: 3, col: new Color(0.62f, 0.42f, 0.84f, 1f)),
-                (id: 6, name: "Xe Điện 2x1", w: 1, h: 2, sc: 1, sr: 4, col: new Color(0.22f, 0.72f, 0.74f, 1f)),
-                (id: 7, name: "Xe Lead 1x2", w: 2, h: 1, sc: 3, sr: 3, col: new Color(0.84f, 0.36f, 0.62f, 1f)),
-                (id: 8, name: "Xe Vision 1x2", w: 2, h: 1, sc: 4, sr: 3, col: new Color(0.46f, 0.66f, 0.28f, 1f))
-            };
-
-            for (int i = 0; i < specs.Length; i++)
-            {
-                var sp = specs[i];
-                var dockBg = UiFactory.CreatePanel($"DockPiece_{sp.id}", dockParent, new Color(0.95f, 0.91f, 0.83f, 1f), roundedSp, true);
+                int id = i + 1;
+                var dockBg = UiFactory.CreatePanel($"DockPiece_{id}", dockParent, new Color(0.95f, 0.91f, 0.83f, 1f), roundedSp, true);
                 var dockBtn = dockBg.gameObject.AddComponent<Button>();
                 dockBtn.targetGraphic = dockBg;
 
-                var dockTxt = UiFactory.CreateText("Lbl", dockBg.transform, sp.name, font, 12.5f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-                UiFactory.StretchFill(dockTxt.rectTransform, 6f, 2f, 6f, 2f);
+                var dockIdTxt = UiFactory.CreateText("IdLbl", dockBg.transform, $"#{id}", font, 11.5f, UiTheme.InkPrimary, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+                dockIdTxt.rectTransform.anchorMin = new Vector2(0.04f, 0f);
+                dockIdTxt.rectTransform.anchorMax = new Vector2(0.26f, 1f);
+                dockIdTxt.rectTransform.offsetMin = Vector2.zero;
+                dockIdTxt.rectTransform.offsetMax = Vector2.zero;
+
+                var dockVisualRoot = UiFactory.CreateRect("DockVehicleVisual", dockBg.transform);
+                dockVisualRoot.anchorMin = new Vector2(0.24f, 0.05f);
+                dockVisualRoot.anchorMax = new Vector2(0.97f, 0.95f);
+                dockVisualRoot.offsetMin = Vector2.zero;
+                dockVisualRoot.offsetMax = Vector2.zero;
 
                 // Board visual piece (active only while placed on grid)
-                var boardImg = UiFactory.CreatePanel($"PlacedVehicle_{sp.id}", gridRootRect, sp.col, roundedSp, true);
+                var boardImg = UiFactory.CreatePanel($"PlacedVehicle_{id}", gridRootRect, PiecePalette[i % PiecePalette.Length], roundedSp, true);
                 var boardBtn = boardImg.gameObject.AddComponent<Button>();
                 boardBtn.targetGraphic = boardImg;
                 var bRt = boardImg.rectTransform;
                 bRt.anchorMin = bRt.anchorMax = bRt.pivot = new Vector2(0f, 1f);
 
-                RectTransform iconRt = null;
-                if (motorbikeSp != null)
-                {
-                    var spriteIcon = new GameObject("BikeIcon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-                    spriteIcon.transform.SetParent(boardImg.transform, false);
-                    spriteIcon.sprite = motorbikeSp;
-                    spriteIcon.preserveAspect = true;
-                    spriteIcon.raycastTarget = false;
-                    iconRt = spriteIcon.rectTransform;
-                    UiFactory.StretchFill(iconRt, 4f, 4f, 4f, 4f);
-                }
+                var boardVisualRoot = UiFactory.CreateRect("BoardVehicleVisual", boardImg.transform);
+                UiFactory.StretchFill(boardVisualRoot, 2f, 2f, 2f, 2f);
 
-                var bTag = UiFactory.CreateText("Tag", boardImg.transform, $"#{sp.id}", font, 12.5f, Color.white, TextAlignmentOptions.BottomRight, FontStyles.Bold);
-                UiFactory.StretchFill(bTag.rectTransform, 4f, 4f, 6f, 4f);
+                var bTag = UiFactory.CreateText("Tag", boardImg.transform, $"#{id}", font, 11.5f, Color.white, TextAlignmentOptions.BottomRight, FontStyles.Bold);
+                UiFactory.StretchFill(bTag.rectTransform, 4f, 3f, 5f, 3f);
 
                 var piece = new VehiclePiece
                 {
-                    id = sp.id,
-                    label = sp.name,
-                    baseW = sp.w,
-                    baseH = sp.h,
-                    curW = sp.w,
-                    curH = sp.h,
-                    solCol = sp.sc,
-                    solRow = sp.sr,
-                    tint = sp.col,
+                    id = id,
+                    label = $"Xe #{id}",
+                    tint = PiecePalette[i % PiecePalette.Length],
                     dockBtn = dockBtn,
                     dockBg = dockBg,
-                    dockTxt = dockTxt,
+                    dockIdTxt = dockIdTxt,
+                    dockVisualRoot = dockVisualRoot,
                     boardBtn = boardBtn,
+                    boardBg = boardImg,
                     boardRect = bRt,
-                    boardIconRect = iconRt,
+                    boardVisualRoot = boardVisualRoot,
                     boardTagTxt = bTag
                 };
 
@@ -350,11 +360,350 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             }
         }
 
-        static readonly (int w, int h)[] VerifiedOrientations =
+        struct GenPlacement
         {
-            (2, 2), (1, 3), (1, 3), (1, 2),
-            (2, 1), (2, 1), (1, 2), (1, 2)
-        };
+            public int col, row, w, h;
+        }
+
+        void GenerateRandomPuzzle()
+        {
+            int[,] tempMask = new int[GridSize, GridSize];
+            var placements = new List<GenPlacement>(PieceCount);
+            bool success = false;
+
+            for (int attempt = 0; attempt < 24 && !success; attempt++)
+            {
+                System.Array.Clear(tempMask, 0, tempMask.Length);
+                placements.Clear();
+
+                var part = VehiclePartitions[Random.Range(0, VehiclePartitions.Length)];
+                var dims = new List<(int w, int h)>(part);
+                // Place largest areas first with random tie-breaking for smooth organic packing
+                dims.Sort((a, b) =>
+                {
+                    int cmp = (b.w * b.h).CompareTo(a.w * a.h);
+                    return cmp != 0 ? cmp : Random.Range(-1, 2);
+                });
+
+                bool ok = true;
+                for (int i = 0; i < dims.Count; i++)
+                {
+                    int dw = dims[i].w;
+                    int dh = dims[i].h;
+                    var candidates = new List<(GenPlacement p, int score)>();
+
+                    int orientations = dw == dh ? 1 : 2;
+                    for (int o = 0; o < orientations; o++)
+                    {
+                        int w = o == 0 ? dw : dh;
+                        int h = o == 0 ? dh : dw;
+
+                        for (int r = 0; r <= GridSize - h; r++)
+                        {
+                            for (int c = 0; c <= GridSize - w; c++)
+                            {
+                                if (!IsEmptyRegion(tempMask, c, r, w, h)) continue;
+
+                                if (i == 0)
+                                {
+                                    // Prefer starting near the interior so the irregular lot grows naturally
+                                    float cx = c + w * 0.5f - GridSize * 0.5f;
+                                    float cy = r + h * 0.5f - GridSize * 0.5f;
+                                    int centerScore = Mathf.RoundToInt(20f - (cx * cx + cy * cy) * 2f);
+                                    candidates.Add((new GenPlacement { col = c, row = r, w = w, h = h }, centerScore));
+                                }
+                                else
+                                {
+                                    int sharedEdges = CountSharedEdges(tempMask, c, r, w, h);
+                                    if (sharedEdges <= 0) continue;
+                                    // Reward compact adjacency while keeping plenty of random variety
+                                    candidates.Add((new GenPlacement { col = c, row = r, w = w, h = h }, sharedEdges * 3 + Random.Range(0, 4)));
+                                }
+                            }
+                        }
+                    }
+
+                    if (candidates.Count == 0)
+                    {
+                        ok = false;
+                        break;
+                    }
+
+                    candidates.Sort((a, b) => b.score.CompareTo(a.score));
+                    int topPool = Mathf.Min(candidates.Count, i == 0 ? 6 : 5);
+                    var chosen = candidates[Random.Range(0, topPool)].p;
+                    placements.Add(chosen);
+
+                    for (int r = chosen.row; r < chosen.row + chosen.h; r++)
+                        for (int c = chosen.col; c < chosen.col + chosen.w; c++)
+                            tempMask[r, c] = 1;
+                }
+
+                if (ok && placements.Count == PieceCount)
+                    success = true;
+            }
+
+            if (!success)
+            {
+                // Guaranteed fallback irregular lot (exact 20 cells, 8 pieces)
+                System.Array.Clear(tempMask, 0, tempMask.Length);
+                placements.Clear();
+                placements.Add(new GenPlacement { col = 1, row = 1, w = 2, h = 2 });
+                placements.Add(new GenPlacement { col = 3, row = 0, w = 1, h = 3 });
+                placements.Add(new GenPlacement { col = 4, row = 0, w = 1, h = 3 });
+                placements.Add(new GenPlacement { col = 0, row = 4, w = 1, h = 2 });
+                placements.Add(new GenPlacement { col = 1, row = 3, w = 2, h = 1 });
+                placements.Add(new GenPlacement { col = 1, row = 4, w = 2, h = 1 });
+                placements.Add(new GenPlacement { col = 3, row = 3, w = 1, h = 2 });
+                placements.Add(new GenPlacement { col = 4, row = 3, w = 1, h = 2 });
+                for (int i = 0; i < placements.Count; i++)
+                {
+                    var pl = placements[i];
+                    for (int r = pl.row; r < pl.row + pl.h; r++)
+                        for (int c = pl.col; c < pl.col + pl.w; c++)
+                            tempMask[r, c] = 1;
+                }
+            }
+
+            // Copy generated mask
+            for (int r = 0; r < GridSize; r++)
+                for (int c = 0; c < GridSize; c++)
+                    lotMask[r, c] = tempMask[r, c];
+
+            // Shuffle piece display order & colors
+            for (int i = placements.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (placements[i], placements[j]) = (placements[j], placements[i]);
+            }
+
+            var colorOrder = new List<Color>(PiecePalette);
+            for (int i = colorOrder.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (colorOrder[i], colorOrder[j]) = (colorOrder[j], colorOrder[i]);
+            }
+
+            int idx2x2 = 0, idx4x1 = 0, idx3x1 = 0, idx2x1 = 0, idx1x1 = 0;
+            for (int i = 0; i < PieceCount; i++)
+            {
+                var p = pieces[i];
+                var pl = placements[i];
+                p.solCol = pl.col;
+                p.solRow = pl.row;
+                p.solW = pl.w;
+                p.solH = pl.h;
+
+                // Randomize initial orientation so player rotates with [R] when needed
+                bool flip = pl.w != pl.h && Random.value < 0.5f;
+                p.baseW = flip ? pl.h : pl.w;
+                p.baseH = flip ? pl.w : pl.h;
+                p.curW = p.baseW;
+                p.curH = p.baseH;
+                p.tint = colorOrder[i % colorOrder.Count];
+                p.label = PickVehicleName(pl.w, pl.h, ref idx2x2, ref idx4x1, ref idx3x1, ref idx2x1, ref idx1x1);
+
+                if (p.boardBg != null) p.boardBg.color = p.tint;
+            }
+
+            ApplyLotMaskToBoard();
+        }
+
+        static string PickVehicleName(int w, int h, ref int i22, ref int i41, ref int i31, ref int i21, ref int i11)
+        {
+            int area = w * h;
+            if (w == 2 && h == 2) return Names2x2[(i22++) % Names2x2.Length];
+            if (area == 4) return Names4x1[(i41++) % Names4x1.Length];
+            if (area == 3) return Names3x1[(i31++) % Names3x1.Length];
+            if (area == 2) return Names2x1[(i21++) % Names2x1.Length];
+            return Names1x1[(i11++) % Names1x1.Length];
+        }
+
+        static bool IsEmptyRegion(int[,] mask, int col, int row, int w, int h)
+        {
+            if (col < 0 || row < 0 || col + w > GridSize || row + h > GridSize) return false;
+            for (int r = row; r < row + h; r++)
+                for (int c = col; c < col + w; c++)
+                    if (mask[r, c] != 0) return false;
+            return true;
+        }
+
+        static int CountSharedEdges(int[,] mask, int col, int row, int w, int h)
+        {
+            int shared = 0;
+            for (int c = col; c < col + w; c++)
+            {
+                if (row > 0 && mask[row - 1, c] == 1) shared++;
+                if (row + h < GridSize && mask[row + h, c] == 1) shared++;
+            }
+            for (int r = row; r < row + h; r++)
+            {
+                if (col > 0 && mask[r, col - 1] == 1) shared++;
+                if (col + w < GridSize && mask[r, col + w] == 1) shared++;
+            }
+            return shared;
+        }
+
+        void ApplyLotMaskToBoard()
+        {
+            for (int r = 0; r < GridSize; r++)
+            {
+                for (int c = 0; c < GridSize; c++)
+                {
+                    bool valid = lotMask[r, c] == 1;
+                    if (cellImages[r, c] != null)
+                    {
+                        cellImages[r, c].color = valid
+                            ? new Color(0.42f, 0.45f, 0.48f, 1f)
+                            : new Color(0.16f, 0.24f, 0.17f, 0.72f);
+                        cellImages[r, c].raycastTarget = valid;
+                    }
+                    if (cellButtons[r, c] != null)
+                        cellButtons[r, c].interactable = valid;
+                    if (cellWallTexts[r, c] != null)
+                        cellWallTexts[r, c].gameObject.SetActive(!valid);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Renders a proportional top-down vehicle visual inside <paramref name="container"/> so the player
+        /// reads the exact cell size &amp; orientation directly from the vehicle graphic without dimension text.
+        /// </summary>
+        void RenderVehicleVisual(RectTransform container, int w, int h, Color tint, float maxWidth, float maxHeight, bool isGhost = false)
+        {
+            if (container == null) return;
+            for (int i = container.childCount - 1; i >= 0; i--)
+                Destroy(container.GetChild(i).gameObject);
+
+            float unit = Mathf.Min(maxWidth / Mathf.Max(1, w), maxHeight / Mathf.Max(1, h));
+            float totalW = unit * w;
+            float totalH = unit * h;
+
+            var bodyRoot = UiFactory.CreateRect("VehicleBodyRoot", container);
+            bodyRoot.anchorMin = bodyRoot.anchorMax = bodyRoot.pivot = new Vector2(0.5f, 0.5f);
+            bodyRoot.anchoredPosition = Vector2.zero;
+            bodyRoot.sizeDelta = new Vector2(totalW, totalH);
+
+            // 1. Crisp square per-cell tiles so players immediately read 1x1, 2x1, 3x1, 4x1, or 2x2 footprint
+            float pad = Mathf.Clamp(unit * 0.06f, 1f, 2f);
+            Color cellBorderCol = isGhost
+                ? new Color(1f, 1f, 1f, 0.55f)
+                : new Color(0.14f, 0.16f, 0.20f, 0.55f);
+            Color cellTint = isGhost
+                ? new Color(1f, 1f, 1f, 0.26f)
+                : new Color(tint.r * 0.78f, tint.g * 0.78f, tint.b * 0.78f, 0.94f);
+
+            for (int r = 0; r < h; r++)
+            {
+                for (int c = 0; c < w; c++)
+                {
+                    var border = UiFactory.CreatePanel($"Seg_{c}_{r}", bodyRoot, cellBorderCol, null, false);
+                    var rt = border.rectTransform;
+                    rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+                    rt.anchoredPosition = new Vector2(c * unit + pad * 0.5f, -r * unit - pad * 0.5f);
+                    rt.sizeDelta = new Vector2(Mathf.Max(5f, unit - pad), Mathf.Max(5f, unit - pad));
+
+                    var fill = UiFactory.CreatePanel("Fill", border.transform, cellTint, null, false);
+                    UiFactory.StretchFill(fill.rectTransform, 1f, 1f, 1f, 1f);
+                }
+            }
+
+            // 2. Top-down vehicle silhouette fitted cleanly inside the footprint
+            int area = w * h;
+            bool horizontal = w > h;
+            float alpha = isGhost ? 0.85f : 1f;
+
+            if (area <= 2 && motorbikeSprite != null)
+            {
+                // Motorbike / Scooter sprite rotated along the longer axis
+                var bikeGo = new GameObject("MotorbikeSprite", typeof(RectTransform), typeof(Image));
+                bikeGo.transform.SetParent(bodyRoot, false);
+                var bikeImg = bikeGo.GetComponent<Image>();
+                bikeImg.sprite = motorbikeSprite;
+                bikeImg.preserveAspect = true;
+                bikeImg.raycastTarget = false;
+                bikeImg.color = isGhost ? new Color(1f, 1f, 1f, 0.85f) : Color.white;
+
+                var bRt = bikeImg.rectTransform;
+                bRt.anchorMin = bRt.anchorMax = bRt.pivot = new Vector2(0.5f, 0.5f);
+                bRt.anchoredPosition = Vector2.zero;
+                float longSide = Mathf.Max(totalW, totalH) * 0.92f;
+                float shortSide = Mathf.Min(totalW, totalH) * 0.86f;
+                bRt.sizeDelta = new Vector2(shortSide, longSide);
+                bRt.localEulerAngles = horizontal ? new Vector3(0f, 0f, -90f) : Vector3.zero;
+            }
+            else
+            {
+                // Top-down car / van / truck chassis (2x2 mini-car, 3x1 van/truck, 4x1 long truck/bus)
+                var chassis = UiFactory.CreatePanel("Chassis", bodyRoot,
+                    new Color(tint.r, tint.g, tint.b, alpha), roundedSprite, false);
+                UiFactory.StretchFill(chassis.rectTransform, totalW * 0.08f, totalH * 0.08f, totalW * 0.08f, totalH * 0.08f);
+
+                // Dark wheels at corners
+                Color wheelCol = new Color(0.12f, 0.13f, 0.15f, alpha);
+                float wheelW = horizontal ? totalW * 0.15f : totalW * 0.14f;
+                float wheelH = horizontal ? totalH * 0.14f : totalH * 0.15f;
+                SpawnWheel(bodyRoot, new Vector2(0.20f, 0.07f), new Vector2(wheelW, wheelH), wheelCol);
+                SpawnWheel(bodyRoot, new Vector2(0.80f, 0.07f), new Vector2(wheelW, wheelH), wheelCol);
+                SpawnWheel(bodyRoot, new Vector2(0.20f, 0.93f), new Vector2(wheelW, wheelH), wheelCol);
+                SpawnWheel(bodyRoot, new Vector2(0.80f, 0.93f), new Vector2(wheelW, wheelH), wheelCol);
+
+                // Roof + front windshield + rear window
+                var roof = UiFactory.CreatePanel("Roof", chassis.transform,
+                    new Color(Mathf.Min(1f, tint.r + 0.16f), Mathf.Min(1f, tint.g + 0.16f), Mathf.Min(1f, tint.b + 0.16f), alpha),
+                    roundedSprite, false);
+                var windshield = UiFactory.CreatePanel("Windshield", chassis.transform,
+                    new Color(0.68f, 0.88f, 0.98f, 0.92f * alpha), null, false);
+                var headlightA = UiFactory.CreatePanel("HeadA", chassis.transform, new Color(1f, 0.95f, 0.62f, alpha), null, false);
+                var headlightB = UiFactory.CreatePanel("HeadB", chassis.transform, new Color(1f, 0.95f, 0.62f, alpha), null, false);
+
+                if (horizontal)
+                {
+                    roof.rectTransform.anchorMin = new Vector2(0.16f, 0.16f);
+                    roof.rectTransform.anchorMax = new Vector2(0.68f, 0.84f);
+                    roof.rectTransform.offsetMin = roof.rectTransform.offsetMax = Vector2.zero;
+
+                    windshield.rectTransform.anchorMin = new Vector2(0.68f, 0.16f);
+                    windshield.rectTransform.anchorMax = new Vector2(0.86f, 0.84f);
+                    windshield.rectTransform.offsetMin = windshield.rectTransform.offsetMax = Vector2.zero;
+
+                    headlightA.rectTransform.anchorMin = new Vector2(0.92f, 0.14f);
+                    headlightA.rectTransform.anchorMax = new Vector2(0.99f, 0.34f);
+                    headlightA.rectTransform.offsetMin = headlightA.rectTransform.offsetMax = Vector2.zero;
+
+                    headlightB.rectTransform.anchorMin = new Vector2(0.92f, 0.66f);
+                    headlightB.rectTransform.anchorMax = new Vector2(0.99f, 0.86f);
+                    headlightB.rectTransform.offsetMin = headlightB.rectTransform.offsetMax = Vector2.zero;
+                }
+                else
+                {
+                    roof.rectTransform.anchorMin = new Vector2(0.16f, 0.16f);
+                    roof.rectTransform.anchorMax = new Vector2(0.84f, 0.68f);
+                    roof.rectTransform.offsetMin = roof.rectTransform.offsetMax = Vector2.zero;
+
+                    windshield.rectTransform.anchorMin = new Vector2(0.16f, 0.68f);
+                    windshield.rectTransform.anchorMax = new Vector2(0.84f, 0.86f);
+                    windshield.rectTransform.offsetMin = windshield.rectTransform.offsetMax = Vector2.zero;
+
+                    headlightA.rectTransform.anchorMin = new Vector2(0.14f, 0.92f);
+                    headlightA.rectTransform.anchorMax = new Vector2(0.34f, 0.99f);
+                    headlightA.rectTransform.offsetMin = headlightA.rectTransform.offsetMax = Vector2.zero;
+
+                    headlightB.rectTransform.anchorMin = new Vector2(0.66f, 0.92f);
+                    headlightB.rectTransform.anchorMax = new Vector2(0.86f, 0.99f);
+                    headlightB.rectTransform.offsetMin = headlightB.rectTransform.offsetMax = Vector2.zero;
+                }
+            }
+        }
+
+        static void SpawnWheel(Transform parent, Vector2 anchor, Vector2 size, Color col)
+        {
+            var img = UiFactory.CreatePanel("Wheel", parent, col, null, false);
+            img.rectTransform.anchorMin = img.rectTransform.anchorMax = anchor;
+            img.rectTransform.anchoredPosition = Vector2.zero;
+            img.rectTransform.sizeDelta = size;
+        }
 
         protected override void OnMinigameStart(RepeatableQuestDataSO questData)
         {
@@ -375,12 +724,13 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             waitingResult = false;
             hoverCol = -1;
             hoverRow = -1;
+            GenerateRandomPuzzle();
             ResetAllPlacements();
 
             shell.ShowIntro(
                 "XẾP KÍN BÃI GIỮ XE ĐA GIÁC KHTN",
-                "- Bãi giữ xe có hình chữ nhật lồi thêm 2 góc (<b>tổng 20 ô</b>).\n" +
-                "- Rê chuột lên bãi để xem bóng đặt trước, bấm <b>[R] xoay ngang/dọc</b> rồi click để xếp kín <b>20/20 ô</b>!\n" +
+                "- Mỗi lượt tạo ngẫu nhiên <b>hình bãi xe 20 ô</b> và <b>8 chiếc xe</b> có kích cỡ vừa khít.\n" +
+                "- Nhìn hình xe để ước lượng số ô, rê chuột xem bóng đặt trước, bấm <b>[R] xoay ngang/dọc</b> rồi click để xếp kín <b>20/20 ô</b>!\n" +
                 "- Hoàn thành nhận <b>+85 Xu</b> (dưới 12 lượt đặt thưởng thêm +15 Xu)!",
                 BeginPlay);
         }
@@ -439,18 +789,19 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             int clampH = Mathf.Min(p.curH, GridSize - hoverRow);
             bool fits = CanPlace(hoverCol, hoverRow, p.curW, p.curH);
 
+            float ghostW = Mathf.Max(1, clampW) * CellPx - 4f;
+            float ghostH = Mathf.Max(1, clampH) * CellPx - 4f;
             hoverGhostBg.gameObject.SetActive(true);
             hoverGhostRect.SetAsLastSibling();
             hoverGhostRect.anchoredPosition = new Vector2(hoverCol * CellPx + 2f, -hoverRow * CellPx - 2f);
-            hoverGhostRect.sizeDelta = new Vector2(Mathf.Max(1, clampW) * CellPx - 4f, Mathf.Max(1, clampH) * CellPx - 4f);
+            hoverGhostRect.sizeDelta = new Vector2(ghostW, ghostH);
             hoverGhostBg.color = fits
-                ? new Color(0.20f, 0.84f, 0.44f, 0.56f)
+                ? new Color(0.20f, 0.84f, 0.44f, 0.48f)
                 : new Color(0.92f, 0.24f, 0.22f, 0.56f);
 
-            if (hoverGhostIconRect != null)
-                hoverGhostIconRect.localEulerAngles = p.curW > p.curH ? new Vector3(0f, 0f, -90f) : Vector3.zero;
+            RenderVehicleVisual(hoverGhostVisualRoot, Mathf.Max(1, clampW), Mathf.Max(1, clampH), p.tint, ghostW - 4f, ghostH - 4f, isGhost: true);
             if (hoverGhostLabel != null)
-                hoverGhostLabel.text = fits ? $"#{p.id} ({p.curW}x{p.curH})" : "VƯỚNG!";
+                hoverGhostLabel.text = fits ? "" : "VƯỚNG!";
         }
 
         void SelectDockPiece(int index)
@@ -480,7 +831,27 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         {
             if (!playing || waitingResult || selectedPieceIdx < 0 || selectedPieceIdx >= pieces.Count) return;
             var p = pieces[selectedPieceIdx];
-            if (p.placed) return;
+            if (p.placed)
+            {
+                // Rotate a placed vehicle in-place if it fits; otherwise pick it up rotated so the player can re-place it
+                int prevCol = p.placedCol;
+                int prevRow = p.placedRow;
+                ClearPieceOccupancy(p);
+                (p.curW, p.curH) = (p.curH, p.curW);
+                if (CanPlace(prevCol, prevRow, p.curW, p.curH))
+                {
+                    PlacePiece(p, prevCol, prevRow);
+                }
+                else
+                {
+                    p.placed = false;
+                    p.placedCol = -1;
+                    p.placedRow = -1;
+                    p.boardRect.gameObject.SetActive(false);
+                }
+                RefreshParkingUi();
+                return;
+            }
             (p.curW, p.curH) = (p.curH, p.curW);
             RefreshParkingUi();
         }
@@ -500,7 +871,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
                 shell.TriggerShake(5f, 0.16f);
                 if (feedbackText != null)
                 {
-                    feedbackText.text = $"Không đặt {p.label} ({p.curW}x{p.curH}) ở đây được! Thử bấm [R] xoay xe.";
+                    feedbackText.text = $"Không đặt {p.label} ở đây được! Thử bấm [R] xoay xe.";
                     feedbackText.color = UiTheme.ErrorText;
                 }
                 return;
@@ -532,7 +903,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             {
                 for (int c = startCol; c < startCol + w; c++)
                 {
-                    if (LotMask[r, c] == 0 || occupancy[r, c] != 0)
+                    if (lotMask[r, c] == 0 || occupancy[r, c] != 0)
                         return false;
                 }
             }
@@ -549,11 +920,15 @@ namespace HocKyDauTien.Game.Minigames.PersonB
                 for (int c = col; c < col + p.curW; c++)
                     occupancy[r, c] = p.id;
             }
+
+            float bw = p.curW * CellPx - 6f;
+            float bh = p.curH * CellPx - 6f;
             p.boardRect.gameObject.SetActive(true);
             p.boardRect.anchoredPosition = new Vector2(col * CellPx + 3f, -row * CellPx - 3f);
-            p.boardRect.sizeDelta = new Vector2(p.curW * CellPx - 6f, p.curH * CellPx - 6f);
-            if (p.boardIconRect != null)
-                p.boardIconRect.localEulerAngles = p.curW > p.curH ? new Vector3(0f, 0f, -90f) : Vector3.zero;
+            p.boardRect.sizeDelta = new Vector2(bw, bh);
+            RenderVehicleVisual(p.boardVisualRoot, p.curW, p.curH, p.tint, bw - 4f, bh - 4f);
+            if (p.boardTagTxt != null)
+                p.boardTagTxt.transform.SetAsLastSibling();
         }
 
         void ClearPieceOccupancy(VehiclePiece p)
@@ -597,8 +972,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             for (int i = 0; i < pieces.Count; i++)
             {
                 var p = pieces[i];
-                p.curW = VerifiedOrientations[i].w;
-                p.curH = VerifiedOrientations[i].h;
+                p.curW = p.solW;
+                p.curH = p.solH;
                 selectedPieceIdx = i;
                 TryPlaceSelectedAt(p.solCol, p.solRow);
             }
@@ -612,7 +987,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             {
                 for (int c = 0; c < GridSize; c++)
                 {
-                    if (LotMask[r, c] == 1 && occupancy[r, c] != 0) filled++;
+                    if (lotMask[r, c] == 1 && occupancy[r, c] != 0) filled++;
                 }
             }
             OccupiedCellsCount = filled;
@@ -626,14 +1001,10 @@ namespace HocKyDauTien.Game.Minigames.PersonB
                 if (selectedInfoText != null)
                 {
                     selectedInfoText.text = sel.placed
-                        ? $"Đang chọn: <b>#{sel.id} {sel.label}</b> (Đã đặt — Click để nhấc)"
-                        : $"Đang giữ: <b>#{sel.id} {sel.label}</b> (Cỡ: <b>{sel.curW}x{sel.curH}</b>)";
+                        ? $"Đang chọn: <b>#{sel.id} {sel.label}</b>\nĐã đặt — [R] xoay / Click nhấc"
+                        : $"Đang giữ: <b>#{sel.id} {sel.label}</b>\nBấm <b>[R]</b> để xoay ngang/dọc";
                 }
-                if (heldPreviewShapeRect != null && heldPreviewShapeImg != null)
-                {
-                    heldPreviewShapeImg.color = sel.tint;
-                    heldPreviewShapeRect.sizeDelta = new Vector2(sel.curW * 13f, sel.curH * 11f);
-                }
+                RenderVehicleVisual(heldPreviewRoot, sel.curW, sel.curH, sel.tint, 166f, 82f);
             }
 
             for (int i = 0; i < pieces.Count; i++)
@@ -643,9 +1014,13 @@ namespace HocKyDauTien.Game.Minigames.PersonB
                 p.dockBg.color = p.placed
                     ? new Color(0.78f, 0.94f, 0.82f, 1f)
                     : (isSel ? new Color(1f, 0.90f, 0.56f, 1f) : new Color(0.95f, 0.91f, 0.83f, 1f));
-                p.dockTxt.text = p.placed
-                    ? $"[OK] #{p.id} {p.label}"
-                    : (isSel ? $"-> #{p.id} [{p.curW}x{p.curH}]" : $"#{p.id} [{p.curW}x{p.curH}]");
+                p.dockIdTxt.text = p.placed
+                    ? $"[OK] #{p.id}"
+                    : (isSel ? $"> #{p.id}" : $"#{p.id}");
+                // Always display dock vehicles large & horizontal so every piece is super easy to read
+                int dispW = Mathf.Max(p.curW, p.curH);
+                int dispH = Mathf.Min(p.curW, p.curH);
+                RenderVehicleVisual(p.dockVisualRoot, dispW, dispH, p.tint, 144f, 36f);
             }
 
             UpdateHoverGhost();

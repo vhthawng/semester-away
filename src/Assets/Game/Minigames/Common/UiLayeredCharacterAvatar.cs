@@ -15,18 +15,29 @@ namespace HocKyDauTien.Game.Minigames.Common
     public sealed class UiLayeredCharacterAvatar : MonoBehaviour
     {
         static readonly int[] WalkSequence = { 1, 2, 3, 0 };
+        static Sprite defaultBubbleSprite;
+
+        public static void SetDefaultBubbleSprite(Sprite bubbleSprite)
+        {
+            if (bubbleSprite != null) defaultBubbleSprite = bubbleSprite;
+        }
 
         RectTransform rootRt;
+        RectTransform layersClipRt;
+        UnityEngine.UI.RectMask2D seatedClipMask;
         RectTransform layersRoot;
+        RectTransform seatedLegsRoot;
         Image shadowImg;
         Image outfitImg;
         Image hairImg;
         Image eyesImg;
 
         GameObject speechRoot;
+        RectTransform speechRect;
         Image speechBg;
         TextMeshProUGUI speechText;
         float speechHideTimer;
+        float speechPopTimer;
 
         CharacterAppearanceCatalog catalog;
         PlayerProfile activeProfile;
@@ -82,14 +93,73 @@ namespace HocKyDauTien.Game.Minigames.Common
                 shadowImg.raycastTarget = false;
             }
 
+            var clipGo = new GameObject("SeatedClipMask", typeof(RectTransform));
+            clipGo.transform.SetParent(rootRt, false);
+            layersClipRt = clipGo.GetComponent<RectTransform>();
+            UiFactory.StretchFill(layersClipRt);
+            seatedClipMask = clipGo.AddComponent<UnityEngine.UI.RectMask2D>();
+            seatedClipMask.enabled = false;
+
             var layersGo = new GameObject("LayersRoot", typeof(RectTransform));
-            layersGo.transform.SetParent(rootRt, false);
+            layersGo.transform.SetParent(layersClipRt, false);
             layersRoot = layersGo.GetComponent<RectTransform>();
             UiFactory.StretchFill(layersRoot);
 
             outfitImg = CreateLayer("Outfit", layersRoot);
             hairImg = CreateLayer("Hair", layersRoot);
             eyesImg = CreateLayer("Eyes", layersRoot);
+
+            BuildSeatedLegsOverlay(rootRt, size);
+        }
+
+        void BuildSeatedLegsOverlay(RectTransform parent, Vector2 size)
+        {
+            var legsGo = new GameObject("SeatedLegs", typeof(RectTransform));
+            legsGo.transform.SetParent(parent, false);
+            seatedLegsRoot = legsGo.GetComponent<RectTransform>();
+            seatedLegsRoot.anchorMin = seatedLegsRoot.anchorMax = new Vector2(0.5f, 0f);
+            seatedLegsRoot.pivot = new Vector2(0.5f, 0f);
+            seatedLegsRoot.anchoredPosition = new Vector2(0f, size.y * 0.04f);
+            seatedLegsRoot.sizeDelta = new Vector2(size.x, size.y * 0.34f);
+
+            Color pantDark = new Color(0.14f, 0.19f, 0.28f, 1f);
+            Color pantMid = new Color(0.20f, 0.27f, 0.39f, 1f);
+            Color shoeColor = new Color(0.90f, 0.90f, 0.88f, 1f);
+            Color shoeSole = new Color(0.24f, 0.24f, 0.26f, 1f);
+
+            // Back leg (slightly offset)
+            var backThigh = UiFactory.CreatePanel("BackThigh", seatedLegsRoot, pantDark, null, false);
+            backThigh.rectTransform.anchorMin = backThigh.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            backThigh.rectTransform.anchoredPosition = new Vector2(5f, 10f);
+            backThigh.rectTransform.sizeDelta = new Vector2(14f, 7f);
+
+            var backShin = UiFactory.CreatePanel("BackShin", seatedLegsRoot, pantDark, null, false);
+            backShin.rectTransform.anchorMin = backShin.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            backShin.rectTransform.anchoredPosition = new Vector2(10f, 5f);
+            backShin.rectTransform.sizeDelta = new Vector2(6f, 10f);
+
+            var backShoe = UiFactory.CreatePanel("BackShoe", seatedLegsRoot, shoeSole, null, false);
+            backShoe.rectTransform.anchorMin = backShoe.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            backShoe.rectTransform.anchoredPosition = new Vector2(12f, 1f);
+            backShoe.rectTransform.sizeDelta = new Vector2(8f, 4f);
+
+            // Front leg (thigh extending forward + shin dropping to ground + sneaker)
+            var frontThigh = UiFactory.CreatePanel("FrontThigh", seatedLegsRoot, pantMid, null, false);
+            frontThigh.rectTransform.anchorMin = frontThigh.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            frontThigh.rectTransform.anchoredPosition = new Vector2(3f, 11f);
+            frontThigh.rectTransform.sizeDelta = new Vector2(15f, 8f);
+
+            var frontShin = UiFactory.CreatePanel("FrontShin", seatedLegsRoot, pantMid, null, false);
+            frontShin.rectTransform.anchorMin = frontShin.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            frontShin.rectTransform.anchoredPosition = new Vector2(8f, 5f);
+            frontShin.rectTransform.sizeDelta = new Vector2(6.5f, 11f);
+
+            var frontShoe = UiFactory.CreatePanel("FrontShoe", seatedLegsRoot, shoeColor, null, false);
+            frontShoe.rectTransform.anchorMin = frontShoe.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            frontShoe.rectTransform.anchoredPosition = new Vector2(10f, 1f);
+            frontShoe.rectTransform.sizeDelta = new Vector2(9f, 4.5f);
+
+            seatedLegsRoot.gameObject.SetActive(false);
         }
 
         static Image CreateLayer(string layerName, RectTransform parent)
@@ -149,6 +219,7 @@ namespace HocKyDauTien.Game.Minigames.Common
             {
                 currentFrame = nextFrame;
                 RefreshSprites();
+                MinigameAudioController.EnsureInstance()?.PlayStep();
             }
 
             float bob = Mathf.Abs(Mathf.Sin(walkTimer * Mathf.PI * 0.5f)) * 4f;
@@ -178,33 +249,53 @@ namespace HocKyDauTien.Game.Minigames.Common
             ApplyTransformState(0f);
         }
 
-        public void ShowSpeechTag(string text, TMP_FontAsset font, Color bgColor, float duration = 1.5f)
+        public void ShowSpeechTag(string text, TMP_FontAsset font, Color bgColor, float duration = 1.5f, float xOffset = 0f)
         {
             if (rootRt == null) return;
+            bool isAlertRed = bgColor.r > 0.65f && bgColor.g < 0.30f;
+            bool useCampusBubble = !isAlertRed && defaultBubbleSprite != null;
+
             if (speechRoot == null)
             {
-                var bgImg = UiFactory.CreatePanel("SpeechTag", rootRt, bgColor, null, false);
+                var bgImg = UiFactory.CreatePanel("SpeechTag", rootRt,
+                    useCampusBubble ? Color.white : bgColor,
+                    useCampusBubble ? defaultBubbleSprite : null, false);
                 var rt = bgImg.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
                 rt.pivot = new Vector2(0.5f, 0f);
-                rt.anchoredPosition = new Vector2(0f, 6f);
-                rt.sizeDelta = new Vector2(180f, 34f);
+                rt.anchoredPosition = new Vector2(xOffset, 6f);
+                rt.sizeDelta = new Vector2(205f, 52f);
 
+                speechRect = rt;
                 speechBg = bgImg;
                 speechRoot = bgImg.gameObject;
-                speechText = UiFactory.CreateText("Text", rt, text, font, 12.5f, Color.white,
+                speechText = UiFactory.CreateText("Text", rt, text, font, 11f,
+                    useCampusBubble ? new Color(0.24f, 0.16f, 0.10f, 1f) : Color.white,
                     TextAlignmentOptions.Center, FontStyles.Bold);
-                UiFactory.StretchFill(speechText.rectTransform, 6f, 2f, 6f, 2f);
+                speechText.enableAutoSizing = true;
+                speechText.fontSizeMin = 9f;
+                speechText.fontSizeMax = 11.5f;
+                UiFactory.StretchFill(speechText.rectTransform, 12f, 14f, 12f, 5f);
             }
             else
             {
-                if (speechBg != null) speechBg.color = bgColor;
+                if (speechRect != null) speechRect.anchoredPosition = new Vector2(xOffset, 6f);
+                if (speechBg != null)
+                {
+                    speechBg.sprite = useCampusBubble ? defaultBubbleSprite : null;
+                    speechBg.color = useCampusBubble ? Color.white : bgColor;
+                }
                 if (font != null && speechText != null) speechText.font = font;
+                if (speechText != null)
+                    speechText.color = useCampusBubble ? new Color(0.24f, 0.16f, 0.10f, 1f) : Color.white;
             }
 
             if (speechText != null) speechText.text = text;
             speechRoot.SetActive(!string.IsNullOrEmpty(text));
             speechHideTimer = duration;
+            speechPopTimer = 0.16f;
+            if (!string.IsNullOrEmpty(text))
+                MinigameAudioController.EnsureInstance()?.PlayNpcChatter();
         }
 
         public void HideSpeechTag()
@@ -215,11 +306,26 @@ namespace HocKyDauTien.Game.Minigames.Common
 
         void Update()
         {
-            if (speechRoot != null && speechRoot.activeSelf && speechHideTimer > 0f)
+            if (speechRoot != null && speechRoot.activeSelf)
             {
-                speechHideTimer -= Time.unscaledDeltaTime;
-                if (speechHideTimer <= 0f)
-                    speechRoot.SetActive(false);
+                if (speechPopTimer > 0f && speechRect != null)
+                {
+                    speechPopTimer -= Time.unscaledDeltaTime;
+                    float t = 1f - Mathf.Clamp01(speechPopTimer / 0.16f);
+                    float s = Mathf.Lerp(0.76f, 1f, Mathf.Sin(t * Mathf.PI * 0.5f));
+                    speechRect.localScale = new Vector3(s, s, 1f);
+                }
+                else if (speechRect != null)
+                {
+                    speechRect.localScale = Vector3.one;
+                }
+
+                if (speechHideTimer > 0f)
+                {
+                    speechHideTimer -= Time.unscaledDeltaTime;
+                    if (speechHideTimer <= 0f)
+                        speechRoot.SetActive(false);
+                }
             }
         }
 
@@ -227,10 +333,25 @@ namespace HocKyDauTien.Game.Minigames.Common
         {
             if (layersRoot == null) return;
             float sx = flipX ? -1f : 1f;
-            float sy = isSeated ? 0.88f : 1f;
+            float sy = isSeated ? 0.94f : 1f;
             layersRoot.localScale = new Vector3(sx, sy, 1f);
-            float yOffset = isSeated ? -rootRt.sizeDelta.y * 0.14f : walkBob;
+            float yOffset = isSeated ? -rootRt.sizeDelta.y * 0.16f : walkBob;
             layersRoot.anchoredPosition = new Vector2(0f, yOffset);
+
+            if (layersClipRt != null && seatedClipMask != null)
+            {
+                bool clipBottom = isSeated;
+                seatedClipMask.enabled = clipBottom;
+                layersClipRt.offsetMin = new Vector2(0f, clipBottom ? rootRt.sizeDelta.y * 0.22f : 0f);
+                layersClipRt.offsetMax = Vector2.zero;
+            }
+
+            if (seatedLegsRoot != null)
+            {
+                bool showBent = isSeated && facing == 2;
+                seatedLegsRoot.gameObject.SetActive(showBent);
+                seatedLegsRoot.localScale = new Vector3(sx, 1f, 1f);
+            }
         }
 
         void RefreshSprites()

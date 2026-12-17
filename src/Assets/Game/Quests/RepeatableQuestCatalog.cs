@@ -152,7 +152,7 @@ namespace HocKyDauTien.Game.Quests
 
                 case GameIds.RQ_09:
                     so.displayName = "Làm quen bạn mới";
-                    so.description = "Đọc biểu cảm và chọn câu mở đầu khớp sở thích (Mọt sách, Game thủ, Hướng nội).";
+                    so.description = "Lắng nghe 3 bạn mới giới thiệu Tên, Quê quán và Ngành học rồi trả lời đúng câu hỏi để kết bạn.";
                     so.mechanicGroup = RepeatableQuestMechanicGroup.ManagementPuzzle;
                     so.staminaCost = 5f;
                     so.cooldownSeconds = 240f;
@@ -187,6 +187,16 @@ namespace HocKyDauTien.Game.Quests
                     so.staminaCost = 8f;
                     so.cooldownSeconds = 300f;
                     so.rewardCoins = 85;
+                    break;
+
+                case GameIds.RQ_13:
+                    so.displayName = "Đá Penalty Nhà Thể Dục";
+                    so.description = "Chọn góc sút trong khung thành và canh lực sút chuẩn để ghi 5 lượt Penalty tại Nhà Thể Dục KHTN.";
+                    so.mechanicGroup = RepeatableQuestMechanicGroup.TimingRhythm;
+                    so.staminaCost = 6f;
+                    so.cooldownSeconds = 240f;
+                    so.rewardCoins = 75;
+                    so.rewardSanity = 14f;
                     break;
             }
         }

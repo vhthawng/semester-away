@@ -115,6 +115,7 @@ namespace HocKyDauTien.Game.Minigames.Common
                 ? InputContext.MinigameMove
                 : InputContext.MinigameUI;
             InputContextManager.SetContext(targetContext);
+            MinigameAudioController.EnsureInstance()?.BeginMinigameMusic();
 
             OnMinigameStart(questData);
         }
@@ -157,6 +158,7 @@ namespace HocKyDauTien.Game.Minigames.Common
             completionCallback = null;
             activeQuest = null;
 
+            MinigameAudioController.EnsureInstance()?.EndMinigameMusic();
             OnMinigameCleanup();
             InputContextManager.ResetToExploration();
             cb?.Invoke(result);

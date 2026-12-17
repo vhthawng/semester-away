@@ -1,4 +1,5 @@
 using System;
+using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.UI;
 using TMPro;
 using UnityEngine;
@@ -115,7 +116,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             closeRt.anchorMin = closeRt.anchorMax = closeRt.pivot = new Vector2(1f, 0.5f);
             closeRt.anchoredPosition = new Vector2(-16f, 1f);
             closeRt.sizeDelta = new Vector2(132f, 36f);
-            shell.closeButton.onClick.AddListener(() => shell.onCloseClicked?.Invoke());
+            shell.closeButton.onClick.AddListener(() =>
+            {
+                MinigameAudioController.EnsureInstance()?.PlayClick();
+                shell.onCloseClicked?.Invoke();
+            });
 
             // 16:9 Clipped Illustrated Stage Viewport (where the full diorama art & animated game objects live!)
             var stageGo = new GameObject("StageViewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
@@ -165,7 +170,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             startRt.anchorMin = startRt.anchorMax = startRt.pivot = new Vector2(0.5f, 0f);
             startRt.anchoredPosition = new Vector2(0f, 20f);
             startRt.sizeDelta = new Vector2(300f, 44f);
-            shell.introStartButton.onClick.AddListener(() => shell.onStartClicked?.Invoke());
+            shell.introStartButton.onClick.AddListener(() =>
+            {
+                MinigameAudioController.EnsureInstance()?.PlayClick();
+                shell.onStartClicked?.Invoke();
+            });
             shell.introOverlay = introDim.gameObject;
             shell.introOverlay.SetActive(false);
 
@@ -205,7 +214,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             contRt.anchorMin = contRt.anchorMax = contRt.pivot = new Vector2(0.5f, 0f);
             contRt.anchoredPosition = new Vector2(0f, 18f);
             contRt.sizeDelta = new Vector2(320f, 44f);
-            shell.resultContinueButton.onClick.AddListener(() => shell.onContinueClicked?.Invoke());
+            shell.resultContinueButton.onClick.AddListener(() =>
+            {
+                MinigameAudioController.EnsureInstance()?.PlayClick();
+                shell.onContinueClicked?.Invoke();
+            });
             shell.resultOverlay = resDim.gameObject;
             shell.resultOverlay.SetActive(false);
 
@@ -293,6 +306,9 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 resultOverlay.transform.SetAsLastSibling();
                 resultOverlay.SetActive(true);
             }
+            bool isFail = !string.IsNullOrEmpty(rank) && (rank.Contains("BỊ") || rank.Contains("THUA") || rank.Contains("HẾT"));
+            if (isFail) MinigameAudioController.EnsureInstance()?.PlayFail();
+            else MinigameAudioController.EnsureInstance()?.PlaySuccess();
         }
 
         /// <summary>

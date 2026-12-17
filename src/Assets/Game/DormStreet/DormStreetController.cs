@@ -80,6 +80,7 @@ namespace HocKyDauTien.Game.DormStreet
         [SerializeField] Button btnKitchenCookHomeMeal;
         [SerializeField] Button btnKitchenCookNoodle;
         [SerializeField] Button btnCloseKitchen;
+        [SerializeField] DormKitchenModalUI kitchenModalUI;
 
         [Header("Zone Spawn Points")]
         [SerializeField] Vector3 prologueSpawnPos = new Vector3(-18.5f, -1.6f, 0f);
@@ -170,6 +171,7 @@ namespace HocKyDauTien.Game.DormStreet
             btnKitchenCookHomeMeal = cookHomeBtn;
             btnKitchenCookNoodle = cookNoodleBtn;
             btnCloseKitchen = closeKitchenBtn;
+            kitchenModalUI = kitchenRoot != null ? kitchenRoot.GetComponent<DormKitchenModalUI>() : null;
         }
 
         void Awake()
@@ -520,17 +522,31 @@ namespace HocKyDauTien.Game.DormStreet
 
         public void OpenKitchenModal()
         {
-            RefreshKitchenModal();
+            var slot = GameSession.Instance.CurrentSlot;
+            var stats = PlayerStatsManager.EnsureInstance();
+            int servings = slot != null ? slot.fridgeFoodServings : 0;
+
+            if (kitchenModalUI != null)
+                kitchenModalUI.OnModalOpened(servings, stats);
+            else
+                RefreshKitchenModal();
+
             UiModal.BringToFront(kitchenModalRoot);
             if (kitchenModalRoot != null) kitchenModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
         }
 
-        void RefreshKitchenModal()
+        void RefreshKitchenModal(bool preserveCelebration = true)
         {
             var slot = GameSession.Instance.CurrentSlot;
             var stats = PlayerStatsManager.EnsureInstance();
             int servings = slot != null ? slot.fridgeFoodServings : 0;
+
+            if (kitchenModalUI != null)
+            {
+                kitchenModalUI.RefreshState(servings, stats, preserveCelebration);
+                return;
+            }
 
             if (kitchenInfoText != null)
             {
@@ -561,7 +577,8 @@ namespace HocKyDauTien.Game.DormStreet
             stats.ModifySanity(45f, "Cơm nóng vị mẹ nấu");
             GameSession.Instance.SaveCurrentSlot();
             GameEventManager.RaiseSystemToast($"Nấu xong bữa cơm quê nóng hổi! (+65 Thể lực, +45 Tinh thần). Còn {slot.fridgeFoodServings} phần.", ToastSeverity.Positive);
-            RefreshKitchenModal();
+            RefreshKitchenModal(preserveCelebration: false);
+            kitchenModalUI?.PlayCookCelebration(DormKitchenModalUI.RecipeKind.HomeMeal);
         }
 
         void HandleKitchenCookNoodle()
@@ -573,7 +590,8 @@ namespace HocKyDauTien.Game.DormStreet
             stats.ModifySanity(15f, "Mì nóng tự nấu");
             GameSession.Instance.SaveCurrentSlot();
             GameEventManager.RaiseSystemToast("Nấu xong tô mì trứng nóng hổi! (+35 Thể lực, +15 Tinh thần)", ToastSeverity.Positive);
-            RefreshKitchenModal();
+            RefreshKitchenModal(preserveCelebration: false);
+            kitchenModalUI?.PlayCookCelebration(DormKitchenModalUI.RecipeKind.Noodle);
         }
 
         public void TriggerPrologueLuggage() => PickupStyrofoamBox();
