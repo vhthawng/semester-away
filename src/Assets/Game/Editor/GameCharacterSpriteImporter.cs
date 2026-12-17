@@ -85,6 +85,22 @@ namespace HocKyDauTien.Game.Editor
                 return;
             }
 
+            // Tranh màn tiêu đề (nét hoạt hình) và nền tạo nhân vật: co giãn mượt.
+            if (assetPath.StartsWith("Assets/Game/Art/MainMenu/"))
+            {
+                ConfigureSprite(importer, 100f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
+                importer.filterMode = FilterMode.Bilinear;
+                importer.maxTextureSize = 2048;
+                return;
+            }
+
+            if (assetPath.EndsWith("CozyWood/ThinWoodPanel.png"))
+            {
+                ConfigureSprite(importer, 100f, SpriteAlignment.Center, Vector2.zero, new Vector4(46f, 46f, 46f, 46f));
+                importer.filterMode = FilterMode.Bilinear;
+                return;
+            }
+
             if (assetPath.StartsWith("Assets/Game/UI/Common/Sprites/CozyWood/"))
             {
                 Vector4 border = Vector4.zero;

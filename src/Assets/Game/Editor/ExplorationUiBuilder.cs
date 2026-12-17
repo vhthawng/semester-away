@@ -315,8 +315,9 @@ namespace HocKyDauTien.Game.Editor
             var advanceBtn = root.gameObject.AddComponent<Button>();
             advanceBtn.transition = Selectable.Transition.None;
 
-            // Cozy Wood Horizontal Dialogue Box at bottom center
-            var box = UiFactory.CreatePanel("DialogueBox", root, Color.white, dialogueBoxSp, true, 1.0f);
+            // Thin wood frame over a translucent grey panel at bottom center
+            var thinSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.ThinPanelPath);
+            var box = UiFactory.CreatePanel("DialogueBox", root, Color.white, thinSp, true, 1.7f);
             box.rectTransform.anchorMin = new Vector2(0.5f, 0f);
             box.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             box.rectTransform.pivot = new Vector2(0.5f, 0f);
@@ -324,7 +325,7 @@ namespace HocKyDauTien.Game.Editor
             box.rectTransform.sizeDelta = new Vector2(1040f, 224f);
 
             var boxHlg = box.gameObject.AddComponent<HorizontalLayoutGroup>();
-            boxHlg.padding = new RectOffset(46, 54, 34, 42);
+            boxHlg.padding = new RectOffset(34, 34, 26, 24);
             boxHlg.spacing = 22f;
             boxHlg.childAlignment = TextAnchor.MiddleLeft;
             boxHlg.childControlWidth = true;
@@ -332,7 +333,7 @@ namespace HocKyDauTien.Game.Editor
             boxHlg.childForceExpandWidth = false;
 
             // Portrait frame on left
-            var portFrame = UiFactory.CreatePanel("PortraitFrame", box.transform, Color.white, portraitFrameSp, false, 1.4f);
+            var portFrame = UiFactory.CreatePanel("PortraitFrame", box.transform, Color.white, thinSp, false, 2.2f);
             var portLe = portFrame.gameObject.AddComponent<LayoutElement>();
             portLe.preferredWidth = 148f;
             portLe.preferredHeight = 148f;
@@ -358,15 +359,15 @@ namespace HocKyDauTien.Game.Editor
             nameRowHlg.childControlWidth = true;
             nameRowHlg.childControlHeight = true;
             nameRowHlg.childForceExpandWidth = false;
-            var nameRibbon = UiFactory.CreatePanel("SpeakerNameplate", nameRow, Color.white, choiceBtnSp, false, 1.5f);
+            var nameRibbon = UiFactory.CreatePanel("SpeakerNameplate", nameRow, Color.white, thinSp, false, 3f);
             nameRibbon.gameObject.AddComponent<LayoutElement>().preferredWidth = 320f;
-            var speakerTxt = UiFactory.CreateText("SpeakerName", nameRibbon.transform, "Vy (Bạn cùng lớp)", displayBold, 17.5f, UiTheme.InkOnWood, TextAlignmentOptions.Center, FontStyles.Bold);
+            var speakerTxt = UiFactory.CreateText("SpeakerName", nameRibbon.transform, "Vy (Bạn cùng lớp)", displayBold, 17.5f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
             UiFactory.StretchFill(speakerTxt.rectTransform, 14f, 2f, 14f, 2f);
 
-            var bodyTxt = UiFactory.CreateText("DialogueBodyText", textCol, "", bodyFontBold, 17.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
+            var bodyTxt = UiFactory.CreateText("DialogueBodyText", textCol, "", bodyFontBold, 18f, UiTheme.TextLight, TextAlignmentOptions.TopLeft);
             bodyTxt.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
 
-            var hintTxt = UiFactory.CreateText("ContinueHint", textCol, "Enter / Click để tiếp tục ▸", bodyFontBold, 12.5f, UiTheme.InkSecondary, TextAlignmentOptions.MidlineRight);
+            var hintTxt = UiFactory.CreateText("ContinueHint", textCol, "Enter / Click để tiếp tục ▸", bodyFontBold, 12.5f, UiTheme.TextMuted, TextAlignmentOptions.MidlineRight);
             var hintLe = hintTxt.gameObject.AddComponent<LayoutElement>();
             hintLe.preferredHeight = 20f;
             hintLe.flexibleHeight = 0f;
@@ -389,7 +390,7 @@ namespace HocKyDauTien.Game.Editor
             var choiceLbls = new TextMeshProUGUI[3];
             for (int i = 0; i < 3; i++)
             {
-                var btn = UiFactory.CreateCozyButton($"ChoiceBtn_{i}", choicesRoot, $"Lựa chọn {i + 1}", bodyFontBold, choiceBtnSp, UiTheme.InkOnWood, out var lbl, 16f, 1.5f, true);
+                var btn = UiFactory.CreateCozyButton($"ChoiceBtn_{i}", choicesRoot, $"Lựa chọn {i + 1}", bodyFontBold, thinSp, UiTheme.TextLight, out var lbl, 16f, 2.6f, true);
                 lbl.alignment = TextAlignmentOptions.MidlineLeft;
                 UiFactory.StretchFill(lbl.rectTransform, 24f, 6f, 24f, 6f);
                 btn.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;

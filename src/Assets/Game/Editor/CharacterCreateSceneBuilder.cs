@@ -262,15 +262,12 @@ namespace HocKyDauTien.Game.Editor
             if (displayFont == null) displayFont = bodyFontBold;
             if (displayBold == null) displayBold = bodyFontBold;
 
-            var backdropSp = LoadRequiredSprite(UiTheme.CampusBackdropPath);
-            var modalFrameSp = LoadRequiredSprite(UiTheme.WoodModalFramePath);
-            var archedShowcaseSp = LoadRequiredSprite(UiTheme.ArchedShowcasePath);
-            var sectionBoxSp = LoadRequiredSprite(UiTheme.SectionGroupBoxPath);
+            var backdropSp = LoadRequiredSprite(UiTheme.VillageBackdropPath);
+            var thinSp = LoadRequiredSprite(UiTheme.ThinPanelPath);
             var inputFrameSp = LoadRequiredSprite(UiTheme.WoodInputFramePath);
             var woodBtnNormalSp = LoadRequiredSprite(UiTheme.WoodButtonNormalPath);
             var woodBtnSelectedSp = LoadRequiredSprite(UiTheme.WoodButtonSelectedPath);
             var greenBtnPrimarySp = LoadRequiredSprite(UiTheme.GreenButtonPrimaryPath);
-            var nameplateSp = LoadRequiredSprite(UiTheme.WoodNameplateRibbonPath);
             var slotNormalSp = LoadRequiredSprite(UiTheme.SlotTileNormalPath);
             var slotSelectedSp = LoadRequiredSprite(UiTheme.SlotTileSelectedPath);
             var arrowLeftSp = LoadRequiredSprite(UiTheme.WoodArrowLeftPath);
@@ -309,129 +306,77 @@ namespace HocKyDauTien.Game.Editor
             var canvas = UiFactory.CreateRootCanvas("CharacterCreateCanvas", out _);
             canvas.sortingOrder = 30000;
 
-            // 1. Full-bleed Sunlit Hand-Painted KHTN Campus Overview Backdrop (cover aspect)
-            var campusBg = UiFactory.CreateRect("CampusOverviewBackdrop", canvas.transform);
+            // 1. Phong cảnh Làng Đại học phủ cả màn hình
+            var campusBg = UiFactory.CreateRect("VillageBackdrop", canvas.transform);
             UiFactory.StretchFill(campusBg);
             var campusBgImg = campusBg.gameObject.AddComponent<UnityEngine.UI.Image>();
             campusBgImg.sprite = backdropSp;
-            campusBgImg.preserveAspect = false;
             campusBgImg.raycastTarget = false;
             var bgFitter = campusBg.gameObject.AddComponent<UnityEngine.UI.AspectRatioFitter>();
             bgFitter.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.EnvelopeParent;
-            bgFitter.aspectRatio = 1344f / 756f;
+            bgFitter.aspectRatio = 1672f / 941f;
 
-            // Subtle warm atmospheric vignette behind Modal so wooden frame pops!
-            var dimmer = UiFactory.CreatePanel("ModalWarmDimmer", canvas.transform, UiTheme.ModalBackdropTint, null, true);
+            var dimmer = UiFactory.CreatePanel("ModalDimmer", canvas.transform, new Color(0.05f, 0.05f, 0.08f, 0.22f), null, true);
             UiFactory.StretchFill(dimmer.rectTransform);
 
-            // 2. Centered Cozy Wood Modal Window (exact aspect ratio 986:644 -> 1160x758)
-            var modalRt = UiFactory.CreateRect("CozyWoodModal", dimmer.transform);
-            modalRt.anchorMin = new Vector2(0.5f, 0.5f);
-            modalRt.anchorMax = new Vector2(0.5f, 0.5f);
-            modalRt.pivot = new Vector2(0.5f, 0.5f);
-            modalRt.sizeDelta = new Vector2(1160f, 758f);
-            modalRt.anchoredPosition = new Vector2(0f, -8f);
-            var modalImg = modalRt.gameObject.AddComponent<UnityEngine.UI.Image>();
-            modalImg.sprite = modalFrameSp;
-            modalImg.preserveAspect = true;
-            modalImg.raycastTarget = false;
+            // 2. Khung giữa màn hình: viền gỗ mỏng, ruột xám mờ
+            var modalRt = UiFactory.CreatePanel("CreatePanel", dimmer.transform, Color.white, thinSp, false, 1.5f).rectTransform;
+            modalRt.anchorMin = modalRt.anchorMax = modalRt.pivot = new Vector2(0.5f, 0.5f);
+            modalRt.sizeDelta = new Vector2(1160f, 740f);
 
-            // Header Title centered right inside the sculpted Forest-Green Ribbon!
-            var bannerTitle = UiFactory.CreateText("BannerTitle", modalRt, "TẠO NHÂN VẬT TÂN SINH VIÊN",
-                displayFont, 30f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            bannerTitle.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            bannerTitle.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            bannerTitle.rectTransform.pivot = new Vector2(0.5f, 1f);
-            bannerTitle.rectTransform.anchoredPosition = new Vector2(0f, -72f);
-            bannerTitle.rectTransform.sizeDelta = new Vector2(540f, 52f);
-            var bannerShadow = bannerTitle.gameObject.AddComponent<UnityEngine.UI.Shadow>();
-            bannerShadow.effectColor = new Color(0.08f, 0.22f, 0.13f, 0.85f);
-            bannerShadow.effectDistance = new Vector2(0f, -2.5f);
+            var header = UiFactory.CreateText("Header", modalRt, "TẠO NHÂN VẬT", displayFont, 32f,
+                UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
+            header.rectTransform.anchorMin = new Vector2(0f, 1f);
+            header.rectTransform.anchorMax = new Vector2(1f, 1f);
+            header.rectTransform.pivot = new Vector2(0.5f, 1f);
+            header.rectTransform.anchoredPosition = new Vector2(0f, -30f);
+            header.rectTransform.sizeDelta = new Vector2(0f, 46f);
 
-            // Modal Inner Workspace (cleanly inside the ivory parchment & below the green ribbon tails)
             var bodyRt = UiFactory.CreateRect("ModalContent", modalRt);
-            UiFactory.StretchFill(bodyRt, 66f, 56f, 66f, 162f);
+            UiFactory.StretchFill(bodyRt, 40f, 34f, 40f, 88f);
             var bodyHlg = bodyRt.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            bodyHlg.spacing = 24f;
+            bodyHlg.spacing = 30f;
             bodyHlg.childControlWidth = true;
             bodyHlg.childControlHeight = true;
             bodyHlg.childForceExpandWidth = false;
             bodyHlg.childForceExpandHeight = true;
 
-            // ===== LEFT COLUMN: ARCHED CAMPUS DIORAMA + WOOD CONTROLS + NAMEPLATE =====
-            var leftCol = UiFactory.CreateRect("PreviewColumn", bodyRt);
+            // ===== CỘT TRÁI: NHÂN VẬT XEM TRƯỚC =====
+            var leftCol = UiFactory.CreatePanel("PreviewColumn", bodyRt, Color.white, thinSp, false, 2.2f).rectTransform;
             var leftLe = leftCol.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-            leftLe.minWidth = 318f;
-            leftLe.preferredWidth = 324f;
+            leftLe.minWidth = leftLe.preferredWidth = 330f;
             leftLe.flexibleWidth = 0f;
 
-            // Arched wooden showcase window
-            var archRt = UiFactory.CreateRect("ArchedCampusShowcase", leftCol);
-            archRt.anchorMin = new Vector2(0.5f, 1f);
-            archRt.anchorMax = new Vector2(0.5f, 1f);
-            archRt.pivot = new Vector2(0.5f, 1f);
-            archRt.anchoredPosition = new Vector2(0f, -4f);
-            archRt.sizeDelta = new Vector2(318f, 418f);
-            var archImg = archRt.gameObject.AddComponent<UnityEngine.UI.Image>();
-            archImg.sprite = archedShowcaseSp;
-            archImg.preserveAspect = true;
-            archImg.raycastTarget = false;
-
-            // Live 2D character RenderTexture standing right inside the sunlit arch!
-            var rawRt = UiFactory.CreateRect("CharacterRender", archRt);
-            rawRt.anchorMin = new Vector2(0.5f, 0f);
-            rawRt.anchorMax = new Vector2(0.5f, 0f);
-            rawRt.pivot = new Vector2(0.5f, 0f);
-            rawRt.anchoredPosition = new Vector2(0f, 34f);
-            rawRt.sizeDelta = new Vector2(310f, 310f);
+            var rawRt = UiFactory.CreateRect("CharacterRender", leftCol);
+            rawRt.anchorMin = rawRt.anchorMax = rawRt.pivot = new Vector2(0.5f, 0.5f);
+            rawRt.anchoredPosition = new Vector2(0f, 42f);
+            rawRt.sizeDelta = new Vector2(320f, 320f);
             var rawImg = rawRt.gameObject.AddComponent<UnityEngine.UI.RawImage>();
             rawImg.texture = previewRt;
             rawImg.raycastTarget = false;
 
-            // 3 Chunky Circular Wooden Buttons overlapping bottom edge of the arch (< | Walk | >)
-            var controlsBar = UiFactory.CreateRect("ArchControls", leftCol);
-            controlsBar.anchorMin = new Vector2(0.5f, 1f);
-            controlsBar.anchorMax = new Vector2(0.5f, 1f);
-            controlsBar.pivot = new Vector2(0.5f, 0.5f);
-            controlsBar.anchoredPosition = new Vector2(0f, -418f);
-            controlsBar.sizeDelta = new Vector2(204f, 58f);
+            var previewName = UiFactory.CreateText("PreviewName", leftCol, "Tân sinh viên", displayBold, 20f, UiTheme.TextLight, TextAlignmentOptions.Center, FontStyles.Bold);
+            previewName.enableAutoSizing = true;
+            previewName.fontSizeMin = 13f;
+            previewName.fontSizeMax = 20f;
+            previewName.textWrappingMode = TextWrappingModes.NoWrap;
+            PinBottom(previewName.rectTransform, 128f, 30f);
+
+            var previewMeta = UiFactory.CreateText("PreviewMeta", leftCol, "Nam  ·  Quê: Bình Định", bodyFontBold, 13.5f, UiTheme.TextMuted, TextAlignmentOptions.Center);
+            PinBottom(previewMeta.rectTransform, 102f, 22f);
+
+            var controlsBar = UiFactory.CreateRect("PreviewControls", leftCol);
+            PinBottom(controlsBar, 30f, 60f);
             var ctrlHlg = controlsBar.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             ctrlHlg.spacing = 14f;
             ctrlHlg.childAlignment = TextAnchor.MiddleCenter;
             ctrlHlg.childControlWidth = false;
             ctrlHlg.childControlHeight = false;
-
             var rotLeftBtn = UiFactory.CreateCozyRoundButton("BtnRotateLeft", controlsBar, arrowLeftSp, 52f);
             var walkBtn = UiFactory.CreateCozyRoundButton("BtnToggleWalk", controlsBar, footprintsSp, 58f);
             var rotRightBtn = UiFactory.CreateCozyRoundButton("BtnRotateRight", controlsBar, arrowRightSp, 52f);
 
-            // Carved Wooden Nameplate Ribbon below the arch
-            var plateRt = UiFactory.CreateRect("WoodenNameplate", leftCol);
-            plateRt.anchorMin = new Vector2(0.5f, 0f);
-            plateRt.anchorMax = new Vector2(0.5f, 0f);
-            plateRt.pivot = new Vector2(0.5f, 0f);
-            plateRt.anchoredPosition = new Vector2(0f, 14f);
-            plateRt.sizeDelta = new Vector2(324f, 82f);
-            var plateImg = plateRt.gameObject.AddComponent<UnityEngine.UI.Image>();
-            plateImg.sprite = nameplateSp;
-            plateImg.preserveAspect = true;
-            plateImg.raycastTarget = false;
-
-            var previewName = UiFactory.CreateText("PreviewName", plateRt, "Tân sinh viên", displayBold, 17.5f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
-            previewName.enableAutoSizing = true;
-            previewName.fontSizeMin = 12.5f;
-            previewName.fontSizeMax = 17.5f;
-            previewName.textWrappingMode = TextWrappingModes.NoWrap;
-            UiFactory.StretchFill(previewName.rectTransform, 58f, 18f, 58f, 16f);
-
-            var previewMeta = UiFactory.CreateText("PreviewMeta", leftCol, "Nam  ·  Quê: Bình Định", bodyFontBold, 13.5f, UiTheme.InkSecondary, TextAlignmentOptions.Center);
-            previewMeta.rectTransform.anchorMin = new Vector2(0f, 0f);
-            previewMeta.rectTransform.anchorMax = new Vector2(1f, 0f);
-            previewMeta.rectTransform.pivot = new Vector2(0.5f, 0f);
-            previewMeta.rectTransform.anchoredPosition = new Vector2(0f, 0f);
-            previewMeta.rectTransform.sizeDelta = new Vector2(0f, 22f);
-
-            // ===== RIGHT COLUMN: COZY VISUAL CUSTOMIZATION GROUPS =====
+            // ===== CỘT PHẢI: LỰA CHỌN =====
             var rightCol = UiFactory.CreateRect("FormColumn", bodyRt);
             rightCol.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
             var rightVlg = rightCol.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
@@ -440,52 +385,38 @@ namespace HocKyDauTien.Game.Editor
             rightVlg.childControlHeight = true;
             rightVlg.childForceExpandHeight = false;
 
-            // Row 1: Name Input Bar + Nam / Nữ Wooden Toggle Pills
-            var rowTop = UiFactory.CreateRect("NameGenderRow", rightCol);
-            rowTop.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 52f;
-            var rowTopHlg = rowTop.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            rowTopHlg.spacing = 12f;
-            rowTopHlg.childControlWidth = true;
-            rowTopHlg.childControlHeight = true;
-            rowTopHlg.childForceExpandWidth = false;
+            var nameRow = CreateFormRow(rightCol, "NameRow", "Tên", displayBold, 50f);
+            var nameField = UiFactory.CreateCozyInputField("NameInput", nameRow, "Nhập tên tân sinh viên...", bodyFontBold, inputFrameSp, PlayerProfile.MaxNameLength);
+            nameField.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 420f;
 
-            var nameField = UiFactory.CreateCozyInputField("NameInput", rowTop, "Nhập tên tân sinh viên...", bodyFontBold, inputFrameSp, PlayerProfile.MaxNameLength);
-            nameField.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1.85f;
-
-            var maleBtn = UiFactory.CreateCozyButton("BtnMale", rowTop, "♂ Nam", displayBold, woodBtnSelectedSp, UiTheme.WoodBrown, out var maleLbl, 20f, 1.8f, false);
-            maleBtn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 112f;
-
-            var femaleBtn = UiFactory.CreateCozyButton("BtnFemale", rowTop, "♀ Nữ", displayBold, woodBtnNormalSp, UiTheme.InkOnWood, out var femaleLbl, 20f, 1.8f, true);
-            femaleBtn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 112f;
-
-            var nameErr = UiFactory.CreateText("NameError", rightCol, "", bodyFontBold, 12.5f, UiTheme.ErrorText, TextAlignmentOptions.MidlineLeft);
+            var nameErr = UiFactory.CreateText("NameError", rightCol, "", bodyFontBold, 12.5f, UiTheme.TextError, TextAlignmentOptions.MidlineRight);
             nameErr.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 16f;
             nameErr.gameObject.SetActive(false);
 
-            // Row 2: Kiểu tóc + Đôi mắt + Màu da (3 side-by-side Cozy Section Boxes across full width)
-            var rowHES = CreateHorizontalRow(rightCol, "HairEyeSkinRow", 122f, 10f);
-            var hairRow = CreateCozyGroupSection(rowHES, "HairGroup", "Kiểu tóc", displayBold, sectionBoxSp, 1.04f, 80f, 6f);
-            var eyeRow = CreateCozyGroupSection(rowHES, "EyeGroup", "Đôi mắt", displayBold, sectionBoxSp, 1.00f, 80f, 6f);
-            var skinRow = CreateCozyGroupSection(rowHES, "SkinGroup", "Màu da", displayBold, sectionBoxSp, 0.96f, 80f, 6f);
+            var genderRow = CreateFormRow(rightCol, "GenderRow", "Giới tính", displayBold, 46f);
+            var maleBtn = UiFactory.CreateCozyButton("BtnMale", genderRow, "♂ Nam", displayBold, woodBtnSelectedSp, UiTheme.WoodBrown, out var maleLbl, 19f, 1.8f, false);
+            maleBtn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 120f;
+            var femaleBtn = UiFactory.CreateCozyButton("BtnFemale", genderRow, "♀ Nữ", displayBold, woodBtnNormalSp, UiTheme.InkOnWood, out var femaleLbl, 19f, 1.8f, true);
+            femaleBtn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 120f;
 
-            // Row 3: Full-width Trang phục (shows all 6 HCMUS uniforms clearly side by side!)
-            var outfitRow = CreateCozyGroupSection(rightCol, "OutfitGroup", "Trang phục (đồng phục KHTN & các khoa)", displayBold, sectionBoxSp, 1f, 84f, 7f);
+            var hairRow = CreateFormRow(rightCol, "HairRow", "Tóc", displayBold, 80f);
+            var eyeRow = CreateFormRow(rightCol, "EyeRow", "Mắt", displayBold, 80f);
+            var skinRow = CreateFormRow(rightCol, "SkinRow", "Da", displayBold, 80f);
+            var outfitRow = CreateFormRow(rightCol, "OutfitRow", "Áo", displayBold, 84f);
 
-            // Row 4: Quê hương (Full-width Cozy Section Box with 2 Illustrated Postcard Slots)
-            var homeRow = CreateCozyGroupSection(rightCol, "HometownGroup", "Quê hương lượt chơi (chọn 1 trong 2)", displayBold, sectionBoxSp, 1f, 92f);
-            var bdBtn = CreateCozyHometownCard(homeRow, "CardBinhDinh", "Bình Định",
-                "Chợ Tết Quy Nhơn rực mai vàng, bánh ít lá gai và đường quê nắng gió biển.",
-                catalog.binhDinhIcon, displayBold, bodyFont, slotSelectedSp, out var bdBg, out var bdTitle);
-            var qnBtn = CreateCozyHometownCard(homeRow, "CardQuangNgai", "Quảng Ngãi",
-                "Sông Trà hiền hòa, buổi chiều chợ quê ấm áp cùng hương mạch nha đoàn tụ.",
-                catalog.quangNgaiIcon, displayBold, bodyFont, slotNormalSp, out var qnBg, out var qnTitle);
+            var homeRow = CreateFormRow(rightCol, "HometownRow", "Quê", displayBold, 46f);
+            var homePrevBtn = UiFactory.CreateCozyRoundButton("BtnHometownPrev", homeRow, arrowLeftSp, 42f);
+            SetFixedSize(homePrevBtn.gameObject, 42f);
+            var homeTxt = UiFactory.CreateText("HometownName", homeRow, "Bình Định", displayBold, 21f, UiTheme.TextLight, TextAlignmentOptions.Center, FontStyles.Bold);
+            homeTxt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 190f;
+            var homeNextBtn = UiFactory.CreateCozyRoundButton("BtnHometownNext", homeRow, arrowRightSp, 42f);
+            SetFixedSize(homeNextBtn.gameObject, 42f);
 
             var spacer = UiFactory.CreateRect("Spacer", rightCol);
             spacer.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleHeight = 1f;
 
-            // Row 5: Footer Sculpted Wood & Green CTA Buttons
             var footerRow = UiFactory.CreateRect("FooterActions", rightCol);
-            footerRow.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 56f;
+            footerRow.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 54f;
             var footerHlg = footerRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             footerHlg.spacing = 12f;
             footerHlg.childAlignment = TextAnchor.MiddleRight;
@@ -493,12 +424,10 @@ namespace HocKyDauTien.Game.Editor
             footerHlg.childControlHeight = true;
             footerHlg.childForceExpandWidth = false;
 
-            var statusTxt = UiFactory.CreateText("StatusNotice", footerRow, "", bodyFont, 13f, UiTheme.InkSecondary, TextAlignmentOptions.MidlineLeft);
+            var statusTxt = UiFactory.CreateText("StatusNotice", footerRow, "", bodyFont, 13f, UiTheme.TextMuted, TextAlignmentOptions.MidlineLeft);
             statusTxt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
-
             var cancelBtn = UiFactory.CreateCozyButton("BtnCancel", footerRow, "Quay lại", displayBold, woodBtnNormalSp, UiTheme.InkOnWood, out _, 20f, 1.6f, true);
             cancelBtn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 148f;
-
             var confirmBtn = UiFactory.CreateCozyButton("BtnConfirm", footerRow, "Bắt đầu học kỳ", displayFont, greenBtnPrimarySp, UiTheme.InkOnDark, out var confirmLbl, 22f, 1.6f, true);
             confirmBtn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 228f;
 
@@ -512,8 +441,7 @@ namespace HocKyDauTien.Game.Editor
                 maleBtn, maleBtn.GetComponent<UnityEngine.UI.Image>(), maleLbl,
                 femaleBtn, femaleBtn.GetComponent<UnityEngine.UI.Image>(), femaleLbl,
                 hairRow, eyeRow, skinRow, outfitRow,
-                bdBtn, bdBg, bdTitle,
-                qnBtn, qnBg, qnTitle,
+                homePrevBtn, homeNextBtn, homeTxt,
                 cancelBtn, confirmBtn, confirmBtn.GetComponent<UnityEngine.UI.Image>(), confirmLbl,
                 statusTxt);
 
@@ -677,96 +605,45 @@ namespace HocKyDauTien.Game.Editor
             PlaceTiled("BrickCourtyard", new Vector2(0f, 1.0f), new Vector2(9.0f, 9.0f), "tile-gach-32bit", new Color(0.98f, 0.95f, 0.89f, 1f), -8990);
         }
 
-        static RectTransform CreateHorizontalRow(Transform parent, string name, float preferredHeight, float spacing)
+        static void PinBottom(RectTransform rt, float y, float height)
         {
-            var rt = UiFactory.CreateRect(name, parent);
-            var le = rt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-            le.preferredHeight = preferredHeight;
-            var hlg = rt.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            hlg.spacing = spacing;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = false;
-            hlg.childForceExpandHeight = true;
-            return rt;
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, y);
+            rt.sizeDelta = new Vector2(0f, height);
         }
 
-        static RectTransform CreateCozyGroupSection(Transform parent, string name, string title, TMP_FontAsset titleFont,
-            Sprite groupBoxSprite, float flexWidth, float cardsHeight, float cardSpacing = 10f)
+        static void SetFixedSize(GameObject go, float size)
         {
-            var box = UiFactory.CreatePanel(name, parent, Color.white, groupBoxSprite, false, 1.3f);
-            var boxLe = box.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-            boxLe.flexibleWidth = flexWidth;
-            boxLe.preferredHeight = cardsHeight + 40f;
-
-            var vlg = box.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(10, 10, 8, 10);
-            vlg.spacing = 6f;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandHeight = false;
-
-            var lbl = UiFactory.CreateText("GroupTitle", box.transform, title, titleFont, 16.5f, UiTheme.WoodBrown, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            lbl.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 22f;
-
-            var row = UiFactory.CreateRect("CardsRow", box.transform);
-            row.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = cardsHeight;
-            var hlg = row.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            hlg.spacing = cardSpacing;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = true;
-            hlg.childForceExpandHeight = true;
-            return row;
+            var le = go.AddComponent<UnityEngine.UI.LayoutElement>();
+            le.preferredWidth = le.preferredHeight = size;
         }
 
-        static UnityEngine.UI.Button CreateCozyHometownCard(Transform parent, string name, string title, string desc,
-            Sprite postcardSprite, TMP_FontAsset titleFont, TMP_FontAsset bodyFont, Sprite slotSprite,
-            out UnityEngine.UI.Image bg, out TextMeshProUGUI titleTxt)
+        /// <summary>A labelled row; returns the container the choices go into.</summary>
+        static RectTransform CreateFormRow(Transform parent, string name, string label, TMP_FontAsset font, float height)
         {
-            bg = UiFactory.CreatePanel(name, parent, Color.white, slotSprite, true, 1.85f);
-            var btn = bg.gameObject.AddComponent<UnityEngine.UI.Button>();
-            btn.targetGraphic = bg;
+            var row = UiFactory.CreateRect(name, parent);
+            row.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = height;
+            var rowHlg = row.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            rowHlg.childControlWidth = true;
+            rowHlg.childControlHeight = true;
+            rowHlg.childForceExpandWidth = false;
+            rowHlg.childForceExpandHeight = true;
 
-            var hlg = bg.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(14, 20, 14, 10);
+            var caption = UiFactory.CreateText("Label", row, label, font, 19f, UiTheme.TextMuted, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            caption.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 122f;
+
+            var choices = UiFactory.CreateRect("Choices", row);
+            choices.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            var hlg = choices.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             hlg.spacing = 10f;
             hlg.childAlignment = TextAnchor.MiddleLeft;
             hlg.childControlWidth = true;
-            hlg.childControlHeight = false;
+            hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
-
-            var picRt = UiFactory.CreateRect("Postcard", bg.transform);
-            picRt.sizeDelta = new Vector2(60f, 60f);
-            var picLe = picRt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-            picLe.minWidth = 60f;
-            picLe.preferredWidth = 60f;
-            picLe.preferredHeight = 60f;
-            picLe.flexibleWidth = 0f;
-            var picImg = picRt.gameObject.AddComponent<UnityEngine.UI.Image>();
-            picImg.sprite = postcardSprite;
-            picImg.preserveAspect = true;
-            picImg.raycastTarget = false;
-
-            var textCol = UiFactory.CreateRect("TextCol", bg.transform);
-            textCol.sizeDelta = new Vector2(0f, 64f);
-            var textLe = textCol.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-            textLe.flexibleWidth = 1f;
-            textLe.preferredHeight = 64f;
-            var vlg = textCol.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            vlg.spacing = 2f;
-            vlg.childAlignment = TextAnchor.MiddleLeft;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandHeight = false;
-
-            titleTxt = UiFactory.CreateText("Title", textCol, title, titleFont, 16.5f, UiTheme.InkPrimary, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            titleTxt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 20f;
-
-            var descTxt = UiFactory.CreateText("Desc", textCol, desc, bodyFont, 11.5f, UiTheme.InkSecondary, TextAlignmentOptions.TopLeft);
-            descTxt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleHeight = 1f;
-            return btn;
+            return choices;
         }
 
         static void RegisterBuildScenes()

@@ -62,12 +62,9 @@ namespace HocKyDauTien.Game.UI
         [SerializeField] Transform outfitCardsContainer;
 
         [Header("Hometown Controls")]
-        [SerializeField] UnityEngine.UI.Button binhDinhButton;
-        [SerializeField] UnityEngine.UI.Image binhDinhBg;
-        [SerializeField] TextMeshProUGUI binhDinhTitle;
-        [SerializeField] UnityEngine.UI.Button quangNgaiButton;
-        [SerializeField] UnityEngine.UI.Image quangNgaiBg;
-        [SerializeField] TextMeshProUGUI quangNgaiTitle;
+        [SerializeField] UnityEngine.UI.Button hometownPrevButton;
+        [SerializeField] UnityEngine.UI.Button hometownNextButton;
+        [SerializeField] TextMeshProUGUI hometownLabel;
 
         [Header("Footer Actions")]
         [SerializeField] UnityEngine.UI.Button cancelButton;
@@ -126,12 +123,9 @@ namespace HocKyDauTien.Game.UI
             Transform eyeContainer,
             Transform skinContainer,
             Transform outfitContainer,
-            UnityEngine.UI.Button bdBtn,
-            UnityEngine.UI.Image bdBg,
-            TextMeshProUGUI bdTitle,
-            UnityEngine.UI.Button qnBtn,
-            UnityEngine.UI.Image qnBg,
-            TextMeshProUGUI qnTitle,
+            UnityEngine.UI.Button homePrevBtn,
+            UnityEngine.UI.Button homeNextBtn,
+            TextMeshProUGUI homeText,
             UnityEngine.UI.Button backBtn,
             UnityEngine.UI.Button startBtn,
             UnityEngine.UI.Image startBg,
@@ -166,12 +160,9 @@ namespace HocKyDauTien.Game.UI
             eyeCardsContainer = eyeContainer;
             skinCardsContainer = skinContainer;
             outfitCardsContainer = outfitContainer;
-            binhDinhButton = bdBtn;
-            binhDinhBg = bdBg;
-            binhDinhTitle = bdTitle;
-            quangNgaiButton = qnBtn;
-            quangNgaiBg = qnBg;
-            quangNgaiTitle = qnTitle;
+            hometownPrevButton = homePrevBtn;
+            hometownNextButton = homeNextBtn;
+            hometownLabel = homeText;
             cancelButton = backBtn;
             confirmButton = startBtn;
             confirmBg = startBg;
@@ -218,8 +209,9 @@ namespace HocKyDauTien.Game.UI
             if (maleButton != null) maleButton.onClick.AddListener(() => SelectGender(GenderId.Male));
             if (femaleButton != null) femaleButton.onClick.AddListener(() => SelectGender(GenderId.Female));
 
-            if (binhDinhButton != null) binhDinhButton.onClick.AddListener(() => SelectHometown(HometownId.BinhDinh));
-            if (quangNgaiButton != null) quangNgaiButton.onClick.AddListener(() => SelectHometown(HometownId.QuangNgai));
+            // Two hometowns: either arrow switches to the other one.
+            if (hometownPrevButton != null) hometownPrevButton.onClick.AddListener(ToggleHometown);
+            if (hometownNextButton != null) hometownNextButton.onClick.AddListener(ToggleHometown);
             if (cancelButton != null) cancelButton.onClick.AddListener(ClickCancel);
             if (confirmButton != null) confirmButton.onClick.AddListener(() => ClickConfirm());
         }
@@ -252,7 +244,7 @@ namespace HocKyDauTien.Game.UI
                 var btn = UiFactory.CreateCozySlotCard("Hair_" + capturedId, hairCardsContainer, h.icon, h.displayName,
                     bodyFontBold != null ? bodyFontBold : bodyFont, slotNormalSprite, out var bg, out var ic, out var cap, 38f, 11.5f);
                 var le = btn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-                le.flexibleWidth = 1f;
+                le.preferredWidth = 92f;
                 le.minHeight = 76f;
                 le.preferredHeight = 78f;
                 btn.onClick.AddListener(() => SelectHair(capturedId));
@@ -272,7 +264,7 @@ namespace HocKyDauTien.Game.UI
                 var btn = UiFactory.CreateCozySlotCard("Eye_" + capturedId, eyeCardsContainer, e.icon, e.displayName,
                     bodyFontBold != null ? bodyFontBold : bodyFont, slotNormalSprite, out var bg, out var ic, out var cap, 38f, 11.5f);
                 var le = btn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-                le.flexibleWidth = 1f;
+                le.preferredWidth = 92f;
                 le.minHeight = 76f;
                 le.preferredHeight = 78f;
                 btn.onClick.AddListener(() => SelectEye(capturedId));
@@ -292,7 +284,7 @@ namespace HocKyDauTien.Game.UI
                 var btn = UiFactory.CreateCozySlotCard("Skin_" + capturedId, skinCardsContainer, s.icon, s.displayName,
                     bodyFontBold != null ? bodyFontBold : bodyFont, slotNormalSprite, out var bg, out var ic, out var cap, 36f, 11.5f);
                 var le = btn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-                le.flexibleWidth = 1f;
+                le.preferredWidth = 92f;
                 le.minHeight = 76f;
                 le.preferredHeight = 78f;
                 btn.onClick.AddListener(() => SelectSkin(capturedId));
@@ -313,7 +305,7 @@ namespace HocKyDauTien.Game.UI
                 var btn = UiFactory.CreateCozySlotCard("Outfit_" + capturedId, outfitCardsContainer, o.icon, o.displayName,
                     bodyFontBold != null ? bodyFontBold : bodyFont, slotNormalSprite, out var bg, out var ic, out var cap, 42f, 11.5f);
                 var le = btn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-                le.flexibleWidth = 1f;
+                le.preferredWidth = 92f;
                 le.minHeight = 80f;
                 le.preferredHeight = 82f;
                 btn.onClick.AddListener(() => SelectOutfit(capturedId));
@@ -390,6 +382,9 @@ namespace HocKyDauTien.Game.UI
             draft.hometown = hometown;
             RefreshAllUi();
         }
+
+        public void ToggleHometown()
+            => SelectHometown(draft.hometown == HometownId.BinhDinh ? HometownId.QuangNgai : HometownId.BinhDinh);
 
         public void RotatePreview(int delta)
         {
@@ -475,8 +470,7 @@ namespace HocKyDauTien.Game.UI
             StyleIconCardGroup(skinCards, draft.skinId);
             StyleIconCardGroup(outfitCards, draft.outfitId);
 
-            SetHometownCard(binhDinhBg, binhDinhTitle, draft.hometown == HometownId.BinhDinh);
-            SetHometownCard(quangNgaiBg, quangNgaiTitle, draft.hometown == HometownId.QuangNgai);
+            if (hometownLabel != null) hometownLabel.text = GameIds.HometownDisplayName(draft.hometown);
 
             if (toggleWalkImage != null)
                 toggleWalkImage.color = previewWalking ? Color.white : new Color(0.76f, 0.72f, 0.66f, 1f);
@@ -527,12 +521,5 @@ namespace HocKyDauTien.Game.UI
                 label.color = active ? UiTheme.WoodBrown : UiTheme.InkOnWood;
         }
 
-        void SetHometownCard(UnityEngine.UI.Image bg, TextMeshProUGUI title, bool active)
-        {
-            if (bg != null)
-                bg.sprite = active ? slotSelectedSprite : slotNormalSprite;
-            if (title != null)
-                title.color = active ? UiTheme.ForestDeep : UiTheme.InkPrimary;
-        }
     }
 }
