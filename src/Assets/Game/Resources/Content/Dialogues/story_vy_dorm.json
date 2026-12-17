@@ -1,0 +1,30 @@
+{
+  "dialogueId": "DIA_VY_GUIDE_DORM",
+  "startNodeId": "n0",
+  "nodes": [
+    {
+      "id": "n0",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "Chào {playerName}! Mình là Vy. Những ngày đầu còn bỡ ngỡ, cứ để mình đi cùng bạn nhé.",
+      "nextNodeId": "n1",
+      "choices": []
+    },
+    {
+      "id": "n1",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "Trước khi đi, nhận chìa khóa từ cô chủ trọ rồi cất đồ mẹ gửi vào tủ lạnh trong phòng. Mũi tên sẽ chỉ đường cho bạn.",
+      "nextNodeId": "n2",
+      "choices": []
+    },
+    {
+      "id": "n2",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "Xong rồi thì ra <b>trạm VinBus</b>, mình cùng tới trường.",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}

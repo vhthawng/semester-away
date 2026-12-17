@@ -6,7 +6,7 @@
       "id": "start",
       "speakerId": "NPC-01",
       "speakerName": "Vy (Bạn cùng lớp)",
-      "text": "Mới từ {hometown} lên Thủ Đức chắc vẫn còn hơi nhớ nhà hả {playerName}? Đừng lo nha, tìm xong phòng B204 rồi tụi mình sẽ quen dần ngay thôi!",
+      "text": "Ngày đầu xa nhà chắc vẫn còn hơi nhớ hả {playerName}? Đừng lo nha, tìm xong phòng B204 rồi tụi mình sẽ quen dần ngay thôi!",
       "nextNodeId": "",
       "choices": []
     }

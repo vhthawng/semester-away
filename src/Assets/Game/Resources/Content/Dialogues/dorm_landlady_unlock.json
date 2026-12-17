@@ -6,7 +6,7 @@
       "id": "n1",
       "speakerId": "",
       "speakerName": "Cô Chủ Trọ",
-      "text": "Chào {playerName}, con mới từ {hometown} lên hả? Cô dọn sẵn phòng P.204 có máy quạt Senko, bàn học với tủ lạnh mini cho con rồi đó!",
+      "text": "Chào {playerName}, đi đường xa chắc mệt rồi hả con? Phòng cô dọn sẵn rồi, cứ coi đây như nhà mình nghe.",
       "nextNodeId": "n2",
       "choices": []
     },
@@ -14,7 +14,7 @@
       "id": "n2",
       "speakerId": "",
       "speakerName": "Cô Chủ Trọ",
-      "text": "Chìa khóa đây nghe con. Cô dặn đủ ba chuyện: một là phòng của con là <b>P.204</b> ở dãy trong, hai là <b>quán nước vỉa hè</b> đầu hẻm bán trà tắc hồi Tinh thần, ba là <b>tuyến xe buýt điện 08</b> ngay bên trái nhà chạy thẳng sang KHTN CS2.",
+      "text": "Chìa khóa đây con. Đầu hẻm có quán nước, mệt thì ghé ngồi một chút. Còn tới trường thì ra <b>trạm xe buýt</b> ngay bên trái nhà.",
       "nextNodeId": "n3",
       "choices": []
     },
@@ -22,7 +22,7 @@
       "id": "n3",
       "speakerId": "",
       "speakerName": "Cô Chủ Trọ",
-      "text": "Về trễ nhớ ngủ nghỉ cho lại Thể lực, ban công tầng 2 có thể đổ rác xuống xe rác đầu hẻm. Cần gì cứ gõ cửa cô nha!",
+      "text": "Nhớ ăn ngủ đàng hoàng. Cần gì cứ gõ cửa cô nha!",
       "nextNodeId": "",
       "choices": [],
       "onFinishEffect": {

@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace HocKyDauTien.Game.UI
 {
     /// <summary>
-    /// Yellow arrow circling the player that points toward the guided location. It sits next to the
-    /// character, so no corner panel can ever cover it, and hides once the destination is close.
+    /// Yellow arrow circling the player that points toward the phone-guided location, or else toward the
+    /// current story step. It sits next to the character, so no corner panel can ever cover it, and hides once the destination is close.
     /// </summary>
     public sealed class GuidanceArrow : MonoBehaviour
     {
@@ -58,8 +58,8 @@ namespace HocKyDauTien.Game.UI
             var cam = worldCamera != null ? worldCamera : Camera.main;
             if (player == null) player = FindAnyObjectByType<PlayerExplorer>();
 
-            bool show = guidance != null && guidance.IsGuiding && guidance.CurrentTarget != null
-                && cam != null && player != null
+            bool phoneGuided = guidance != null && guidance.IsGuiding && guidance.CurrentTarget != null;
+            bool show = (phoneGuided || StoryWaypoint.HasTarget) && cam != null && player != null
                 && InputContextManager.Current == InputContext.Exploration;
 
             Vector3 body = Vector3.zero;
@@ -67,7 +67,9 @@ namespace HocKyDauTien.Game.UI
             if (show)
             {
                 body = player.transform.position + Vector3.up * BodyHeight;
-                Vector3 target = guidance.CurrentTarget.position;
+                Vector3 target = phoneGuided
+                    ? guidance.CurrentTarget.position
+                    : StoryWaypoint.Resolve(player.transform.position);
                 toTarget = target - body;
                 // Inside Tòa B / P.204 an outdoor target has no meaningful screen direction.
                 show = QuestGuidance.IsInterior(body) == QuestGuidance.IsInterior(target)

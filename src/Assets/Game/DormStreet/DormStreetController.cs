@@ -675,8 +675,13 @@ namespace HocKyDauTien.Game.DormStreet
                     "Lộ trình: Bến xe Miền Đông ↔ Xóm Trọ Làng ĐH ↔ ĐH KHTN Cơ sở 2\n\n" +
                     fareLine + curfewNote;
             }
+            string blocked = Story.FirstDayGuide.BusBlockReason(GameSession.Instance.CurrentSlot);
             if (rideToCampusLabel != null)
-                rideToCampusLabel.text = freeRide ? "Lên VinBus 08 sang KHTN (Miễn phí)" : "Lên VinBus 08 sang KHTN (7 Xu)";
+                rideToCampusLabel.text = blocked != null ? "Chưa đi được"
+                    : freeRide ? "Lên VinBus 08 sang KHTN (Miễn phí)" : "Lên VinBus 08 sang KHTN (7 Xu)";
+            if (btnRideToCampus != null) btnRideToCampus.interactable = blocked == null;
+            if (blocked != null && busInfoText != null)
+                busInfoText.text += "\n\n<color=#944819><b>" + blocked + "</b></color>";
             if (btnStartQ7BusChase != null)
                 btnStartQ7BusChase.interactable = !mustSleep;
 
@@ -687,6 +692,13 @@ namespace HocKyDauTien.Game.DormStreet
 
         public void HandleRideVinBusToCampus()
         {
+            string blocked = Story.FirstDayGuide.BusBlockReason(GameSession.Instance.CurrentSlot);
+            if (blocked != null)
+            {
+                GameEventManager.RaiseSystemToast(blocked, ToastSeverity.Info);
+                return;
+            }
+
             var stats = PlayerStatsManager.EnsureInstance();
             bool freeRide = stats.FastTravelDormUnlocked || !stats.HasStudentCard;
             if (!freeRide && !stats.TrySpendCoins(7, "Vé VinBus 08", out _))

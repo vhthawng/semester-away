@@ -10,7 +10,8 @@ namespace HocKyDauTien.Game.Chapter1
         CorridorFloor1 = 1,
         CorridorFloor2 = 2,
         CorridorFloor3 = 3,
-        ClassroomB204Area03 = 4
+        ClassroomB204Area03 = 4,
+        CivicHallToaF = 5
     }
 
     /// <summary>
@@ -24,6 +25,7 @@ namespace HocKyDauTien.Game.Chapter1
         [SerializeField] Vector3 destinationPosition;
         [SerializeField] Chapter1Controller chapterController;
 
+        public Vector3 DestinationPosition => destinationPosition;
         public string InteractableId => portalId;
         public string DisplayName => promptLabel;
         public string PromptLabel => promptLabel;

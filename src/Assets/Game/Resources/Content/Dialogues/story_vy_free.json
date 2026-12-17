@@ -1,0 +1,22 @@
+{
+  "dialogueId": "DIA_VY_GUIDE_FREE",
+  "startNodeId": "n0",
+  "nodes": [
+    {
+      "id": "n0",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "Vậy là bạn đã quen đường rồi.",
+      "nextNodeId": "n1",
+      "choices": []
+    },
+    {
+      "id": "n1",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "Từ giờ cứ sống theo nhịp của mình. Cần việc gì thì mở điện thoại (<b>P</b>), vào <b>Việc làm thêm</b>. Mình vẫn ở đây.",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}
