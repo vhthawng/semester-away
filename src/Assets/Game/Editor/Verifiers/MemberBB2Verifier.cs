@@ -270,8 +270,8 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             var gateGo = GameObject.Find("Cong truong");
             Assert(gateGo != null && gateGo.GetComponents<BoxCollider2D>().Length == 2,
                 "Main gate Cong truong uses 2 split post colliders with open center passage");
-            Assert(busStop.transform.position.y < -18.5f && Mathf.Abs(busStop.transform.position.x - (-7.6f)) < 1.0f,
-                "VinBus 08 shelter sits on green strip left of Bang hieu ĐHKHTN");
+            Assert(busStop.transform.position.y < -22.2f && Mathf.Abs(busStop.transform.position.x - 0.2f) < 1.0f,
+                "VinBus 08 shelter sits on the south sidewalk across the road");
 
             var signGo = GameObject.Find("Bang hieu");
             var westPlaza = GameObject.Find("CampusExp_WestBrickPlaza");

@@ -258,7 +258,7 @@ namespace HocKyDauTien.Game.Editor
             busStopGo.AddComponent<CampusBus08Interactable>().Configure(ctrl);
 
             SpawnStationVisual("Campus_VinBus08_Vehicle", DormArt + "vinbus-08-hcmc.png",
-                new Vector3(-7.6f, -21.65f, 0f), 4.0f, false, root);
+                new Vector3(4.4f, -21.65f, 0f), 4.0f, false, root);
 
             // 2. Canteen Hub: Unified RQ-06 Quest + Visual Food/Drink Shop with yellow "!" beacon
             var canteenShopItems = new[]
