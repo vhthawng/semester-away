@@ -1,5 +1,6 @@
 using HocKyDauTien.Game.Core;
 using TMPro;
+using HocKyDauTien.Game.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -42,6 +43,7 @@ namespace HocKyDauTien.Game.Chapter1
                 hintHudButton.onClick.AddListener(OpenHint);
             if (closeButton != null)
                 closeButton.onClick.AddListener(CloseHint);
+            UiModal.CloseOnBackdrop(hintModalRoot, CloseHint);
             if (hintModalRoot != null)
                 hintModalRoot.SetActive(false);
             if (hintHudButton != null)
@@ -75,6 +77,7 @@ namespace HocKyDauTien.Game.Chapter1
             if (IsHintOpen) return;
             returnContext = InputContextManager.Current;
             RefreshText();
+            UiModal.BringToFront(hintModalRoot);
             if (hintModalRoot != null) hintModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.MinigameUI);
         }

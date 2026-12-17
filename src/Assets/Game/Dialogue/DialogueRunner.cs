@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
+using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.Journal;
 using TMPro;
+using HocKyDauTien.Game.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -132,6 +134,7 @@ namespace HocKyDauTien.Game.Dialogue
 
             activeGraph = graph;
             pendingEffects.Clear();
+            UiModal.BringToFront(dialogueRoot);
             if (dialogueRoot != null) dialogueRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
             ShowNode(startNode);
@@ -144,6 +147,11 @@ namespace HocKyDauTien.Game.Dialogue
             fullLineText = FormatTokens(node.text ?? "");
             visibleChars = 0f;
             isTyping = true;
+
+            // Spotlight the mentioned HUD readout for as long as this line is on screen;
+            // an empty key clears whatever the previous line highlighted.
+            string spotlightKey = node.onFinishEffect != null ? node.onFinishEffect.highlightHudKey : "";
+            GameEventManager.RaiseHudSpotlightChanged(spotlightKey, 0f);
 
             if (speakerNameText != null)
                 speakerNameText.text = FormatTokens(node.speakerName ?? "");
@@ -259,6 +267,7 @@ namespace HocKyDauTien.Game.Dialogue
             currentNode = null;
             isTyping = false;
             HideChoices();
+            GameEventManager.RaiseHudSpotlightChanged("", 0f);
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
             if (InputContextManager.Current == InputContext.Dialogue)
                 InputContextManager.SetContext(InputContext.Exploration);
@@ -316,6 +325,7 @@ namespace HocKyDauTien.Game.Dialogue
             currentNode = null;
             isTyping = false;
             HideChoices();
+            GameEventManager.RaiseHudSpotlightChanged("", 0f);
             if (dialogueRoot != null) dialogueRoot.SetActive(false);
             if (InputContextManager.Current == InputContext.Dialogue)
                 InputContextManager.SetContext(InputContext.Exploration);

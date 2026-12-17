@@ -9,7 +9,7 @@
 ## 2. Contracts, Hội thoại & Runtime Chương 1
 
 - [x] 2.1 Cập nhật `GameIds.cs`, `MemoryCatalog.cs` (`momPortrait`), `DialogueRunner.cs` (`FAM-01`) và bổ sung 5 file JSON thoại Chương 1.
-- [x] 2.2 Viết `MomMessageOverlayUI.cs`, `MinigameHintController.cs`, `RoomSearchMinigame.cs` (`MG-03`), `ClassroomDoorInteractable.cs`, `AreaPortalInteractable.cs`, `ChapterGateInteractable.cs`, `PauseAndMapOverlayUI.cs` và `Chapter1Controller.cs`.
+- [x] 2.2 Viết `MomMessageOverlayUI.cs`, `MinigameHintController.cs`, `RoomSearchMinigame.cs` (`MG-03`), `ClassroomDoorInteractable.cs`, `AreaPortalInteractable.cs`, `ChapterGateInteractable.cs`, `PauseAndMapOverlayUI.cs` và `Chapter1Controller.cs`. *(`ChapterGateInteractable.cs` sau đó đã bị xóa cùng cổng Chương 2 cũ.)*
 - [x] 2.3 Nối luồng `MainMenuController.cs` / `CharacterCreateSceneBuilder.cs` sang `Chapter1_FirstDay` và giữ tương thích các verifier cũ.
 
 ## 3. Scene & Kiểm chứng Play Mode

@@ -38,31 +38,31 @@ namespace HocKyDauTien.Game.Editor
             catalog.memories = new List<MemoryDefinition>
             {
                 CreateMem(GameIds.MEM_01, "Cửa lớp ngày đầu", MemoryCategory.Study, true,
-                    "Tìm đúng phòng giảng đường đầu tiên trong Chương 1.",
+                    "Tìm đúng phòng giảng đường đầu tiên (B204).",
                     "Tiếng trống trường vừa dứt, cánh cửa phòng B204 mở ra với dòng phấn trắng \"Chào lớp mới\". Cảm giác hồi hộp ngày đầu bỗng hóa thành háo hức."),
                 CreateMem(GameIds.MEM_02, "Ngày đầu có bạn", MemoryCategory.Friends, true,
                     "Trò chuyện làm quen với Vy tại sân trường.",
                     "Giữa sân trường KHTN rộng thênh thang, nụ cười thân thiện của Vy giúp mình không còn thấy lạc lõng trong buổi sáng nhập học đầu tiên."),
-                CreateMem(GameIds.MEM_03, "Ly nước buổi sinh hoạt", MemoryCategory.Food, true,
-                    "Pha và mang ly nước cho Vy ở khu sinh hoạt CLB (Chương 2).",
-                    "Ly trà mát lạnh pha vội ở quầy CLB, ngồi cạnh nhau nghe kể chuyện học kỳ giữa buổi trưa nắng Thủ Đức."),
+                CreateMem(GameIds.MEM_03, "Kỷ niệm chờ mở khóa", MemoryCategory.Food, true,
+                    "Sẽ mở khóa ở giai đoạn sau.",
+                    "Nội dung kỷ niệm này chưa được gán trong Giai đoạn 1–2."),
                 CreateMem(GameIds.MEM_04, "Bữa cơm căng tin", MemoryCategory.Food, true,
                     "Ghé căng tin hoặc trò chuyện cùng anh Tuấn (nội dung tùy chọn).",
                     "Khay cơm nóng hổi và tiếng cười nói rôm rả giờ nghỉ trưa — hương vị quen thuộc nhất của đời sinh viên KHTN Cơ sở 2."),
                 CreateMem(GameIds.MEM_05, "Cuốn sách thư viện", MemoryCategory.Study, true,
-                    "Tìm và mang đúng cuốn sách giúp anh Tuấn ở Thư viện (Chương 3).",
+                    "Sẽ mở khóa ở giai đoạn sau.",
                     "Giữa dãy kệ gỗ thơm mùi giấy, mẩu giấy nhớ nhỏ của khóa trước kẹp trong trang sách khiến buổi ôn bài trở nên gần gũi lạ thường."),
                 CreateMem(GameIds.MEM_06, "Góc ôn bài cùng anh khóa trên", MemoryCategory.Friends, true,
-                    "Nán lại trò chuyện thêm với anh Tuấn sau khi giao sách ở Chương 3.",
+                    "Sẽ mở khóa ở giai đoạn sau.",
                     "Những lời khuyên mộc mạc của anh Tuấn về cách vượt qua môn đại cương giúp mình tự tin hơn rất nhiều trước mùa thi."),
                 CreateMem(GameIds.MEM_07, "Buổi chạy dự án nhóm", MemoryCategory.Friends, true,
-                    "Hoàn thành buổi thuyết trình dự án nhóm ở Chương 4.",
+                    "Sẽ mở khóa ở giai đoạn sau.",
                     "Cả nhóm ngồi chụm đầu chỉnh từng trang slide đến chiều muộn. Khi bài thuyết trình khép lại trong tiếng vỗ tay, ai cũng thở phào nhẹ nhõm."),
                 CreateMem(GameIds.MEM_08, "Nơi cũ, cảm giác mới", MemoryCategory.Exploration, true,
-                    "Dạo lại góc sân trường quen thuộc vào cuối học kỳ (tùy chọn Chương 4).",
+                    "Sẽ mở khóa ở giai đoạn sau.",
                     "Vẫn hàng cây và mặt hồ ngày đầu bỡ ngỡ, nhưng nay mọi lối đi đều đã trở nên thân thuộc như ngôi nhà thứ hai."),
                 CreateMem(GameIds.MEM_09, "Chuyến về quê cuối kỳ", MemoryCategory.Exploration, false,
-                    "Hoàn thành học kỳ và đặt chân về khu chợ quê ở Chương 5.",
+                    "Sẽ mở khóa ở giai đoạn sau.",
                     "Ánh nắng chiều quê nhà và không khí chợ Tết rộn ràng đón mình trở về — mang theo cả một học kỳ đầu tiên đầy ắp kỷ niệm để kể cho gia đình nghe.")
             };
 
@@ -76,15 +76,15 @@ namespace HocKyDauTien.Game.Editor
                     portrait = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/NPC/Vy/portrait.png"),
                     level0Desc = "Cô bạn đeo kính gọng nhỏ học cùng lớp đầu tiên. Rất dễ gần và hay giúp bạn mới tìm đường.",
                     level1Desc = "Đã quen biết và hay rủ nhau đi học chung, giữ chỗ trên giảng đường B204.",
-                    level2Desc = "Người bạn thân thiết suốt học kỳ đầu — luôn sẵn sàng sẻ chia từ buổi sinh hoạt CLB đến dự án nhóm."
+                    level2Desc = "Người bạn thân thiết suốt học kỳ đầu — luôn sẵn sàng sẻ chia từ giảng đường B204 đến dự án nhóm."
                 },
                 new NpcProfileDefinition
                 {
                     npcId = GameIds.NPC_02,
                     displayName = "Anh Tuấn",
-                    roleTitle = "Khóa trên · FIT CNTT (CLB & Căng tin)",
+                    roleTitle = "Khóa trên · FIT CNTT (Căng tin)",
                     portrait = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/NPC/Tuan/portrait.png"),
-                    level0Desc = "Anh sinh viên năm ba năng nổ bên khoa CNTT, thường trực hỗ trợ tân sinh viên quanh căng tin và CLB.",
+                    level0Desc = "Anh sinh viên năm ba năng nổ bên khoa CNTT, thường trực hỗ trợ tân sinh viên quanh căng tin và khuôn viên trường.",
                     level1Desc = "Hay chia sẻ mẹo học đại cương, địa điểm ăn ngon và tài liệu thư viện cho đàn em.",
                     level2Desc = "Người anh khóa trên đáng tin cậy — luôn động viên và hỗ trợ hết mình mỗi khi gặp việc khó."
                 }

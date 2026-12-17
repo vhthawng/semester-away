@@ -343,6 +343,7 @@ namespace HocKyDauTien.Game.Quests
 
         void Awake()
         {
+            UiModal.CloseOnBackdrop(modalRoot, Close);
             BindRuntimeListeners();
         }
 
@@ -549,9 +550,25 @@ namespace HocKyDauTien.Game.Quests
                     if (card.actionBtnImg != null && woodBtnNormalSp != null) card.actionBtnImg.sprite = woodBtnNormalSp;
                     card.actionBtnTxt.color = new Color(1f, 0.72f, 0.65f, 0.95f);
                     bool curfewBlocked = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
+                    bool missingIdCard = card.boundQuestId == GameIds.RQ_01 && !stats.HasStudentCard;
+                    bool missingCoffeeCoins = card.boundQuestId == GameIds.RQ_11 && stats.Coins < 15;
+                    var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+                    int day = DayCycleManager.Instance != null ? DayCycleManager.Instance.DayIndex : (slot != null ? Mathf.Max(1, slot.dayIndex) : 1);
+                    bool regClosed = card.boundQuestId == GameIds.RQ_04 && slot != null && !slot.CanRegisterCourses(day);
+                    bool coursesDoneToday = card.boundQuestId == GameIds.RQ_03 && slot != null
+                        && slot.registeredCourseIds != null && slot.registeredCourseIds.Count > 0 && !slot.HasAnyCourseReadyToStudy(day);
+
                     card.actionBtnTxt.text = curfewBlocked
                         ? "Về ngủ (>17:30)"
-                        : (stats.IsOverthinking ? "Overthinking" : "Thiếu Thể lực");
+                        : (missingIdCard
+                            ? "Cần Thẻ SV"
+                            : (missingCoffeeCoins
+                                ? "Cần 15 Xu"
+                                : (regClosed
+                                    ? $"Mở Ngày {slot.nextCourseRegistrationDay}"
+                                    : (coursesDoneToday
+                                        ? "Chờ ngày mai"
+                                        : (stats.IsOverthinking ? "Overthinking" : "Thiếu Thể lực")))));
                 }
             }
 

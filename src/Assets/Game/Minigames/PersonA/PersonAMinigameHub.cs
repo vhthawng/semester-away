@@ -51,6 +51,10 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         [SerializeField] Sprite q8BalconyStageSp;
         [SerializeField] Sprite q8TrashCartSp;
         [SerializeField] Sprite q8TrashBagSp;
+        [SerializeField] Sprite q1HandLeftSp;
+        [SerializeField] Sprite q1HandRightSp;
+        [SerializeField] Sprite q1HandSleeveLeftSp;
+        [SerializeField] Sprite q1HandSleeveRightSp;
 
         RQ01_LibraryStudyMinigame rq01;
         RQ02_ParkExerciseMinigame rq02;
@@ -59,6 +63,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         RQ07_BusChaseRunnerMinigame rq07;
         RQ08_TrashThrowMinigame rq08;
         bool stagesBuilt;
+
+        public CharacterAppearanceCatalog Catalog => appearanceCatalog;
 
         public void WireReferences(
             DormStreetController dormCtrl,
@@ -71,7 +77,9 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             Sprite q3Board, Sprite q3Lecturer, Sprite[] q3Arrows, Sprite q3HitPad,
             Sprite q4Laptop, Sprite q4F5Key,
             Sprite q7BusBody, Sprite q7BusWheel, Sprite q7Barricade, Sprite q7Puddle,
-            Sprite q8BalconyStage, Sprite q8TrashCart, Sprite q8TrashBag)
+            Sprite q8BalconyStage, Sprite q8TrashCart, Sprite q8TrashBag,
+            Sprite q1HandLeft = null, Sprite q1HandRight = null,
+            Sprite q1HandSleeveLeft = null, Sprite q1HandSleeveRight = null)
         {
             dormController = dormCtrl;
             hudCanvas = targetCanvas;
@@ -103,6 +111,10 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             q8BalconyStageSp = q8BalconyStage;
             q8TrashCartSp = q8TrashCart;
             q8TrashBagSp = q8TrashBag;
+            if (q1HandLeft != null) q1HandLeftSp = q1HandLeft;
+            if (q1HandRight != null) q1HandRightSp = q1HandRight;
+            if (q1HandSleeveLeft != null) q1HandSleeveLeftSp = q1HandSleeveLeft;
+            if (q1HandSleeveRight != null) q1HandSleeveRightSp = q1HandSleeveRight;
         }
 
         void OnEnable()
@@ -124,7 +136,9 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             rq01 = gameObject.AddComponent<RQ01_LibraryStudyMinigame>();
             rq01.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
-                q1StageSp, q1RulerSp, q1PointerSp, roundedSp);
+                q1StageSp, q1RulerSp, q1PointerSp, roundedSp,
+                appearanceCatalog, shadowSp, q1HandLeftSp, q1HandRightSp,
+                q1HandSleeveLeftSp, q1HandSleeveRightSp);
 
             rq02 = gameObject.AddComponent<RQ02_ParkExerciseMinigame>();
             rq02.BuildStage(hudCanvas.transform, appearanceCatalog, displayBold, bodyFont, bodyBold,
@@ -134,12 +148,14 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             rq03 = gameObject.AddComponent<RQ03_LectureQteMinigame>();
             rq03.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
-                q3ChalkboardSp, q3LecturerSp, q3ArrowSprites, q3HitPadSp, roundedSp);
+                q3ChalkboardSp, q3LecturerSp, q3ArrowSprites, q3HitPadSp, roundedSp,
+                appearanceCatalog, shadowSp);
 
             rq04 = gameObject.AddComponent<RQ04_CourseRegistrationMinigame>();
             rq04.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
-                q4LaptopStageSp, q4F5KeySp, roundedSp);
+                q1StageSp != null ? q1StageSp : q4LaptopStageSp, q4F5KeySp, roundedSp,
+                appearanceCatalog, shadowSp);
 
             rq07 = gameObject.AddComponent<RQ07_BusChaseRunnerMinigame>();
             rq07.BuildStage(hudCanvas.transform, appearanceCatalog, displayBold, bodyFont, bodyBold,

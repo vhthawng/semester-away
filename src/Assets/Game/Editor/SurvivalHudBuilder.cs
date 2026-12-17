@@ -89,7 +89,7 @@ namespace HocKyDauTien.Game.Editor
             recStrip.rectTransform.anchorMin = new Vector2(0.5f, 0f);
             recStrip.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             recStrip.rectTransform.pivot = new Vector2(0.5f, 0f);
-            recStrip.rectTransform.anchoredPosition = new Vector2(0f, 68f);
+            recStrip.rectTransform.anchoredPosition = new Vector2(0f, 84f);
             recStrip.rectTransform.sizeDelta = new Vector2(680f, 36f);
             var recTxt = UiFactory.CreateText("HintLabel", recStrip.transform,
                 "OVERTHINKING! Khóa học tập & nhiệm vụ — Hãy uống Trà đá vỉa hè, Dọn phòng hoặc Ngủ nghỉ để hồi Tinh thần.",
@@ -101,61 +101,83 @@ namespace HocKyDauTien.Game.Editor
             overthinkingUi.WireReferences(vignette, noiseImg, bubblePanel.rectTransform, bubbleTxt,
                 recStrip.gameObject, player, worldCamera, canvasRt);
 
-            // 3. Survival Stats Panel (Top-Left below Student Card)
-            var statsPanel = UiFactory.CreatePanel("SurvivalStatsPanel", rootCanvas.transform, Color.white, sectionBoxSp, false, 1.3f);
+            // 3. Survival Stats Block (top-left): round avatar + "Tên · Quê", two value bars and a
+            //    bottom line Xu · Kiến thức · Thẻ SV (change refactor-hud-phone-jobs, compact layout).
+            var statsPanel = UiFactory.CreatePanel("SurvivalStatsPanel", rootCanvas.transform, HudDark, roundedSp, false);
             statsPanel.rectTransform.anchorMin = new Vector2(0f, 1f);
             statsPanel.rectTransform.anchorMax = new Vector2(0f, 1f);
             statsPanel.rectTransform.pivot = new Vector2(0f, 1f);
-            statsPanel.rectTransform.anchoredPosition = new Vector2(20f, -92f);
-            statsPanel.rectTransform.sizeDelta = new Vector2(336f, 166f);
+            statsPanel.rectTransform.anchoredPosition = new Vector2(ExplorationHudLayout.EdgeMargin, -ExplorationHudLayout.EdgeMargin);
+            statsPanel.rectTransform.sizeDelta = ExplorationHudLayout.StatsSize;
 
-            // Row 1: Stamina dual-layer bar + Exhausted pill
-            BuildDualBarRow(statsPanel.transform, "StaminaRow", -14f, stamSp, "Thể lực",
+            BuildAvatar(statsPanel.transform);
+
+            float columnX = 96f;
+            float columnWidth = ExplorationHudLayout.StatsSize.x - columnX - 8f;
+
+            // Header row: the student name/hometown text is moved in by ExplorationHudLayout.
+            var headerRt = CreateRowRect(statsPanel.transform, "HeaderRow", columnX, -6f, columnWidth, 22f);
+
+            BuildValueBar(statsPanel.transform, "StaminaRow", columnX, -31f, columnWidth, stamSp,
                 new Color(0.26f, 0.78f, 0.45f, 1f), bodyBold, roundedSp,
                 out var stamFill, out var stamTrail, out var stamTxt, "KIỆT SỨC", out var exhBadge);
 
-            // Row 2: Sanity dual-layer bar + Overthinking pill
-            BuildDualBarRow(statsPanel.transform, "SanityRow", -54f, sanSp, "Tinh thần",
+            BuildValueBar(statsPanel.transform, "SanityRow", columnX, -51f, columnWidth, sanSp,
                 new Color(0.42f, 0.62f, 0.92f, 1f), bodyBold, roundedSp,
                 out var sanFill, out var sanTrail, out var sanTxt, "OVERTHINKING", out var ovtBadge);
 
-            // Row 3: Knowledge (/300 milestone bar)
-            BuildDualBarRow(statsPanel.transform, "KnowledgeRow", -94f, knowSp, "Kiến thức",
-                new Color(0.28f, 0.56f, 0.84f, 1f), bodyBold, roundedSp,
-                out var knowFill, out _, out var knowTxt, null, out _);
+            // Coins (rolling counter)
+            var coinRow = CreateRowRect(statsPanel.transform, "CoinsRow", columnX, -72f, 68f, 18f);
+            CreateHudIcon(coinRow, "CoinIcon", coinSp, new Vector2(0f, 0.5f), Vector2.zero, 16f);
+            var coinTxt = UiFactory.CreateText("CoinsValue", coinRow, "0 Xu",
+                bodyBold, 11.5f, HudGold, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            UiFactory.StretchFill(coinTxt.rectTransform, 19f, 0f, 0f, 0f);
+            coinTxt.textWrappingMode = TextWrappingModes.NoWrap;
 
-            // Row 4: Coins rolling counter
-            var coinRow = new GameObject("CoinsRow", typeof(RectTransform));
-            coinRow.transform.SetParent(statsPanel.transform, false);
-            var coinRt = coinRow.GetComponent<RectTransform>();
-            coinRt.anchorMin = new Vector2(0f, 1f);
-            coinRt.anchorMax = new Vector2(1f, 1f);
-            coinRt.pivot = new Vector2(0.5f, 1f);
-            coinRt.anchoredPosition = new Vector2(0f, -130f);
-            coinRt.sizeDelta = new Vector2(-24f, 28f);
+            // Knowledge (/300 milestone): value with a thin progress line under it
+            var knowRow = CreateRowRect(statsPanel.transform, "KnowledgeRow", columnX + 72f, -72f, 68f, 18f);
+            CreateHudIcon(knowRow, "Icon", knowSp, new Vector2(0f, 0.5f), Vector2.zero, 16f);
+            var knowTxt = UiFactory.CreateText("Value", knowRow, "0 / 300",
+                bodyBold, 11f, HudInk, TextAlignmentOptions.TopLeft);
+            UiFactory.StretchFill(knowTxt.rectTransform, 19f, 3f, 0f, 0f);
+            knowTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            var knowTrack = UiFactory.CreatePanel("Track", knowRow, new Color(0f, 0f, 0f, 0.5f), roundedSp, false);
+            UiFactory.StretchFill(knowTrack.rectTransform, 19f, 0f, 4f, 15f);
+            var knowFill = CreateFill(knowTrack.transform, "MainFill", roundedSp, new Color(0.28f, 0.56f, 0.84f, 1f), 0f);
 
-            CreateHudIcon(coinRow.transform, "CoinIcon", coinSp, new Vector2(0f, 0.5f), new Vector2(4f, 0f), 26f);
-            var coinTxt = UiFactory.CreateText("CoinsValue", coinRow.transform, "0 Xu",
-                displayBold, 17f, UiTheme.WoodBrown, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            UiFactory.StretchFill(coinTxt.rectTransform, 38f, 0f, 8f, 0f);
+            // Student card badge
+            var cardPill = UiFactory.CreatePanel("StudentCardBadge", statsPanel.transform, new Color(0.42f, 0.38f, 0.34f, 0.85f), roundedSp, false);
+            cardPill.rectTransform.anchorMin = cardPill.rectTransform.anchorMax = new Vector2(1f, 1f);
+            cardPill.rectTransform.pivot = new Vector2(1f, 1f);
+            cardPill.rectTransform.anchoredPosition = new Vector2(-8f, -72f);
+            cardPill.rectTransform.sizeDelta = new Vector2(columnWidth - 144f, 18f);
+            CreateHudIcon(cardPill.transform, "CardIcon", cardSp, new Vector2(0f, 0.5f), new Vector2(2f, 0f), 14f);
+            var cardTxt = UiFactory.CreateText("CardLabel", cardPill.transform, "Chưa có Thẻ SV",
+                bodyBold, 10f, UiTheme.InkOnDark, TextAlignmentOptions.Center);
+            UiFactory.StretchFill(cardTxt.rectTransform, 17f, 0f, 2f, 0f);
+            cardTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            cardTxt.enableAutoSizing = true;
+            cardTxt.fontSizeMin = 8f;
+            cardTxt.fontSizeMax = 10f;
 
-            // Floating Delta Popup Anchor right beside statsPanel
+            // Floating stat delta popups stack just below the stats block.
             var deltaAnchorGo = new GameObject("StatDeltaPopupAnchor", typeof(RectTransform));
             deltaAnchorGo.transform.SetParent(rootCanvas.transform, false);
             var deltaAnchor = deltaAnchorGo.GetComponent<RectTransform>();
             deltaAnchor.anchorMin = new Vector2(0f, 1f);
             deltaAnchor.anchorMax = new Vector2(0f, 1f);
             deltaAnchor.pivot = new Vector2(0f, 1f);
-            deltaAnchor.anchoredPosition = new Vector2(364f, -104f);
-            deltaAnchor.sizeDelta = new Vector2(230f, 140f);
+            deltaAnchor.anchoredPosition = new Vector2(ExplorationHudLayout.EdgeMargin + 6f,
+                -(ExplorationHudLayout.EdgeMargin + ExplorationHudLayout.StatsSize.y + 8f));
+            deltaAnchor.sizeDelta = new Vector2(230f, 120f);
 
-            // 4. Diegetic Day/Shift Clock & Student Card Widget (Top-Center)
+            // 4. Day/Shift Clock (top-center); the Thẻ SV badge now sits in the stats header.
             var clockCard = UiFactory.CreatePanel("DayShiftClockCard", rootCanvas.transform, Color.white, woodBtnNormalSp, false, 1.4f);
             clockCard.rectTransform.anchorMin = new Vector2(0.5f, 1f);
             clockCard.rectTransform.anchorMax = new Vector2(0.5f, 1f);
             clockCard.rectTransform.pivot = new Vector2(0.5f, 1f);
-            clockCard.rectTransform.anchoredPosition = new Vector2(0f, -16f);
-            clockCard.rectTransform.sizeDelta = new Vector2(410f, 58f);
+            clockCard.rectTransform.anchoredPosition = new Vector2(0f, -ExplorationHudLayout.EdgeMargin);
+            clockCard.rectTransform.sizeDelta = ExplorationHudLayout.ClockSize;
 
             var shiftImg = CreateHudIcon(clockCard.transform, "ShiftIcon", morningSp, new Vector2(0f, 0.5f), new Vector2(14f, 0f), 36f);
             var clkTxt = UiFactory.CreateText("ClockTime", clockCard.transform, "06:00",
@@ -174,25 +196,13 @@ namespace HocKyDauTien.Game.Editor
             dayTxt.rectTransform.anchoredPosition = new Vector2(58f, -12f);
             dayTxt.rectTransform.sizeDelta = new Vector2(178f, 20f);
 
-            // Student Card Pill on right side of clock widget
-            var cardPill = UiFactory.CreatePanel("StudentCardBadge", clockCard.transform, new Color(0.42f, 0.38f, 0.34f, 0.85f), roundedSp, false);
-            cardPill.rectTransform.anchorMin = new Vector2(1f, 0.5f);
-            cardPill.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-            cardPill.rectTransform.pivot = new Vector2(1f, 0.5f);
-            cardPill.rectTransform.anchoredPosition = new Vector2(-12f, 0f);
-            cardPill.rectTransform.sizeDelta = new Vector2(154f, 36f);
-            CreateHudIcon(cardPill.transform, "CardIcon", cardSp, new Vector2(0f, 0.5f), new Vector2(6f, 0f), 26f);
-            var cardTxt = UiFactory.CreateText("CardLabel", cardPill.transform, "Chưa có Thẻ SV",
-                bodyBold, 12.5f, UiTheme.InkOnDark, TextAlignmentOptions.MidlineLeft);
-            UiFactory.StretchFill(cardTxt.rectTransform, 36f, 2f, 6f, 2f);
-
             // 5. Severity-Coded System Toast Banner (Top-Center below clock)
             var toastPanel = UiFactory.CreatePanel("SurvivalSystemToast", rootCanvas.transform, new Color(0.24f, 0.20f, 0.16f, 0.94f), roundedSp, false);
             toastPanel.rectTransform.anchorMin = new Vector2(0.5f, 1f);
             toastPanel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
             toastPanel.rectTransform.pivot = new Vector2(0.5f, 1f);
-            toastPanel.rectTransform.anchoredPosition = new Vector2(0f, -82f);
-            toastPanel.rectTransform.sizeDelta = new Vector2(580f, 40f);
+            toastPanel.rectTransform.anchoredPosition = new Vector2(0f, -(ExplorationHudLayout.EdgeMargin + ExplorationHudLayout.ClockSize.y + 8f));
+            toastPanel.rectTransform.sizeDelta = new Vector2(540f, 38f);
             var toastTxt = UiFactory.CreateText("ToastLabel", toastPanel.transform, "",
                 bodyBold, 14f, UiTheme.InkOnDark, TextAlignmentOptions.Center);
             UiFactory.StretchFill(toastTxt.rectTransform, 16f, 4f, 16f, 4f);
@@ -208,83 +218,103 @@ namespace HocKyDauTien.Game.Editor
                 deltaAnchor, bodyBold, toastPanel.gameObject, toastPanel, toastTxt);
         }
 
-        static void BuildDualBarRow(
-            Transform parent, string name, float yOffset, Sprite iconSp, string label, Color barColor,
+        static readonly Color HudDark = new Color(0.14f, 0.11f, 0.10f, 0.86f);
+        static readonly Color HudInk = new Color(0.97f, 0.94f, 0.88f, 1f);
+        static readonly Color HudGold = new Color(0.98f, 0.80f, 0.34f, 1f);
+
+        static RectTransform CreateRowRect(Transform parent, string name, float x, float y, float width, float height)
+        {
+            var rt = UiFactory.CreateRect(name, parent);
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(width, height);
+            return rt;
+        }
+
+        static void BuildAvatar(Transform statsPanel)
+        {
+            var circle = HudIconAssets.Load(HudIconAssets.Circle);
+            var ring = UiFactory.CreatePanel("Avatar", statsPanel, HudGold, circle, false);
+            ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            ring.rectTransform.pivot = new Vector2(0f, 0.5f);
+            ring.rectTransform.anchoredPosition = new Vector2(8f, 0f);
+            ring.rectTransform.sizeDelta = new Vector2(80f, 80f);
+
+            const float inner = 72f;
+            var face = UiFactory.CreatePanel("Portrait", ring.transform, new Color(0.56f, 0.74f, 0.88f, 1f), circle, false);
+            UiFactory.StretchFill(face.rectTransform, 4f, 4f, 4f, 4f);
+            face.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+
+            float scale = inner / HudAvatar.CropSize;
+            float size = HudAvatar.FrameSize * scale;
+            float offsetY = -(HudAvatar.FrameSize * 0.5f - HudAvatar.CropCentreFromTop) * scale;
+
+            Image Layer(string name)
+            {
+                var rt = UiFactory.CreateRect(name, face.transform);
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(0f, offsetY);
+                rt.sizeDelta = new Vector2(size, size);
+                var img = rt.gameObject.AddComponent<Image>();
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+                img.enabled = false;
+                return img;
+            }
+
+            var catalog = AssetDatabase.LoadAssetAtPath<CharacterAppearanceCatalog>(CharacterCreateSceneBuilder.CatalogPath);
+            var avatar = ring.gameObject.AddComponent<HudAvatar>();
+            avatar.Wire(catalog, Layer("Outfit"), Layer("Hair"), Layer("Eyes"));
+        }
+
+        static Image CreateFill(Transform track, string name, Sprite roundedSp, Color color, float inset)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(track, false);
+            UiFactory.StretchFill(go.GetComponent<RectTransform>(), inset, inset, inset, inset);
+            var img = go.GetComponent<Image>();
+            img.sprite = roundedSp;
+            img.type = Image.Type.Filled;
+            img.fillMethod = Image.FillMethod.Horizontal;
+            img.fillOrigin = (int)Image.OriginHorizontal.Left;
+            img.color = color;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        /// <summary>One bar: icon, dark track with trailing + main fill, value centred on the bar, status pill.</summary>
+        static void BuildValueBar(
+            Transform parent, string name, float x, float y, float width, Sprite iconSp, Color barColor,
             TMP_FontAsset font, Sprite roundedSp,
             out Image mainFill, out Image trailFill, out TextMeshProUGUI valueTxt,
             string statusPillText, out GameObject statusPillObj)
         {
-            var row = new GameObject(name, typeof(RectTransform));
-            row.transform.SetParent(parent, false);
-            var rt = row.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, yOffset);
-            rt.sizeDelta = new Vector2(-24f, 34f);
+            var row = CreateRowRect(parent, name, x, y, width, 17f);
+            CreateHudIcon(row, "Icon", iconSp, new Vector2(0f, 0.5f), Vector2.zero, 17f);
 
-            CreateHudIcon(row.transform, "Icon", iconSp, new Vector2(0f, 0.5f), new Vector2(4f, 0f), 26f);
+            var track = UiFactory.CreatePanel("Track", row, new Color(0f, 0f, 0f, 0.55f), roundedSp, false);
+            UiFactory.StretchFill(track.rectTransform, 21f, 0f, 0f, 0f);
 
-            var lbl = UiFactory.CreateText("Label", row.transform, label, font, 12.5f, UiTheme.InkPrimary, TextAlignmentOptions.MidlineLeft);
-            lbl.rectTransform.anchorMin = new Vector2(0f, 1f);
-            lbl.rectTransform.anchorMax = new Vector2(0f, 1f);
-            lbl.rectTransform.pivot = new Vector2(0f, 1f);
-            lbl.rectTransform.anchoredPosition = new Vector2(36f, 0f);
-            lbl.rectTransform.sizeDelta = new Vector2(90f, 16f);
+            trailFill = CreateFill(track.transform, "TrailFill", roundedSp, new Color(0.98f, 0.90f, 0.78f, 0.88f), 2f);
+            mainFill = CreateFill(track.transform, "MainFill", roundedSp, barColor, 2f);
 
-            valueTxt = UiFactory.CreateText("Value", row.transform, "100 / 100", font, 12.5f, UiTheme.InkSecondary, TextAlignmentOptions.MidlineRight);
-            valueTxt.rectTransform.anchorMin = new Vector2(1f, 1f);
-            valueTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
-            valueTxt.rectTransform.pivot = new Vector2(1f, 1f);
-            valueTxt.rectTransform.anchoredPosition = new Vector2(-4f, 0f);
-            valueTxt.rectTransform.sizeDelta = new Vector2(94f, 16f);
+            valueTxt = UiFactory.CreateText("Value", row, "100 / 100", font, 11f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(valueTxt.rectTransform, 21f, 0f, 0f, 0f);
+            var shadow = valueTxt.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
+            shadow.effectDistance = new Vector2(1f, -1f);
 
-            // Track background
-            var track = UiFactory.CreatePanel("Track", row.transform, new Color(0.24f, 0.18f, 0.14f, 0.90f), roundedSp, false);
-            track.rectTransform.anchorMin = new Vector2(0f, 0f);
-            track.rectTransform.anchorMax = new Vector2(1f, 0f);
-            track.rectTransform.pivot = new Vector2(0.5f, 0f);
-            track.rectTransform.anchoredPosition = new Vector2(16f, 2f);
-            track.rectTransform.sizeDelta = new Vector2(-40f, 14f);
-
-            // Trailing fill (white-red flash)
-            var trailGo = new GameObject("TrailFill", typeof(RectTransform), typeof(Image));
-            trailGo.transform.SetParent(track.transform, false);
-            UiFactory.StretchFill(trailGo.GetComponent<RectTransform>(), 2f, 2f, 2f, 2f);
-            trailFill = trailGo.GetComponent<Image>();
-            trailFill.sprite = roundedSp;
-            trailFill.type = Image.Type.Filled;
-            trailFill.fillMethod = Image.FillMethod.Horizontal;
-            trailFill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            trailFill.color = new Color(0.98f, 0.90f, 0.78f, 0.88f);
-            trailFill.raycastTarget = false;
-
-            // Front main fill
-            var fillGo = new GameObject("MainFill", typeof(RectTransform), typeof(Image));
-            fillGo.transform.SetParent(track.transform, false);
-            UiFactory.StretchFill(fillGo.GetComponent<RectTransform>(), 2f, 2f, 2f, 2f);
-            mainFill = fillGo.GetComponent<Image>();
-            mainFill.sprite = roundedSp;
-            mainFill.type = Image.Type.Filled;
-            mainFill.fillMethod = Image.FillMethod.Horizontal;
-            mainFill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            mainFill.color = barColor;
-            mainFill.raycastTarget = false;
-
-            statusPillObj = null;
-            if (!string.IsNullOrEmpty(statusPillText))
-            {
-                var pill = UiFactory.CreatePanel("StatusPill", row.transform, new Color(0.76f, 0.18f, 0.16f, 0.96f), roundedSp, false);
-                pill.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-                pill.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-                pill.rectTransform.pivot = new Vector2(0.5f, 1f);
-                pill.rectTransform.anchoredPosition = new Vector2(16f, 0f);
-                pill.rectTransform.sizeDelta = new Vector2(94f, 16f);
-                var pTxt = UiFactory.CreateText("PillLabel", pill.transform, statusPillText, font, 10f, UiTheme.InkOnDark, TextAlignmentOptions.Center, FontStyles.Bold);
-                UiFactory.StretchFill(pTxt.rectTransform, 2f, 0f, 2f, 0f);
-                pill.gameObject.SetActive(false);
-                statusPillObj = pill.gameObject;
-            }
+            var pill = UiFactory.CreatePanel("StatusPill", row, new Color(0.76f, 0.18f, 0.16f, 0.96f), roundedSp, false);
+            pill.rectTransform.anchorMin = pill.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+            pill.rectTransform.pivot = new Vector2(1f, 0.5f);
+            pill.rectTransform.anchoredPosition = new Vector2(-2f, 0f);
+            pill.rectTransform.sizeDelta = new Vector2(84f, 14f);
+            var pTxt = UiFactory.CreateText("PillLabel", pill.transform, statusPillText, font, 9f, UiTheme.InkOnDark, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(pTxt.rectTransform, 2f, 0f, 2f, 0f);
+            pill.gameObject.SetActive(false);
+            statusPillObj = pill.gameObject;
         }
 
         static Image CreateHudIcon(Transform parent, string name, Sprite sprite, Vector2 anchor, Vector2 pos, float size)

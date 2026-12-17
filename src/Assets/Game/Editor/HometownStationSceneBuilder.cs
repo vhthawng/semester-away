@@ -22,6 +22,8 @@ namespace HocKyDauTien.Game.Editor
     {
         public const string HometownStationScenePath = "Assets/Game/Scenes/Scene_HometownStation.unity";
         const string HometownArt = "Assets/Game/Art/Hometown/";
+        const string CoastalArt = "Assets/Game/Art/Hometown/CoastalCutscene/";
+        static readonly Vector3 CoastalStageCenter = new Vector3(220f, 0f, 0f);
 
         [MenuItem("Học Kỳ Đầu Tiên/07b - Build Scene_HometownStation (Prologue)")]
         public static void BuildHometownStationFromMenu() => BuildHometownStationScene();
@@ -36,6 +38,7 @@ namespace HocKyDauTien.Game.Editor
         public static void BuildHometownStationScene()
         {
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Hometown");
+            CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Hometown/CoastalCutscene");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/DormStreet");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/NPC/Me");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/UI/Common/Sprites/CozyWood");
@@ -100,18 +103,19 @@ namespace HocKyDauTien.Game.Editor
             var ctrlGo = new GameObject("HometownStationController");
             var ctrl = ctrlGo.AddComponent<HometownStationController>();
 
-            Chapter1SceneBuilder.PlaceTiled(stationRoot, "Hometown_StationApron", new Vector2(0f, -0.45f), new Vector2(26f, 5.2f),
-                "Assets/Game/Art/DormStreet/tile-sidewalk-hcmc-32bit.png", new Vector2(26f, 5.2f), Color.white, -8780, quad, tiledShader);
+            // Sidewalk apron sits strictly NORTH of the road curb (y = -2.00 to +3.10) — never overlaps asphalt road!
+            Chapter1SceneBuilder.PlaceTiled(stationRoot, "Hometown_StationApron", new Vector2(0f, 0.55f), new Vector2(30f, 5.1f),
+                "Assets/Game/Art/DormStreet/tile-sidewalk-hcmc-32bit.png", new Vector2(30f, 5.1f), Color.white, -8780, quad, tiledShader);
 
-            // Petrolimex Gas Station building
+            // Petrolimex Gas Station building on left side of yard
             var gasGo = SpawnSpriteByWidth(stationRoot, "PetrolimexStation", HometownArt + "petrolimex-station.png",
-                new Vector3(-3.6f, 1.45f, 0f), 10.6f, true, new Vector2(9.6f, 2.2f), new Vector2(0f, 1.25f));
+                new Vector3(-7.0f, 1.95f, 0f), 10.6f, true, new Vector2(9.6f, 2.2f), new Vector2(0f, 1.25f));
             var signTmp = CreateWorldLabel(gasGo.transform, "CÂY XĂNG PETROLIMEX\nBÌNH ĐỊNH", displayBold, new Vector3(0f, 7.15f, -0.05f), 4.0f);
 
-            // Mom NPC + Styrofoam Specialty Box beside her
+            // Mom NPC + Styrofoam Specialty Box placed well to the left of the parked coach (only Mom has a world name label!)
             var momGo = SpawnSpriteByWidth(stationRoot, "NPC_Mom_Hometown", HometownArt + "mom-hometown.png",
-                new Vector3(2.2f, -0.25f, 0f), 0.92f, true, new Vector2(0.8f, 0.55f), new Vector2(0f, 0.35f));
-            AddShadowChild(momGo.transform, shadowSprite, new Vector3(1.05f, 1f, 1f), Mathf.RoundToInt(0.25f * 100f) - 1);
+                new Vector3(-1.8f, 0.20f, 0f), 0.92f, true, new Vector2(0.8f, 0.55f), new Vector2(0f, 0.35f));
+            AddShadowChild(momGo.transform, shadowSprite, new Vector3(1.05f, 1f, 1f), Mathf.RoundToInt(-0.20f * 100f) - 1);
             CreateWorldLabel(momGo.transform, "Mẹ", displayBold, new Vector3(0f, 2.05f, 0f), 3.2f);
             momGo.AddComponent<HometownMomInteractable>().Configure(ctrl);
 
@@ -121,33 +125,60 @@ namespace HocKyDauTien.Game.Editor
             momBeacon.ConfigureAlwaysVisible(new Vector3(0f, 2.55f, -0.05f), displayBold, beaconDiscSp);
 
             var boxGo = SpawnSpriteByWidth(stationRoot, "Prop_MomStyrofoamBox", "Assets/Game/Art/DormStreet/prop-styrofoam-box.png",
-                new Vector3(3.35f, -0.35f, 0f), 1.05f, true, new Vector2(0.95f, 0.55f), new Vector2(0f, 0.3f));
+                new Vector3(-0.25f, -0.05f, 0f), 1.05f, true, new Vector2(1.0f, 0.65f), new Vector2(0f, 0.32f));
+            boxGo.AddComponent<HometownStyrofoamBoxInteractable>().Configure(ctrl);
 
-            // Parked Modular Red Sleeper Coach waiting at the station shoulder (VinBus animation rig in FUTA Red)
+            var boxBeaconGo = new GameObject("BoxBeacon");
+            boxBeaconGo.transform.SetParent(boxGo.transform, false);
+            var boxBeacon = boxBeaconGo.AddComponent<WorldQuestBeacon>();
+            boxBeacon.ConfigureAlwaysVisible(new Vector3(0f, 1.35f, -0.05f), displayBold, beaconDiscSp);
+
+            // Parked Red Sleeper Coach parked cleanly ON THE ASPHALT ROAD SHOULDER far to the right of Mom (y = -3.65, below curb y = -2.0!)
             var departureCoachRig = BuildAnimatedRedCoach(
-                stationRoot, "SleeperCoach_Departure", new Vector3(7.4f, -2.55f, 0f), 1.48f,
+                stationRoot, "SleeperCoach_Departure", new Vector3(9.4f, -3.65f, 0f), 1.48f,
                 hasCollider: true, facingEast: true, doorsOpen: true, Color.white, shadowSprite);
-            CreateWorldLabel(departureCoachRig.root, "Xe khách vào TP.HCM", displayBold, new Vector3(0f, 4.15f, 0f), 3.3f);
-            departureCoachRig.root.gameObject.AddComponent<HometownCoachInteractable>().Configure(ctrl);
+
+            // Clean boarding trigger zone right along the curb & open yellow coach door (no noisy world text!)
+            var boardingZoneGo = new GameObject("CoachBoardingZone");
+            boardingZoneGo.transform.SetParent(stationRoot, false);
+            boardingZoneGo.transform.position = new Vector3(8.65f, -2.05f, 0f);
+            var boardingTrigger = boardingZoneGo.AddComponent<BoxCollider2D>();
+            boardingTrigger.isTrigger = true;
+            boardingTrigger.size = new Vector2(4.2f, 2.4f);
+            boardingZoneGo.AddComponent<HometownCoachInteractable>().Configure(ctrl, boardingZoneGo.transform);
+
+            // Coach body also clickable, anchored right at the boarding zone!
+            departureCoachRig.root.gameObject.AddComponent<HometownCoachInteractable>().Configure(ctrl, boardingZoneGo.transform);
+
+            var boardingPadGo = new GameObject("BoardingPadGlow");
+            boardingPadGo.transform.SetParent(boardingZoneGo.transform, false);
+            boardingPadGo.transform.localPosition = new Vector3(0f, -0.10f, 0f);
+            boardingPadGo.transform.localScale = new Vector3(2.8f, 1.0f, 1f);
+            var boardingPadSr = boardingPadGo.AddComponent<SpriteRenderer>();
+            boardingPadSr.sprite = shadowSprite != null ? shadowSprite : roundedSp;
+            boardingPadSr.color = new Color(0.95f, 0.80f, 0.32f, 0.30f);
+            boardingPadSr.sortingOrder = -8500;
+
+            TextMeshPro boardingZoneLabel = null;
 
             var coachBeaconGo = new GameObject("CoachBeacon");
             coachBeaconGo.transform.SetParent(departureCoachRig.root, false);
             var coachBeacon = coachBeaconGo.AddComponent<WorldQuestBeacon>();
-            coachBeacon.ConfigureAlwaysVisible(new Vector3(0f, 3.25f, -0.05f), displayBold, beaconDiscSp);
+            coachBeacon.ConfigureAlwaysVisible(new Vector3(-0.35f, 2.85f, -0.05f), displayBold, beaconDiscSp);
             coachBeacon.gameObject.SetActive(false);
 
-            // World boundaries around station yard (player cannot wander off-screen during station phase)
+            // World boundaries around station yard & coach shoulder
             var boundsGo = new GameObject("StationBounds");
-            Chapter1SceneBuilder.CreateBoundaryBox(boundsGo.transform, "BoundNorth", new Vector2(0f, 2.8f), new Vector2(44f, 0.8f));
-            Chapter1SceneBuilder.CreateBoundaryBox(boundsGo.transform, "BoundSouth", new Vector2(0f, -3.5f), new Vector2(44f, 0.8f));
-            Chapter1SceneBuilder.CreateBoundaryBox(boundsGo.transform, "BoundWest", new Vector2(-13.5f, -0.5f), new Vector2(0.8f, 10f));
-            Chapter1SceneBuilder.CreateBoundaryBox(boundsGo.transform, "BoundEast", new Vector2(13.5f, -0.5f), new Vector2(0.8f, 10f));
+            Chapter1SceneBuilder.CreateBoundaryBox(boundsGo.transform, "BoundNorth", new Vector2(0f, 3.2f), new Vector2(44f, 0.8f));
+            Chapter1SceneBuilder.CreateBoundaryBox(boundsGo.transform, "BoundSouth", new Vector2(0f, -4.15f), new Vector2(44f, 0.8f));
+            Chapter1SceneBuilder.CreateBoundaryBox(boundsGo.transform, "BoundWest", new Vector2(-14.5f, -0.5f), new Vector2(0.8f, 10f));
+            Chapter1SceneBuilder.CreateBoundaryBox(boundsGo.transform, "BoundEast", new Vector2(14.8f, -0.5f), new Vector2(0.8f, 10f));
 
-            // 4. Passing Intercity Coaches along Quốc lộ 1A (both directions)
+            // 4. Passing Intercity Coaches along Quốc lộ 1A (both directions, cleanly south of parked coach)
             var passingSpecs = BuildPassingCoaches(stationRoot, shadowSprite);
 
-            // 5. Player Explorer
-            var playerVisual = CharacterCreateSceneBuilder.CreateLayeredCharacter("Player", new Vector3(-2.6f, -1.25f, 0f), 1.15f, shadowSprite);
+            // 5. Player Explorer (spawns left near Petrolimex, walks to Mom -> picks up box -> walks right to Coach!)
+            var playerVisual = CharacterCreateSceneBuilder.CreateLayeredCharacter("Player", new Vector3(-4.8f, -0.55f, 0f), 1.15f, shadowSprite);
             var explorer = playerVisual.gameObject.AddComponent<PlayerExplorer>();
             explorer.Configure(playerVisual, catalog);
             explorer.SurvivalModeEnabled = false;
@@ -171,12 +202,32 @@ namespace HocKyDauTien.Game.Editor
                 out var pBannerRoot, out var pBannerTxt,
                 out var tBannerRoot, out var tBannerTxt,
                 out var dlgRoot, out var dlgPortrait, out var dlgSpeaker, out var dlgBody, out var dlgNextBtn, out var dlgNextLbl,
-                out var rideRoot, out var rideRoute, out var rideTimer, out var rideMusic, out var rideFill, out var skipBtn, out var muteBtn, out var muteLbl);
+                out var rideRoot, out var rideRoute, out var rideTimer, out var rideMusic, out var rideFill, out var skipBtn, out var muteBtn, out var muteLbl,
+                out var storyCaptionGroup, out var storyCaptionText, out var fadeCurtainImg);
+
+            // 7. Dedicated 28s Coastal Highway 32-bit Parallax Cutscene Stage
+            BuildCoastalCutsceneStage(
+                shadowSprite, roundedSp, bodyBold,
+                out var coastalStageRoot,
+                out var coastalParallaxLayers,
+                out var twilightSkyRenderers,
+                out var oceanWaveRenderers,
+                out var oceanWave0,
+                out var oceanWave1,
+                out var headlightConeSr,
+                out var duskOverlaySr,
+                out var coastalOncomingCoach,
+                out var coachThoughtRoot,
+                out var coachThoughtBgSr,
+                out var coachThoughtTmp);
 
             var detector = playerVisual.gameObject.AddComponent<InteractionDetector>();
-            detector.Configure(explorer, pBannerRoot, pBannerTxt, 2.6f);
+            detector.Configure(explorer, pBannerRoot, pBannerTxt, 3.4f);
 
             var musicClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Resources/Audio/Hometown/coach_bolero.ogg");
+            var boxDownSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/DormStreet/box-carry-down.png");
+            var boxUpSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/DormStreet/box-carry-up.png");
+            var boxSideSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/DormStreet/box-carry-side.png");
 
             ctrl.WireReferences(
                 explorer, detector, cam, departureCoachRig,
@@ -188,7 +239,31 @@ namespace HocKyDauTien.Game.Editor
                 rideRoot, rideRoute, rideTimer, rideMusic, rideFill, skipBtn, muteBtn, muteLbl,
                 musicClip);
 
+            ctrl.WireBoxAndBoardingReferences(
+                boxBeacon, boardingZoneGo, boardingPadSr, boardingZoneLabel,
+                boxDownSp, boxUpSp, boxSideSp);
+
+            ctrl.WireCoastalCutsceneReferences(
+                coastalStageRoot,
+                new Vector3(CoastalStageCenter.x, CoastalStageCenter.y, -10f),
+                coastalParallaxLayers,
+                twilightSkyRenderers,
+                oceanWaveRenderers,
+                oceanWave0,
+                oceanWave1,
+                headlightConeSr,
+                duskOverlaySr,
+                coastalOncomingCoach,
+                coachThoughtRoot,
+                coachThoughtBgSr,
+                coachThoughtTmp,
+                storyCaptionGroup,
+                storyCaptionText,
+                fadeCurtainImg);
+
             detector.RefreshRegistry();
+
+            StoryOnboardingBuilder.AttachHometown(ctrl, explorer, cam, displayBold);
 
             EditorSceneManager.SaveScene(scene, HometownStationScenePath);
             MainMenuSceneBuilder.RegisterAllBuildScenes();
@@ -218,21 +293,21 @@ namespace HocKyDauTien.Game.Editor
                 // Lush countryside grass north & south of Quốc lộ 1A
                 Chapter1SceneBuilder.PlaceTiled(chunk, $"Hometown_GrassN_{i}", new Vector2(0f, 4.6f), new Vector2(64f, 12.2f),
                     "Assets/CampusPrototype/Art/Tiles/tile-co-32bit.png", new Vector2(64f, 12.2f), Color.white, -9000, quad, tiledShader);
-                Chapter1SceneBuilder.PlaceTiled(chunk, $"Hometown_GrassS_{i}", new Vector2(0f, -12.0f), new Vector2(64f, 6.2f),
-                    "Assets/CampusPrototype/Art/Tiles/tile-co-32bit.png", new Vector2(64f, 6.2f), Color.white, -9000, quad, tiledShader);
+                Chapter1SceneBuilder.PlaceTiled(chunk, $"Hometown_GrassS_{i}", new Vector2(0f, -13.0f), new Vector2(64f, 6.6f),
+                    "Assets/CampusPrototype/Art/Tiles/tile-co-32bit.png", new Vector2(64f, 6.6f), Color.white, -9000, quad, tiledShader);
 
-                // Roadside gravel shoulders + wide asphalt Quốc lộ 1A
-                Chapter1SceneBuilder.PlaceSolidQuad(chunk, $"Hometown_CurbN_{i}", new Vector2(0f, -2.0f), new Vector2(64f, 0.32f),
-                    new Color(0.62f, 0.58f, 0.50f, 1f), -8900, quad);
-                Chapter1SceneBuilder.PlaceTiled(chunk, $"Hometown_Road_{i}", new Vector2(0f, -5.45f), new Vector2(64f, 6.7f),
-                    "Assets/CampusPrototype/Art/Tiles/tile-betong-32bit.png", new Vector2(64f, 6.7f), new Color(0.64f, 0.66f, 0.70f, 1f), -8950, quad, tiledShader);
-                Chapter1SceneBuilder.PlaceSolidQuad(chunk, $"Hometown_CurbS_{i}", new Vector2(0f, -8.9f), new Vector2(64f, 0.35f),
+                // Roadside gravel shoulders + wide asphalt Quốc lộ 1A (top edge strictly at y = -2.0 matching Station Apron!)
+                Chapter1SceneBuilder.PlaceSolidQuad(chunk, $"Hometown_CurbN_{i}", new Vector2(0f, -2.0f), new Vector2(64f, 0.30f),
+                    new Color(0.68f, 0.64f, 0.56f, 1f), -8760, quad);
+                Chapter1SceneBuilder.PlaceTiled(chunk, $"Hometown_Road_{i}", new Vector2(0f, -5.85f), new Vector2(64f, 7.6f),
+                    "Assets/CampusPrototype/Art/Tiles/tile-betong-32bit.png", new Vector2(64f, 7.6f), new Color(0.64f, 0.66f, 0.70f, 1f), -8950, quad, tiledShader);
+                Chapter1SceneBuilder.PlaceSolidQuad(chunk, $"Hometown_CurbS_{i}", new Vector2(0f, -9.75f), new Vector2(64f, 0.35f),
                     new Color(0.55f, 0.53f, 0.50f, 1f), -8900, quad);
 
-                // Highway yellow center divider dashes
+                // Highway yellow center divider dashes (cleanly below parked coach shoulder)
                 for (float dx = -30f; dx <= 30f; dx += 4.2f)
                 {
-                    Chapter1SceneBuilder.PlaceSolidQuad(chunk, $"Hometown_Dash_{i}_{dx:0}", new Vector2(dx, -5.4f), new Vector2(2.1f, 0.16f),
+                    Chapter1SceneBuilder.PlaceSolidQuad(chunk, $"Hometown_Dash_{i}_{dx:0}", new Vector2(dx, -6.25f), new Vector2(2.1f, 0.16f),
                         new Color(0.98f, 0.82f, 0.22f, 0.92f), -8750, quad);
                 }
 
@@ -262,10 +337,10 @@ namespace HocKyDauTien.Game.Editor
             var specs = new List<HometownStationController.PassingCoachSpec>();
             var configs = new[]
             {
-                ("HighwayCoach_West_Red1", -24f, -4.15f, 9.0f, false, Color.white),
-                ("HighwayCoach_West_Red2", 28f, -4.15f, 11.2f, false, new Color(1.0f, 0.90f, 0.86f, 1f)),
-                ("HighwayCoach_East_Red1", -40f, -6.75f, 9.6f, true, new Color(0.96f, 0.86f, 0.86f, 1f)),
-                ("HighwayCoach_East_Red2", 22f, -6.75f, 8.6f, true, Color.white)
+                ("HighwayCoach_West_Red1", -24f, -5.35f, 9.0f, false, Color.white),
+                ("HighwayCoach_West_Red2", 28f, -5.35f, 11.2f, false, new Color(1.0f, 0.90f, 0.86f, 1f)),
+                ("HighwayCoach_East_Red1", -40f, -8.05f, 9.6f, true, new Color(0.96f, 0.86f, 0.86f, 1f)),
+                ("HighwayCoach_East_Red2", 22f, -8.05f, 8.6f, true, Color.white)
             };
 
             foreach (var cfg in configs)
@@ -308,8 +383,8 @@ namespace HocKyDauTien.Game.Editor
             if (hasCollider)
             {
                 var col = coachGo.AddComponent<BoxCollider2D>();
-                col.size = new Vector2(4.6f, 1.25f);
-                col.offset = new Vector2(0f, 0.72f);
+                col.size = new Vector2(4.3f, 0.85f);
+                col.offset = new Vector2(0f, 0.48f);
             }
 
             if (ovalSprite != null)
@@ -320,8 +395,8 @@ namespace HocKyDauTien.Game.Editor
                 chassisSh.transform.localScale = new Vector3(4.85f, 0.85f, 1f);
                 var shSr = chassisSh.AddComponent<SpriteRenderer>();
                 shSr.sprite = ovalSprite;
-                shSr.color = new Color(0.03f, 0.04f, 0.06f, 0.62f);
-                shSr.sortingOrder = -8600;
+                shSr.color = new Color(0.03f, 0.04f, 0.06f, 0.58f);
+                shSr.sortingOrder = baseOrder - 1;
             }
 
             var chassisGo = new GameObject("ChassisBody");
@@ -438,6 +513,144 @@ namespace HocKyDauTien.Game.Editor
             };
         }
 
+        static void BuildCoastalCutsceneStage(
+            Sprite shadowSprite,
+            Sprite solidTintSprite,
+            TMP_FontAsset thoughtFont,
+            out GameObject stageRoot,
+            out HometownStationController.ParallaxStripRig[] parallaxLayers,
+            out SpriteRenderer[] twilightSkyRenderers,
+            out SpriteRenderer[] oceanWaveRenderers,
+            out Sprite oceanWave0,
+            out Sprite oceanWave1,
+            out SpriteRenderer headlightConeSr,
+            out SpriteRenderer duskOverlaySr,
+            out HometownStationController.CoachRigRefs oncomingCoach,
+            out Transform coachThoughtRoot,
+            out SpriteRenderer coachThoughtBgSr,
+            out TextMeshPro coachThoughtTmp)
+        {
+            const float LayerScale = 1.6f; // 768px / 48 PPU * 1.6 = 25.6u tile width (2 tiles = 51.2u seamless!)
+            const float TileWidth = 25.6f;
+
+            stageRoot = new GameObject("Zone_CoastalCutscene");
+            stageRoot.transform.position = CoastalStageCenter;
+            var stageRootTr = stageRoot.transform;
+
+            var skySunsetSp = AssetDatabase.LoadAssetAtPath<Sprite>(CoastalArt + "coastal-sky-sunset.png");
+            var skyTwilightSp = AssetDatabase.LoadAssetAtPath<Sprite>(CoastalArt + "coastal-sky-twilight.png");
+            var mountainsSp = AssetDatabase.LoadAssetAtPath<Sprite>(CoastalArt + "coastal-mountains.png");
+            oceanWave0 = AssetDatabase.LoadAssetAtPath<Sprite>(CoastalArt + "coastal-ocean-0.png");
+            oceanWave1 = AssetDatabase.LoadAssetAtPath<Sprite>(CoastalArt + "coastal-ocean-1.png");
+            var palmsGuardrailSp = AssetDatabase.LoadAssetAtPath<Sprite>(CoastalArt + "coastal-palms-guardrail.png");
+            var highwayRoadSp = AssetDatabase.LoadAssetAtPath<Sprite>(CoastalArt + "coastal-highway-road.png");
+            var headlightConeSp = AssetDatabase.LoadAssetAtPath<Sprite>(CoastalArt + "coastal-headlight-cone.png");
+
+            HometownStationController.ParallaxStripRig CreateStrip(
+                string layerName, Sprite sprite, float localY, int sortingOrder, float scrollSpeed,
+                Color initialColor, out SpriteRenderer srA, out SpriteRenderer srB)
+            {
+                var holder = new GameObject(layerName).transform;
+                holder.SetParent(stageRootTr, false);
+
+                var goA = new GameObject(layerName + "_A");
+                goA.transform.SetParent(holder, false);
+                goA.transform.localPosition = new Vector3(0f, localY, 0f);
+                goA.transform.localScale = new Vector3(LayerScale, LayerScale, 1f);
+                srA = goA.AddComponent<SpriteRenderer>();
+                srA.sprite = sprite;
+                srA.color = initialColor;
+                srA.sortingOrder = sortingOrder;
+
+                var goB = new GameObject(layerName + "_B");
+                goB.transform.SetParent(holder, false);
+                goB.transform.localPosition = new Vector3(TileWidth, localY, 0f);
+                goB.transform.localScale = new Vector3(LayerScale, LayerScale, 1f);
+                srB = goB.AddComponent<SpriteRenderer>();
+                srB.sprite = sprite;
+                srB.color = initialColor;
+                srB.sortingOrder = sortingOrder;
+
+                return new HometownStationController.ParallaxStripRig
+                {
+                    tileA = goA.transform,
+                    tileB = goB.transform,
+                    tileWidth = TileWidth,
+                    scrollSpeed = scrollSpeed
+                };
+            }
+
+            var stripSkySunset = CreateStrip("Coastal_SkySunset", skySunsetSp, -0.70f, -2000, 0.25f, Color.white, out _, out _);
+            var stripSkyTwilight = CreateStrip("Coastal_SkyTwilight", skyTwilightSp, -0.70f, -1990, 0.25f, new Color(1f, 1f, 1f, 0f), out var twiA, out var twiB);
+            var stripMountains = CreateStrip("Coastal_Mountains", mountainsSp, 0.55f, -1800, 1.15f, Color.white, out _, out _);
+            var stripOcean = CreateStrip("Coastal_Ocean", oceanWave0, -2.05f, -1600, 2.75f, Color.white, out var ocA, out var ocB);
+            var stripPalms = CreateStrip("Coastal_PalmsGuardrail", palmsGuardrailSp, -2.18f, -1400, 7.8f, Color.white, out _, out _);
+            var stripRoad = CreateStrip("Coastal_HighwayRoad", highwayRoadSp, -6.05f, -1200, 12.5f, Color.white, out _, out _);
+
+            parallaxLayers = new[]
+            {
+                stripSkySunset, stripSkyTwilight, stripMountains, stripOcean, stripPalms, stripRoad
+            };
+            twilightSkyRenderers = new[] { twiA, twiB };
+            oceanWaveRenderers = new[] { ocA, ocB };
+
+            // Warm golden headlight cone ahead of the red sleeper coach
+            var coneGo = new GameObject("Coastal_HeadlightCone");
+            coneGo.transform.SetParent(stageRoot.transform, false);
+            coneGo.transform.localPosition = new Vector3(1.65f, -3.92f, 0f);
+            coneGo.transform.localScale = new Vector3(1.75f, 1.45f, 1f);
+            headlightConeSr = coneGo.AddComponent<SpriteRenderer>();
+            headlightConeSr.sprite = headlightConeSp;
+            headlightConeSr.color = new Color(1f, 0.96f, 0.80f, 0.25f);
+            headlightConeSr.sortingOrder = 490;
+
+            // Subtle twilight blue-indigo atmospheric tint across the coastal stage as night falls
+            var duskGo = new GameObject("Coastal_DuskTintOverlay");
+            duskGo.transform.SetParent(stageRoot.transform, false);
+            duskGo.transform.localPosition = new Vector3(0f, 0f, 0f);
+            duskGo.transform.localScale = new Vector3(40f, 20f, 1f);
+            duskOverlaySr = duskGo.AddComponent<SpriteRenderer>();
+            duskOverlaySr.sprite = solidTintSprite;
+            duskOverlaySr.color = new Color(0.08f, 0.11f, 0.26f, 0f);
+            duskOverlaySr.sortingOrder = 900;
+
+            // Occasional oncoming coach strictly on upper westbound lane (behind our coach, never overlaps!)
+            oncomingCoach = BuildAnimatedRedCoach(
+                stageRoot.transform, "Coastal_OncomingCoach",
+                new Vector3(CoastalStageCenter.x + 17.5f, -2.55f, 0f), 1.28f,
+                hasCollider: false, facingEast: false, doorsOpen: false,
+                new Color(0.95f, 0.88f, 0.86f, 1f), shadowSprite);
+            oncomingCoach.root.gameObject.SetActive(false);
+
+            // 32-bit Thinking Cloud floating right above the red sleeper coach (player's eyes stay on coach & sea!)
+            var bubbleSp = AssetDatabase.LoadAssetAtPath<Sprite>(CoastalArt + "coach-thinking-bubble.png");
+            var thoughtGo = new GameObject("Coastal_CoachThinkingBubble");
+            thoughtGo.transform.SetParent(stageRootTr, false);
+            thoughtGo.transform.localPosition = new Vector3(-1.45f, -0.95f, 0f);
+            thoughtGo.transform.localScale = new Vector3(1.62f, 1.62f, 1f);
+            coachThoughtRoot = thoughtGo.transform;
+
+            coachThoughtBgSr = thoughtGo.AddComponent<SpriteRenderer>();
+            coachThoughtBgSr.sprite = bubbleSp;
+            coachThoughtBgSr.color = new Color(1f, 1f, 1f, 0f);
+            coachThoughtBgSr.sortingOrder = 1200;
+
+            var txtGo = new GameObject("ThoughtText");
+            txtGo.transform.SetParent(thoughtGo.transform, false);
+            txtGo.transform.localPosition = new Vector3(0f, 1.15f, 0f);
+            coachThoughtTmp = txtGo.AddComponent<TextMeshPro>();
+            if (thoughtFont != null) coachThoughtTmp.font = thoughtFont;
+            coachThoughtTmp.fontSize = 2.55f;
+            coachThoughtTmp.fontStyle = FontStyles.Italic;
+            coachThoughtTmp.alignment = TextAlignmentOptions.Center;
+            coachThoughtTmp.color = new Color(0.20f, 0.12f, 0.07f, 0f);
+            coachThoughtTmp.textWrappingMode = TextWrappingModes.Normal;
+            coachThoughtTmp.rectTransform.sizeDelta = new Vector2(4.65f, 1.05f);
+            coachThoughtTmp.sortingOrder = 1210;
+
+            stageRoot.SetActive(false);
+        }
+
         static void BuildHometownUi(
             Transform canvasRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold,
             Sprite modalFrameSp, Sprite sectionBoxSp, Sprite woodBtnSp, Sprite greenBtnSp, Sprite roundedSp,
@@ -445,7 +658,8 @@ namespace HocKyDauTien.Game.Editor
             out GameObject promptBannerRoot, out TextMeshProUGUI promptBannerText,
             out GameObject toastBannerRoot, out TextMeshProUGUI toastBannerText,
             out GameObject dlgRoot, out Image dlgPortrait, out TextMeshProUGUI dlgSpeaker, out TextMeshProUGUI dlgBody, out Button dlgNextBtn, out TextMeshProUGUI dlgNextLbl,
-            out GameObject rideRoot, out TextMeshProUGUI rideRoute, out TextMeshProUGUI rideTimer, out TextMeshProUGUI rideMusic, out Image rideFill, out Button skipBtn, out Button muteBtn, out TextMeshProUGUI muteLbl)
+            out GameObject rideRoot, out TextMeshProUGUI rideRoute, out TextMeshProUGUI rideTimer, out TextMeshProUGUI rideMusic, out Image rideFill, out Button skipBtn, out Button muteBtn, out TextMeshProUGUI muteLbl,
+            out CanvasGroup storyCaptionGroup, out TextMeshProUGUI storyCaptionText, out Image fadeCurtainImg)
         {
             // Station HUD Group
             var stGo = new GameObject("StationHudGroup");
@@ -542,71 +756,82 @@ namespace HocKyDauTien.Game.Editor
             dlgRoot = dim.gameObject;
             dlgRoot.SetActive(false);
 
-            // Coach Ride HUD (bottom scenic bar + top route progress)
+            // Coach Ride Cinematic Coastal Cutscene HUD (sleek letterbox + fading narration caption + compact bottom bar)
             var rGo = new GameObject("CoachRideHud");
             rGo.transform.SetParent(canvasRoot, false);
             var rRt = rGo.AddComponent<RectTransform>();
             UiFactory.StretchFill(rRt);
             rideRoot = rGo;
 
-            var topBar = UiFactory.CreatePanel("RideTopPanel", rGo.transform, Color.white, modalFrameSp, false, 1.25f);
-            topBar.rectTransform.anchorMin = topBar.rectTransform.anchorMax = topBar.rectTransform.pivot = new Vector2(0.5f, 1f);
-            topBar.rectTransform.anchoredPosition = new Vector2(0f, -18f);
-            topBar.rectTransform.sizeDelta = new Vector2(680f, 104f);
+            // Subtle cinematic top & bottom letterbox strips
+            var topLetterbox = UiFactory.CreatePanel("TopLetterbox", rGo.transform, new Color(0.04f, 0.04f, 0.07f, 0.84f), null, false);
+            topLetterbox.rectTransform.anchorMin = new Vector2(0f, 1f); topLetterbox.rectTransform.anchorMax = new Vector2(1f, 1f);
+            topLetterbox.rectTransform.pivot = new Vector2(0.5f, 1f);
+            topLetterbox.rectTransform.anchoredPosition = Vector2.zero;
+            topLetterbox.rectTransform.sizeDelta = new Vector2(0f, 52f);
 
-            rideRoute = UiFactory.CreateText("RideRoute", topBar.transform, "TUYẾN BÌNH ĐỊNH → BẾN XE MIỀN ĐÔNG",
-                displayBold, 17f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            rideRoute.rectTransform.anchorMin = new Vector2(0f, 1f); rideRoute.rectTransform.anchorMax = new Vector2(1f, 1f);
-            rideRoute.rectTransform.pivot = new Vector2(0.5f, 1f);
-            rideRoute.rectTransform.anchoredPosition = new Vector2(0f, -14f);
-            rideRoute.rectTransform.sizeDelta = new Vector2(-40f, 26f);
+            rideRoute = UiFactory.CreateText("RideRoute", topLetterbox.transform, "QL1A VEN BIỂN · BÌNH ĐỊNH → TP.HCM",
+                displayBold, 15.5f, new Color(1.0f, 0.88f, 0.56f, 1f), TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            rideRoute.rectTransform.anchorMin = new Vector2(0f, 0f); rideRoute.rectTransform.anchorMax = new Vector2(0.6f, 1f);
+            rideRoute.rectTransform.offsetMin = new Vector2(28f, 0f); rideRoute.rectTransform.offsetMax = Vector2.zero;
 
-            rideTimer = UiFactory.CreateText("RideTimer", topBar.transform, "Dự kiến tới Bến xe Miền Đông sau: 05:00",
-                bodyBold, 15f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-            rideTimer.rectTransform.anchorMin = new Vector2(0f, 1f); rideTimer.rectTransform.anchorMax = new Vector2(1f, 1f);
-            rideTimer.rectTransform.pivot = new Vector2(0.5f, 1f);
-            rideTimer.rectTransform.anchoredPosition = new Vector2(0f, -44f);
-            rideTimer.rectTransform.sizeDelta = new Vector2(-48f, 24f);
+            rideTimer = UiFactory.CreateText("RideTimer", topLetterbox.transform, "Đang vào TP.HCM · Còn 00:28",
+                bodyBold, 14.5f, new Color(0.95f, 0.93f, 0.88f, 1f), TextAlignmentOptions.MidlineRight);
+            rideTimer.rectTransform.anchorMin = new Vector2(0.55f, 0f); rideTimer.rectTransform.anchorMax = new Vector2(1f, 1f);
+            rideTimer.rectTransform.offsetMin = Vector2.zero; rideTimer.rectTransform.offsetMax = new Vector2(-28f, 0f);
 
-            var barBg = UiFactory.CreatePanel("ProgressBg", topBar.transform, new Color(0.24f, 0.16f, 0.10f, 0.85f), roundedSp, false, 1f);
-            barBg.rectTransform.anchorMin = new Vector2(0f, 0f); barBg.rectTransform.anchorMax = new Vector2(1f, 0f);
-            barBg.rectTransform.pivot = new Vector2(0.5f, 0f);
-            barBg.rectTransform.anchoredPosition = new Vector2(0f, 18f);
-            barBg.rectTransform.sizeDelta = new Vector2(-88f, 14f);
+            // Thin sunset-gold journey progress bar right underneath top letterbox
+            var barBg = UiFactory.CreatePanel("ProgressBg", rGo.transform, new Color(0.08f, 0.07f, 0.12f, 0.72f), roundedSp, false, 1f);
+            barBg.rectTransform.anchorMin = new Vector2(0f, 1f); barBg.rectTransform.anchorMax = new Vector2(1f, 1f);
+            barBg.rectTransform.pivot = new Vector2(0.5f, 1f);
+            barBg.rectTransform.anchoredPosition = new Vector2(0f, -52f);
+            barBg.rectTransform.sizeDelta = new Vector2(0f, 5f);
 
             var barFillRt = UiFactory.CreateRect("ProgressFill", barBg.transform);
-            UiFactory.StretchFill(barFillRt, 2f, 2f, 2f, 2f);
+            UiFactory.StretchFill(barFillRt, 0f, 0f, 0f, 0f);
             rideFill = barFillRt.gameObject.AddComponent<Image>();
             rideFill.sprite = roundedSp;
             rideFill.type = Image.Type.Filled;
             rideFill.fillMethod = Image.FillMethod.Horizontal;
-            rideFill.color = new Color(0.96f, 0.56f, 0.16f, 1f);
+            rideFill.color = new Color(0.98f, 0.64f, 0.22f, 1f);
             rideFill.fillAmount = 0f;
 
-            var bottomRideBar = UiFactory.CreatePanel("RideBottomControls", rGo.transform, Color.white, sectionBoxSp, false, 1.3f);
-            bottomRideBar.rectTransform.anchorMin = bottomRideBar.rectTransform.anchorMax = bottomRideBar.rectTransform.pivot = new Vector2(0.5f, 0f);
-            bottomRideBar.rectTransform.anchoredPosition = new Vector2(0f, 18f);
-            bottomRideBar.rectTransform.sizeDelta = new Vector2(820f, 64f);
+            // Narration now lives in the world-space Thinking Bubble right above the sleeper coach (keep sky clear!)
+            storyCaptionGroup = null;
+            storyCaptionText = null;
 
-            var hlg = bottomRideBar.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(18, 18, 10, 10);
-            hlg.spacing = 12f;
+            // Sleek bottom cinema bar (music + mute + skip)
+            var bottomLetterbox = UiFactory.CreatePanel("BottomLetterbox", rGo.transform, new Color(0.04f, 0.04f, 0.07f, 0.86f), null, false);
+            bottomLetterbox.rectTransform.anchorMin = new Vector2(0f, 0f); bottomLetterbox.rectTransform.anchorMax = new Vector2(1f, 0f);
+            bottomLetterbox.rectTransform.pivot = new Vector2(0.5f, 0f);
+            bottomLetterbox.rectTransform.anchoredPosition = Vector2.zero;
+            bottomLetterbox.rectTransform.sizeDelta = new Vector2(0f, 64f);
+
+            var hlg = bottomLetterbox.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(28, 28, 10, 10);
+            hlg.spacing = 14f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true; hlg.childControlHeight = true; hlg.childForceExpandWidth = false;
 
-            rideMusic = UiFactory.CreateText("MusicStatus", bottomRideBar.transform, "♪ Đang phát: Nhạc Xe Khách Rumba Bolero",
-                bodyBold, 14f, UiTheme.InkPrimary, TextAlignmentOptions.MidlineLeft);
+            rideMusic = UiFactory.CreateText("MusicStatus", bottomLetterbox.transform, "♪ Đang phát: Nhạc Xe Khách Rumba Bolero",
+                bodyBold, 14f, new Color(0.94f, 0.90f, 0.82f, 1f), TextAlignmentOptions.MidlineLeft);
             rideMusic.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-            muteBtn = UiFactory.CreateCozyButton("BtnMuteCoachMusic", bottomRideBar.transform, "Tắt tiếng nhạc",
+            muteBtn = UiFactory.CreateCozyButton("BtnMuteCoachMusic", bottomLetterbox.transform, "Tắt tiếng nhạc",
                 bodyBold, woodBtnSp, UiTheme.InkOnWood, out muteLbl, 13.5f, 1.4f, true);
-            muteBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 156f;
+            muteBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 160f;
 
-            skipBtn = UiFactory.CreateCozyButton("BtnSkipCoachRide", bottomRideBar.transform, "Bỏ qua → Tới Bến xe Miền Đông (Space)",
+            skipBtn = UiFactory.CreateCozyButton("BtnSkipCoachRide", bottomLetterbox.transform, "Bỏ qua → Tới Xóm trọ (Space)",
                 bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 14f, 1.4f, true);
-            skipBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 310f;
+            skipBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 264f;
 
             rGo.SetActive(false);
+
+            // Full-screen smooth fade transition curtain (top-most layer on canvas)
+            fadeCurtainImg = UiFactory.CreatePanel("CinemaFadeCurtain", canvasRoot, new Color(0.03f, 0.04f, 0.08f, 0f), null, false);
+            UiFactory.StretchFill(fadeCurtainImg.rectTransform);
+            fadeCurtainImg.raycastTarget = false;
+            fadeCurtainImg.gameObject.SetActive(false);
         }
 
         static GameObject SpawnSpriteByWidth(

@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
   questId: RQ-11
   displayName: "Pha ch\u1EBF c\xE0 ph\xEA tr\u1ECD"
-  description: "Ghi nh\u1EDB c\xF4ng th\u1EE9c v\xE0 k\xE9o th\u1EA3 \u0111\xFAng 3\u20135 lo\u1EA1i nguy\xEAn li\u1EC7u trong 5 gi\xE2y."
+  description: "T\u1EF1 ch\u1ECDn nguy\xEAn li\u1EC7u (C\xE0 ph\xEA 15 Xu, S\u1EEFa \u0111\u1EB7c 10 Xu, \u0110\xE1 vi\xEAn 5 Xu) \u0111\u1EC3 h\u1ED3i Th\u1EC3 l\u1EF1c & Tinh th\u1EA7n theo t\u1EEBng m\xF3n."
   mechanicGroup: 2
   inputMode: 0
-  staminaCost: 30
+  staminaCost: 0
   cooldownSeconds: 360
-  rewardCoins: 150
-  rewardStamina: 0
+  rewardCoins: 0
+  rewardStamina: 45
   rewardMaxStaminaBonus: 0
   rewardSanity: 0
   rewardKnowledge: 0

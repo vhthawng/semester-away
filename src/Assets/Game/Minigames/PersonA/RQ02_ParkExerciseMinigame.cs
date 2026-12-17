@@ -34,6 +34,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         Image runnerOutfitImg;
         Image runnerHairImg;
         Image runnerEyesImg;
+        UiLayeredCharacterAvatar joggingBuddyAvatar;
         Sprite[] runOutfitFrames;
         Sprite[] runHairFrames;
         Sprite[] runEyesFrames;
@@ -119,6 +120,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             runnerOutfitImg = CreateRunnerLayer("Outfit", runnerRoot);
             runnerHairImg = CreateRunnerLayer("Hair", runnerRoot);
             runnerEyesImg = CreateRunnerLayer("Eyes", runnerRoot);
+
+            joggingBuddyAvatar = UiLayeredCharacterAvatar.Create(stage, "ParkJoggingBuddy", new Vector2(104f, 116f), shadowSp);
+            var jbRt = joggingBuddyAvatar.GetComponent<RectTransform>();
+            jbRt.anchorMin = jbRt.anchorMax = new Vector2(0.15f, 0.16f);
+            jbRt.anchoredPosition = Vector2.zero;
 
             sweatDropText = UiFactory.CreateText("SweatFX", stage, "💧",
                 displayBold, 22f, new Color(0.52f, 0.88f, 1f, 0f), TextAlignmentOptions.Center);
@@ -214,6 +220,17 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             runHairFrames = hair != null ? hair.GetForSkin(isTan)?.side : null;
             runEyesFrames = eye != null ? eye.overlay?.side : null;
             ApplyRunnerFrame(0);
+
+            joggingBuddyAvatar?.ApplyProfile(new PlayerProfile
+            {
+                playerName = "Bạn chạy bộ",
+                gender = GenderId.Female,
+                hairId = GameIds.HAIR_FEMALE_LONG,
+                eyeId = GameIds.EYE_ROUND,
+                skinId = GameIds.SKIN_TAN,
+                outfitId = GameIds.OUTFIT_RED_POLO
+            }, appearanceCatalog);
+            joggingBuddyAvatar?.SetFacing(2, false, 0);
         }
 
         void ApplyRunnerFrame(int frame)
@@ -304,6 +321,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 float hop = Mathf.Abs(Mathf.Sin(strideBobTimer)) * 11f;
                 runnerRoot.anchoredPosition = new Vector2(0f, hop);
             }
+            joggingBuddyAvatar?.TickWalk(dt, currentBeat >= Phase1Beats ? 10.5f : 7.5f);
 
             beatTimer += dt;
             float norm = Mathf.Clamp01(beatTimer / beatInterval);

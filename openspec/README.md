@@ -2,34 +2,48 @@
 
 ## Trạng thái và nguồn
 
-Đã khởi tạo bằng CLI OpenSpec 2.3.0, schema `spec-driven`, tích hợp Codex ở phạm vi project (`.agents/skills/`). Nguồn là [Nhom13-Proposal.md](../Nhom13-Proposal.md); bản rút gọn là [proposal.md](../proposal.md). Tài liệu gốc được giữ nguyên.
+Đã khởi tạo bằng CLI OpenSpec 2.3.0, schema `spec-driven`, tích hợp Codex ở phạm vi project (`.agents/skills/`).
 
-`specs/` là **baseline yêu cầu mục tiêu P0**, được nhập từ thiết kế có sẵn trước khi có mã game. Sự tồn tại của spec không chứng minh tính năng đã được triển khai/kiểm thử. Không tạo change giả hoặc archive để đánh dấu game hoàn thành.
+Nguồn phạm vi hiện hành cho milestone đang làm là [kế hoạch GĐ1–GĐ2](ke-hoach-gd1-gd2-2-nguoi.md) (`docs/ke-hoach-gd1-gd2-2-nguoi.md`) — bản hợp nhất GĐ1 (Nhập học & Làm quen) và GĐ2 (Vòng lặp Sinh tồn & Cày cuốc). Bối cảnh 5 giai đoạn nằm trong [new-proposal.md](../new-proposal.md); GĐ3–GĐ5 (Gacha, ba khu vực cấm, thi boss, ba ending mới) thuộc giai đoạn sau.
+
+`specs/` mô tả yêu cầu hành vi cho milestone GĐ1–GĐ2 (và khung phạm vi cho GĐ3–GĐ5). Sự tồn tại của spec không chứng minh tính năng đã được triển khai/kiểm thử. Không tạo change giả hoặc archive để đánh dấu game hoàn thành.
+
+Nội dung Chương 2 Hòa nhập cũ (`Chapter2_Integration`, `AREA-06`, `Q-06`, `MG-04`, `DIA-01`, cổng chương, tin mở Chương 2/3) đã bị loại khỏi game, spec và change; change `add-chapter2-integration` đã xoá khỏi `changes/`.
 
 ## Cách đọc trạng thái
 
-- `## Requirements`: hành vi P0 đã chốt trong nguồn; SHALL/MUST biểu thị yêu cầu cần triển khai.
-- `## Thiết kế đề xuất từ nguồn`: chi tiết hữu ích còn nhãn đề xuất, không phải yêu cầu bắt buộc; không tự triển khai như quyết định đã duyệt.
-- [decisions.md](decisions.md): điểm cần xác nhận, đề xuất được giữ lại và phần việc phụ thuộc. Không dùng `TBD` làm giá trị mặc định trong game.
-- WHEN/THEN là kịch bản kiểm chứng dự kiến, chưa phải kết quả chạy thử.
-
-Ưu tiên phạm vi tại GDD 0.3/14.1 và các đoạn ghi rõ “Đã chốt/đã chấp thuận”. Một đoạn chi tiết được ghi đề xuất không tự trở thành đã chốt vì cùng tính năng nằm trong P0. Ví dụ: ba ô lưu đã chốt, định dạng file và lịch tự lưu cụ thể còn mở. Nếu nguồn mâu thuẫn, ghi nhận tại decisions thay vì tự chọn đoạn mới hơn.
+- `## Requirements`: hành vi đã chốt trong nguồn/kế hoạch GĐ1–GĐ2; SHALL/MUST biểu thị yêu cầu cần triển khai hoặc giữ đúng.
+- `## Thiết kế nguồn`: nguồn tham chiếu và ghi chú kỹ thuật hỗ trợ, không thay thế requirement.
+- [decisions.md](decisions.md): quyết định đã chốt tạm và phần việc phụ thuộc giai đoạn sau.
+- WHEN/THEN là kịch bản kiểm chứng dự kiến; kết quả kiểm thử thực tế được báo cáo riêng (validation tài liệu không thay thế kiểm thử game).
 
 ## Bản đồ specs
 
-| Capability | Phạm vi / mã tính năng nguồn | Nguồn GDD |
+| Capability | Phạm vi / mã tính năng nguồn | Nguồn chính |
 | --- | --- | --- |
-| [player-character](specs/player-character/spec.md) | Tạo nhân vật, chọn quê — F-CHAR | 1.4, 7.1, 8.2, 9.2, 14.1 |
-| [world-exploration](specs/world-exploration/spec.md) | Khuôn viên, đi lại, tương tác, bản đồ — F-CAMPUS/F-MAP | 4.2–4.3, 5.4, 6, 9.5 |
-| [story-progression](specs/story-progression/spec.md) | 5 chương, quest, nội dung phụ — F-STORY | 3, 5, 7.5–7.7 |
-| [dialogue-relationships](specs/dialogue-relationships/spec.md) | 2 NPC, lựa chọn và quan hệ — F-NPC | 4.5, 7.2–7.7 |
-| [minigames](specs/minigames/spec.md) | 4 hoạt động và gợi ý — F-MINI | 4.6, 9.5, 11.1, 12.3 |
-| [memory-journal](specs/memory-journal/spec.md) | 9 trang và sổ — F-MEM | 4.4, 8.2–8.3, 9.1/9.9 |
-| [homecoming-ending](specs/homecoming-ending/spec.md) | 2 quê, chọn/kể 3 trang — F-BD/F-QNG/F-PICK | 1.3, 4.13, 6.2, 9.9 |
-| [save-slots](specs/save-slots/spec.md) | 3 ô, tự lưu, toàn vẹn — F-SAVE | 4.12, 9.2/9.6, 11.1, 12.5 |
-| [presentation-interface](specs/presentation-interface/spec.md) | Menu, đầu vào, hình/âm, ánh sáng, build — F-AUDIO/F-LIGHT/F-BUILD | 8–12, 14.1, 15.4–16.1 |
+| [player-character](specs/player-character/spec.md) | Tạo nhân vật, chọn quê Bình Định/Quảng Ngãi | Kế hoạch GĐ1–GĐ2 I–II.1; `D-04`, `D-08` |
+| [world-exploration](specs/world-exploration/spec.md) | Bến xe, Xóm trọ, khuôn viên KHTN CS2, Tòa B/`B204`, minimap, bản đồ trường, điện thoại | Kế hoạch GĐ1–GĐ2 I–II.4; `D-03`, `D-15` |
+| [story-progression](specs/story-progression/spec.md) | Dẫn nhập GĐ1 (Thẻ SV → `B204` + HUD 4 chỉ số), vòng 12 RQ GĐ2, 4 chỉ số, chu kỳ 12 phút/3 ca; khung GĐ3–GĐ5 | Kế hoạch GĐ1–GĐ2 II–IV; `D-05`, `D-14` |
+| [dialogue-relationships](specs/dialogue-relationships/spec.md) | 2 NPC chính Vy/Anh Tuấn, Cô chủ trọ, hướng dẫn HUD ở `B204`, tin Mẹ ngày đầu | Kế hoạch GĐ1–GĐ2 I–III; `D-04`, `D-06` |
+| [minigames](specs/minigames/spec.md) | `MG-03` tìm phòng `B204` + 12 nhiệm vụ lặp lại `RQ-01..12` (3 nhóm cơ chế), Gợi ý | Kế hoạch GĐ1–GĐ2 III.A4, III.B1/B4; `D-07` |
+| [memory-journal](specs/memory-journal/spec.md) | 9 trang `MEM-01..09` (GĐ1–2: `MEM-01/02/04`; còn lại chờ giai đoạn sau) | Kế hoạch GĐ1–GĐ2; `D-09` |
+| [homecoming-ending](specs/homecoming-ending/spec.md) | 2 nhánh quê; khung chọn ba Kỷ niệm và 3 ending GĐ5 (chưa triển khai) | Kế hoạch GĐ1–GĐ2 II.2; `D-11` |
+| [save-slots](specs/save-slots/spec.md) | 3 ô độc lập, tự lưu, schema v2, toàn vẹn, Tiếp tục đúng cảnh | Kế hoạch GĐ1–GĐ2; `D-10` |
+| [presentation-interface](specs/presentation-interface/spec.md) | Menu, đầu vào, HUD 4 chỉ số, thẻ tiêu đề, spotlight HUD, hình/âm, build Windows | Kế hoạch GĐ1–GĐ2 I–IV; `D-08`, `D-12` |
 
-Liên kết nguồn trong mỗi spec trỏ về GDD; số mục giúp tìm lại quyết định mà không phụ thuộc số trang xuất PDF. Giữ nguyên mã Q/MG/MEM/DIA/AREA/NPC để tránh lệch giữa các hệ thống.
+## Changes hiện hành
+
+- `changes/add-story-director-onboarding/`: dẫn nhập theo mốc (thẻ tiêu đề, bay camera, phản hồi HUD, `B204` + bốn chỉ số, gỡ Chương 2 cũ).
+- `changes/add-chapter1-first-day/`, `changes/add-character-creation/`, `changes/add-exploration-dialogue-journal/`, `changes/add-save-slots-and-menu/`: các change nền đã triển khai (xem `archive/` khi hoàn tất workflow).
+
+## Tài liệu cũ / không còn là nguồn chuẩn
+
+Các tài liệu sau vẫn được giữ để tra cứu lịch sử và bối cảnh, **không dùng làm hợp đồng triển khai** cho GĐ1–GĐ2 hiện tại vì mô tả mô hình 5 chương, cổng chương, `Q-03..Q-08`, `MG-01/02/04`, `DIA-01`, `AREA-06/07/08` hoặc Chương 2 Hòa nhập đã bị thay thế/tháo bỏ:
+
+- [proposal.md](../proposal.md) và [Nhom13-Proposal.md](../Nhom13-Proposal.md): baseline P0 ban đầu (5 chương, 4 minigame, cổng chương cũ).
+- [docs/ke-hoach-chia-viec-2-nguoi.md](../docs/ke-hoach-chia-viec-2-nguoi.md): kế hoạch chia việc trước khi hợp nhất thành `docs/ke-hoach-gd1-gd2-2-nguoi.md`.
+- Nội dung Chương 2 Hòa nhập trong lịch sử git/change `add-chapter2-integration` (đã xoá): `AREA-06`, `Q-06`, `MG-04`, `DIA-01`, `MEM-03` nguồn CLB cũ, tin Mẹ mở Chương 2/3.
+- [new-proposal.md](../new-proposal.md): GDD 5 giai đoạn đầy đủ — dùng cho bối cảnh GĐ3–GĐ5, không phải hợp đồng milestone GĐ1–GĐ2 (đối chiếu `docs/ke-hoach-gd1-gd2-2-nguoi.md`).
 
 ## Làm việc tiếp theo
 

@@ -11,7 +11,8 @@ namespace HocKyDauTien.Game.Core
         Pause,
         MinigameMove,
         MinigameUI,
-        TextInput
+        TextInput,
+        Cutscene
     }
 
     /// <summary>

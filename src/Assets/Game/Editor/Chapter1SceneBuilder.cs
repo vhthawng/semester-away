@@ -100,21 +100,6 @@ namespace HocKyDauTien.Game.Editor
             hudComponent.Wire(catalog, hudComponent.StudentTitleText, hudComponent.StudentDetailText,
                 null, FindChildButton(canvas.transform, "BtnSaveAndMenu"), objDetailTxt, journalBtn, journalUi);
 
-            var toastTransform = canvas.transform.Find("MemoryToast") as RectTransform;
-            if (toastTransform != null)
-                toastTransform.anchoredPosition = new Vector2(-172f, -80f);
-
-            var bottomHint = UiFactory.CreatePanel("BottomControlsBar", canvas.transform, Color.white, woodBtnNormalSp, false, 1.6f);
-            bottomHint.rectTransform.anchorMin = new Vector2(0.5f, 0f);
-            bottomHint.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            bottomHint.rectTransform.pivot = new Vector2(0.5f, 0f);
-            bottomHint.rectTransform.anchoredPosition = new Vector2(0f, 16f);
-            bottomHint.rectTransform.sizeDelta = new Vector2(680f, 42f);
-            var bhTxt = UiFactory.CreateText("HintText", bottomHint.transform,
-                "WASD: Di chuyển · E: Tương tác · P: Điện thoại · Tab: Sổ · Esc: Tạm dừng",
-                bodyFontBold, 13f, UiTheme.InkOnWood, TextAlignmentOptions.Center);
-            UiFactory.StretchFill(bhTxt.rectTransform, 14f, 4f, 14f, 4f);
-
             // ===== 3. CHAPTER 1 SYSTEMS & OVERLAYS (PHONE, MINIMAP, MG-03 HINT, GATE, PAUSE/MAP) =====
             var ch1Go = new GameObject("Chapter1Systems");
             var ch1Ctrl = ch1Go.AddComponent<Chapter1Controller>();
@@ -127,13 +112,12 @@ namespace HocKyDauTien.Game.Editor
             var hintCtrl = BuildMinigameHintOverlay(canvas.transform, displayBold, bodyFont,
                 woodBtnSelectedSp, greenBtnSp, modalFrameSp, sectionBoxSp);
             var mg03Banner = BuildMg03FeedbackBanner(canvas.transform, bodyFontBold, woodBtnSelectedSp, out var mg03BannerTxt);
-            BuildChapterGateModal(canvas.transform, displayBold, bodyFont, woodBtnNormalSp, greenBtnSp, modalFrameSp, sectionBoxSp,
-                out var gateRoot, out var gateTitle, out var gateBody, out var gateStayBtn, out var gateStayLbl, out var gateProceedBtn);
             var pauseMapUi = BuildPauseAndMapOverlay(canvas.transform, displayFont, displayBold, bodyFontBold,
                 modalFrameSp, sectionBoxSp, slotNormalSp, slotSelectedSp, woodBtnNormalSp, greenBtnSp);
-            pauseHudBtn.onClick.AddListener(pauseMapUi.OpenPause);
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(pauseHudBtn.onClick, pauseMapUi.OpenPause);
 
             mg03.WireReferences(ch1Ctrl, hintCtrl, mg03Banner, mg03BannerTxt);
+            ExplorationHudLayout.Apply(canvas, hasMinimap: true);
 
             // ===== 4. BUILD WORLD ZONES =====
             var quad = SaveOrUpdateAsset(new Mesh
@@ -152,8 +136,7 @@ namespace HocKyDauTien.Game.Editor
 
             ch1Ctrl.WireReferences(
                 explorer, cam, npcVy, dialogueRunner, mg03, phoneUi, pauseMapUi, chalkTraceObj,
-                objTitleTxt, objDetailTxt,
-                gateRoot, gateTitle, gateBody, gateStayBtn, gateStayLbl, gateProceedBtn);
+                objTitleTxt, objDetailTxt);
 
             detector.RefreshRegistry();
 
@@ -189,12 +172,6 @@ namespace HocKyDauTien.Game.Editor
             hallPortal.AddComponent<AreaPortalInteractable>().Configure(
                 "PORTAL_TO_AREA03", "Vào Tòa B — Tầng 1 (AREA-03)", Chapter1Zone.CorridorFloor1,
                 new Vector3(111.8f, 0.0f, 0f), ch1Ctrl);
-
-            // Chapter 1 -> Chapter 2 Gate at Cổng trường
-            var gateGo = new GameObject("Chapter1To2Gate");
-            gateGo.transform.SetParent(root, false);
-            gateGo.transform.position = new Vector3(10.6f, -18.5f, 0f);
-            gateGo.AddComponent<ChapterGateInteractable>().Configure(ch1Ctrl);
         }
 
         // ==================== ZONE B: 3-FLOOR TÒA B CORRIDORS (MG-03) ====================
@@ -506,116 +483,8 @@ namespace HocKyDauTien.Game.Editor
             Sprite modalFrameSp, Sprite sectionBoxSp, Sprite slotSelectedSp,
             Sprite woodBtnSp, Sprite woodSelSp, Sprite greenBtnSp, Sprite phoneIconSp)
         {
-            // Bottom-Right Floating Phone HUD Button with Red Unread Badge
-            var btnPanel = UiFactory.CreatePanel("BtnPhoneHud", canvasRoot, Color.white, woodSelSp, true, 1.5f);
-            btnPanel.rectTransform.anchorMin = new Vector2(1f, 0f);
-            btnPanel.rectTransform.anchorMax = new Vector2(1f, 0f);
-            btnPanel.rectTransform.pivot = new Vector2(1f, 0f);
-            btnPanel.rectTransform.anchoredPosition = new Vector2(-24f, 18f);
-            btnPanel.rectTransform.sizeDelta = new Vector2(78f, 78f);
-            var phoneBtn = btnPanel.gameObject.AddComponent<Button>();
-            phoneBtn.targetGraphic = btnPanel;
-
-            var iconImg = UiFactory.CreateRect("PhoneIconImg", btnPanel.transform).gameObject.AddComponent<Image>();
-            UiFactory.StretchFill(iconImg.rectTransform, 14f, 18f, 14f, 10f);
-            iconImg.sprite = phoneIconSp;
-            iconImg.preserveAspect = true;
-            iconImg.raycastTarget = false;
-
-            var keyLbl = UiFactory.CreateText("PhoneKeyLabel", btnPanel.transform, "[P]", bodyBold, 11.5f, UiTheme.WoodBrown, TextAlignmentOptions.Bottom, FontStyles.Bold);
-            UiFactory.StretchFill(keyLbl.rectTransform, 4f, 3f, 4f, 4f);
-
-            // Red Unread Notification Dot at Top-Right of Phone Icon
-            var redDot = UiFactory.CreatePanel("PhoneRedDot", btnPanel.transform, new Color(0.88f, 0.16f, 0.16f, 1f),
-                AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.RoundedSpritePath), false);
-            redDot.rectTransform.anchorMin = new Vector2(1f, 1f);
-            redDot.rectTransform.anchorMax = new Vector2(1f, 1f);
-            redDot.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            redDot.rectTransform.anchoredPosition = new Vector2(-6f, -6f);
-            redDot.rectTransform.sizeDelta = new Vector2(20f, 20f);
-            var dotNum = UiFactory.CreateText("DotMark", redDot.transform, "1", bodyBold, 11f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(dotNum.rectTransform);
-
-            // Smartphone Modal Overlay
-            var dim = UiFactory.CreatePanel("PhoneModalRoot", canvasRoot, new Color(0.08f, 0.06f, 0.04f, 0.60f), null, true);
-            UiFactory.StretchFill(dim.rectTransform);
-
-            var modal = UiFactory.CreatePanel("PhoneFrame", dim.transform, Color.white, modalFrameSp, true, 1.15f);
-            modal.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            modal.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            modal.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            modal.rectTransform.sizeDelta = new Vector2(760f, 490f);
-
-            var banner = UiFactory.CreateText("PhoneBanner", modal.transform, "ĐIỆN THOẠI SINH VIÊN", displayBold, 23f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            banner.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            banner.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            banner.rectTransform.pivot = new Vector2(0.5f, 1f);
-            banner.rectTransform.anchoredPosition = new Vector2(0f, -44f);
-            banner.rectTransform.sizeDelta = new Vector2(400f, 36f);
-
-            var bodyRt = UiFactory.CreateRect("PhoneBody", modal.transform);
-            UiFactory.StretchFill(bodyRt, 48f, 44f, 48f, 134f);
-
-            // Top Tab Row
-            var tabRow = UiFactory.CreateRect("PhoneTabRow", bodyRt);
-            tabRow.anchorMin = new Vector2(0f, 1f);
-            tabRow.anchorMax = new Vector2(1f, 1f);
-            tabRow.pivot = new Vector2(0.5f, 1f);
-            tabRow.sizeDelta = new Vector2(0f, 44f);
-            var tabHlg = tabRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            tabHlg.spacing = 10f;
-            tabHlg.childControlWidth = true;
-            tabHlg.childControlHeight = true;
-            tabHlg.childForceExpandWidth = false;
-
-            var tabMsgBtn = UiFactory.CreateCozyButton("TabMessages", tabRow, "Tin nhắn (Mẹ)", displayBold, woodSelSp, UiTheme.InkPrimary, out _, 16f, 1.5f, true);
-            tabMsgBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 190f;
-            var tabSchBtn = UiFactory.CreateCozyButton("TabSchedule", tabRow, "Lịch học KHTN", displayBold, woodBtnSp, UiTheme.InkOnWood, out _, 16f, 1.5f, true);
-            tabSchBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 190f;
-
-            var spacer = UiFactory.CreateRect("Spacer", tabRow);
-            spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-
-            var closeBtn = UiFactory.CreateCozyButton("BtnClosePhone", tabRow, "Đóng (P)", displayBold, greenBtnSp, UiTheme.InkOnDark, out _, 16f, 1.5f, true);
-            closeBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 132f;
-
-            var contentArea = UiFactory.CreateRect("PhoneContent", bodyRt);
-            UiFactory.StretchFill(contentArea, 0f, 0f, 0f, 54f);
-
-            // Tab 0: Messages from Mom (FAM-01)
-            var msgBox = UiFactory.CreatePanel("MessagesTabPanel", contentArea, Color.white, sectionBoxSp, false, 1.3f);
-            UiFactory.StretchFill(msgBox.rectTransform);
-            var msgHlg = msgBox.gameObject.AddComponent<HorizontalLayoutGroup>();
-            msgHlg.padding = new RectOffset(18, 18, 16, 16);
-            msgHlg.spacing = 18f;
-            msgHlg.childControlWidth = true;
-            msgHlg.childControlHeight = true;
-            msgHlg.childForceExpandWidth = false;
-
-            var pBox = UiFactory.CreatePanel("MomPortraitFrame", msgBox.transform, Color.white, slotSelectedSp, false, 1.5f);
-            var pLe = pBox.gameObject.AddComponent<LayoutElement>();
-            pLe.preferredWidth = 152f;
-            pLe.preferredHeight = 190f;
-            var momImg = UiFactory.CreateRect("MomPortrait", pBox.transform).gameObject.AddComponent<Image>();
-            UiFactory.StretchFill(momImg.rectTransform, 10f, 10f, 10f, 10f);
-            momImg.preserveAspect = true;
-
-            var msgThread = UiFactory.CreateText("MessageThreadText", msgBox.transform, "", bodyFont, 15.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
-            msgThread.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-
-            // Tab 1: Schedule KHTN
-            var schBox = UiFactory.CreatePanel("ScheduleTabPanel", contentArea, Color.white, sectionBoxSp, false, 1.3f);
-            UiFactory.StretchFill(schBox.rectTransform);
-            var schBody = UiFactory.CreateText("ScheduleBodyText", schBox.transform, "", bodyFont, 16f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
-            UiFactory.StretchFill(schBody.rectTransform, 22f, 18f, 22f, 18f);
-            schBox.gameObject.SetActive(false);
-
-            var ctrl = canvasRoot.gameObject.AddComponent<PhoneOverlayUI>();
-            ctrl.WireReferences(memCatalog, phoneBtn, redDot.gameObject, dim.gameObject,
-                tabMsgBtn, tabMsgBtn.GetComponent<Image>(), tabSchBtn, tabSchBtn.GetComponent<Image>(), closeBtn,
-                msgBox.gameObject, momImg, msgThread, schBox.gameObject, schBody, woodBtnSp, woodSelSp);
-            dim.gameObject.SetActive(false);
-            return ctrl;
+            // Smartphone UI (change refactor-hud-phone-jobs): portrait phone, home screen and three apps.
+            return SmartphoneUiBuilder.Build(canvasRoot, memCatalog, displayBold, bodyFont, bodyBold);
         }
 
         internal static CampusMinimapHud BuildCornerMinimapHud(Transform canvasRoot, TMP_FontAsset bodyBold, Sprite frameSp,
@@ -641,26 +510,35 @@ namespace HocKyDauTien.Game.Editor
                 }
             }
 
-            var root = UiFactory.CreatePanel("CampusMinimapHud", canvasRoot, Color.white, frameSp, false, 1.3f);
-            root.rectTransform.anchorMin = new Vector2(0f, 0f);
-            root.rectTransform.anchorMax = new Vector2(0f, 0f);
-            root.rectTransform.pivot = new Vector2(0f, 0f);
-            root.rectTransform.anchoredPosition = new Vector2(20f, 18f);
-            root.rectTransform.sizeDelta = new Vector2(306f, 186f);
+            var circle = HudIconAssets.Load(HudIconAssets.Circle);
+            var root = UiFactory.CreatePanel("CampusMinimapHud", canvasRoot, new Color(0.93f, 0.73f, 0.27f, 1f), circle, false);
+            ExplorationHudLayout.SetCorner(root.rectTransform, Vector2.one,
+                new Vector2(-ExplorationHudLayout.EdgeMargin, -ExplorationHudLayout.EdgeMargin), ExplorationHudLayout.MinimapSize);
 
-            var title = UiFactory.CreateText("MinimapTitle", root.transform, "Minimap · Cổng trường", bodyBold, 11.5f, UiTheme.WoodBrown, TextAlignmentOptions.Center, FontStyles.Bold);
-            title.rectTransform.anchorMin = new Vector2(0f, 1f);
-            title.rectTransform.anchorMax = new Vector2(1f, 1f);
-            title.rectTransform.pivot = new Vector2(0.5f, 1f);
-            title.rectTransform.anchoredPosition = new Vector2(0f, -6f);
-            title.rectTransform.sizeDelta = new Vector2(-12f, 18f);
+            // Round viewport: the diagram scrolls inside this mask with the player at its centre.
+            var viewport = UiFactory.CreatePanel("Viewport", root.transform, new Color(0.67f, 0.78f, 0.58f, 1f), circle, false);
+            UiFactory.StretchFill(viewport.rectTransform, 5f, 5f, 5f, 5f);
+            viewport.gameObject.AddComponent<UnityEngine.UI.Mask>().showMaskGraphic = true;
 
             // Official Đông Hòa diagram sprite mapped 1:1 to CampusWorldRect [-50..52] x [-24..30]
             var minimapSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.DongHoaMinimapPath);
-            var mapArea = UiFactory.CreatePanel("MapArea", root.transform,
+            var mapArea = UiFactory.CreatePanel("MapArea", viewport.transform,
                 minimapSp != null ? Color.white : new Color(0.67f, 0.78f, 0.58f, 1f), minimapSp, false);
             mapArea.preserveAspect = false;
-            UiFactory.StretchFill(mapArea.rectTransform, 10f, 10f, 10f, 26f);
+            mapArea.rectTransform.anchorMin = mapArea.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            mapArea.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            mapArea.rectTransform.sizeDelta = new Vector2(440f, 233f);
+
+            // Building name under the circle, shown only while the player is inside one.
+            var captionRounded = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.RoundedSpritePath);
+            var caption = UiFactory.CreatePanel("Caption", root.transform, new Color(0.14f, 0.11f, 0.10f, 0.86f), captionRounded, false);
+            caption.rectTransform.anchorMin = caption.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            caption.rectTransform.pivot = new Vector2(0.5f, 1f);
+            caption.rectTransform.anchoredPosition = new Vector2(0f, -4f);
+            caption.rectTransform.sizeDelta = new Vector2(186f, ExplorationHudLayout.CaptionHeight);
+            var title = UiFactory.CreateText("MinimapTitle", caption.transform, "", bodyBold, 11.5f, new Color(0.98f, 0.94f, 0.86f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(title.rectTransform, 6f, 0f, 6f, 0f);
+            caption.gameObject.SetActive(false);
 
             var rounded = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.RoundedSpritePath);
             UnityEngine.UI.Image CreateRingMarker(string markerName, Color innerColor)
@@ -713,7 +591,7 @@ namespace HocKyDauTien.Game.Editor
             objVlg.childControlWidth = true;
             objVlg.childControlHeight = true;
 
-            objTitle = UiFactory.CreateText("ObjectiveTitle", objCard.transform, "Mục tiêu · Chương 1: Ngày đầu", displayBold, 14.5f, UiTheme.WoodBrown, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            objTitle = UiFactory.CreateText("ObjectiveTitle", objCard.transform, "Mục tiêu · Học kỳ 1", displayBold, 14.5f, UiTheme.WoodBrown, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
             objTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
             objDetail = UiFactory.CreateText("ObjectiveDetail", objCard.transform, "", bodyFontBold, 12.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
             objDetail.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
@@ -804,57 +682,6 @@ namespace HocKyDauTien.Game.Editor
             return panel.gameObject;
         }
 
-        internal static void BuildChapterGateModal(Transform canvasRoot, TMP_FontAsset displayBold, TMP_FontAsset bodyFont,
-            Sprite woodBtnSp, Sprite greenBtnSp, Sprite modalFrameSp, Sprite sectionBoxSp,
-            out GameObject root, out TextMeshProUGUI titleTxt, out TextMeshProUGUI bodyTxt,
-            out Button stayBtn, out TextMeshProUGUI stayLbl, out Button proceedBtn)
-        {
-            var dim = UiFactory.CreatePanel("ChapterGateModal", canvasRoot, new Color(0.08f, 0.06f, 0.04f, 0.60f), null, true);
-            UiFactory.StretchFill(dim.rectTransform);
-            root = dim.gameObject;
-
-            var box = UiFactory.CreatePanel("GateBox", dim.transform, Color.white, modalFrameSp, true, 1.15f);
-            box.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            box.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            box.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            box.rectTransform.sizeDelta = new Vector2(700f, 400f);
-
-            var banner = UiFactory.CreateText("GateBanner", box.transform, "CỔNG CHUYỂN CHƯƠNG", displayBold, 23f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            banner.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            banner.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            banner.rectTransform.pivot = new Vector2(0.5f, 1f);
-            banner.rectTransform.anchoredPosition = new Vector2(0f, -36f);
-            banner.rectTransform.sizeDelta = new Vector2(400f, 36f);
-
-            var inner = UiFactory.CreatePanel("GateInner", box.transform, Color.white, sectionBoxSp, false, 1.3f);
-            UiFactory.StretchFill(inner.rectTransform, 44f, 40f, 44f, 108f);
-            var vlg = inner.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(22, 22, 18, 18);
-            vlg.spacing = 12f;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandHeight = false;
-
-            titleTxt = UiFactory.CreateText("GateTitle", inner.transform, "", displayBold, 19.5f, UiTheme.WoodBrown, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            titleTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
-
-            bodyTxt = UiFactory.CreateText("GateBody", inner.transform, "", bodyFont, 15.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
-            bodyTxt.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
-
-            var btnRow = UiFactory.CreateRect("GateBtnRow", inner.transform);
-            btnRow.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
-            var hlg = btnRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 16f;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = true;
-
-            stayBtn = UiFactory.CreateCozyButton("BtnGateStay", btnRow, "Đi dạo thêm", displayBold, woodBtnSp, UiTheme.InkOnWood, out stayLbl, 17f, 1.5f, true);
-            proceedBtn = UiFactory.CreateCozyButton("BtnGateProceed", btnRow, "Sang Chương 2", displayBold, greenBtnSp, UiTheme.InkOnDark, out _, 17f, 1.5f, true);
-
-            dim.gameObject.SetActive(false);
-        }
-
         internal static PauseAndMapOverlayUI BuildPauseAndMapOverlay(Transform canvasRoot,
             TMP_FontAsset displayFont, TMP_FontAsset displayBold, TMP_FontAsset bodyBold,
             Sprite modalFrameSp, Sprite sectionBoxSp, Sprite slotNormalSp, Sprite slotSelectedSp,
@@ -866,7 +693,7 @@ namespace HocKyDauTien.Game.Editor
             pBox.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             pBox.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             pBox.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            pBox.rectTransform.sizeDelta = new Vector2(520f, 380f);
+            pBox.rectTransform.sizeDelta = new Vector2(520f, 440f);
 
             var pBanner = UiFactory.CreateText("PauseBanner", pBox.transform, "TẠM DỪNG", displayFont, 26f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
             pBanner.rectTransform.anchorMin = new Vector2(0.5f, 1f);
@@ -885,7 +712,9 @@ namespace HocKyDauTien.Game.Editor
 
             var resumeBtn = UiFactory.CreateCozyButton("BtnPauseResume", pInner, "Tiếp tục chơi", displayBold, greenBtnSp, UiTheme.InkOnDark, out _, 18f, 1.5f, true);
             var openMapBtn = UiFactory.CreateCozyButton("BtnPauseOpenMap", pInner, "Bản đồ trường", displayBold, woodBtnSp, UiTheme.InkOnWood, out _, 18f, 1.5f, true);
+            var controlsBtn = UiFactory.CreateCozyButton("BtnPauseControls", pInner, "Phím điều khiển", displayBold, woodBtnSp, UiTheme.InkOnWood, out _, 18f, 1.5f, true);
             var saveMenuBtn = UiFactory.CreateCozyButton("BtnPauseSaveMenu", pInner, "Lưu & Về Menu chính", displayBold, woodBtnSp, UiTheme.InkOnWood, out _, 18f, 1.5f, true);
+            var controlsRoot = BuildControlsModal(canvasRoot, displayFont, displayBold, bodyBold, modalFrameSp, sectionBoxSp, greenBtnSp, out var closeControlsBtn);
 
             var mDim = UiFactory.CreatePanel("CampusMapModal", canvasRoot, new Color(0.08f, 0.06f, 0.04f, 0.65f), null, true);
             UiFactory.StretchFill(mDim.rectTransform);
@@ -928,18 +757,17 @@ namespace HocKyDauTien.Game.Editor
             glg.spacing = new Vector2(14f, 14f);
             glg.cellSize = new Vector2(276f, 128f);
 
-            string[] areaIds = { GameIds.AREA_01, GameIds.AREA_02, GameIds.AREA_03, GameIds.AREA_04, GameIds.AREA_05, GameIds.AREA_06 };
+            string[] areaIds = { GameIds.AREA_01, GameIds.AREA_02, GameIds.AREA_03, GameIds.AREA_04, GameIds.AREA_05 };
             string[] areaTitles =
             {
                 "AREA-01\nCổng & Sân trước",
                 "AREA-02\nSân / Hành lang giữa",
                 "AREA-03\nGiảng đường (Tòa B)",
                 "AREA-04\nThư viện",
-                "AREA-05\nCăn-tin",
-                "AREA-06\nVườn Điều / CLB"
+                "AREA-05\nCăn-tin"
             };
-            var nodes = new PauseAndMapOverlayUI.ZoneMapNodeRefs[6];
-            for (int i = 0; i < 6; i++)
+            var nodes = new PauseAndMapOverlayUI.ZoneMapNodeRefs[areaIds.Length];
+            for (int i = 0; i < areaIds.Length; i++)
             {
                 var card = UiFactory.CreatePanel($"Zone_{areaIds[i]}", grid, Color.white, slotNormalSp, false, 1.5f);
                 var cVlg = card.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -962,9 +790,51 @@ namespace HocKyDauTien.Game.Editor
             var ctrl = canvasRoot.gameObject.AddComponent<PauseAndMapOverlayUI>();
             ctrl.WireReferences(pDim.gameObject, resumeBtn, openMapBtn, saveMenuBtn,
                 mDim.gameObject, closeMapBtn, curTxt, targetTxt, nodes, slotNormalSp, slotSelectedSp);
+            ctrl.WireControls(controlsBtn, controlsRoot, closeControlsBtn);
             pDim.gameObject.SetActive(false);
             mDim.gameObject.SetActive(false);
+            controlsRoot.SetActive(false);
             return ctrl;
+        }
+
+        /// <summary>Key list shown from the pause menu (replaces the old bottom controls bar).</summary>
+        internal const string ControlsListText =
+            "<b>WASD / Phím mũi tên</b>   Di chuyển 8 hướng\n" +
+            "<b>Shift</b> (giữ)   Chạy nhanh (tốn Thể lực)\n" +
+            "<b>E</b> hoặc <b>Click chuột</b>   Tương tác, nói chuyện\n" +
+            "<b>P</b>   Mở / đóng Điện thoại\n" +
+            "<b>Tab</b>   Mở / đóng Sổ Kỷ niệm\n" +
+            "<b>Esc</b>   Tạm dừng · đóng bảng đang mở";
+
+        static GameObject BuildControlsModal(Transform canvasRoot, TMP_FontAsset displayFont, TMP_FontAsset displayBold,
+            TMP_FontAsset bodyBold, Sprite modalFrameSp, Sprite sectionBoxSp, Sprite greenBtnSp, out Button closeBtn)
+        {
+            var dim = UiFactory.CreatePanel("ControlsModal", canvasRoot, new Color(0.08f, 0.06f, 0.04f, 0.62f), null, true);
+            UiFactory.StretchFill(dim.rectTransform);
+            var box = UiFactory.CreatePanel("ControlsFrame", dim.transform, Color.white, modalFrameSp, true, 1.15f);
+            box.rectTransform.anchorMin = box.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            box.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            box.rectTransform.sizeDelta = new Vector2(620f, 440f);
+
+            var banner = UiFactory.CreateText("ControlsBanner", box.transform, "PHÍM ĐIỀU KHIỂN", displayFont, 24f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
+            banner.rectTransform.anchorMin = banner.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            banner.rectTransform.pivot = new Vector2(0.5f, 1f);
+            banner.rectTransform.anchoredPosition = new Vector2(0f, -34f);
+            banner.rectTransform.sizeDelta = new Vector2(380f, 36f);
+
+            var inner = UiFactory.CreatePanel("ControlsInner", box.transform, Color.white, sectionBoxSp, false, 1.3f);
+            UiFactory.StretchFill(inner.rectTransform, 44f, 96f, 44f, 100f);
+            var list = UiFactory.CreateText("ControlsList", inner.transform, ControlsListText, bodyBold, 15.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
+            UiFactory.StretchFill(list.rectTransform, 22f, 14f, 22f, 16f);
+            list.lineSpacing = 10f;
+
+            closeBtn = UiFactory.CreateCozyButton("BtnCloseControls", box.transform, "Đóng (về Tạm dừng)", displayBold, greenBtnSp, UiTheme.InkOnDark, out _, 17f, 1.5f, true);
+            var cRt = closeBtn.GetComponent<RectTransform>();
+            cRt.anchorMin = cRt.anchorMax = new Vector2(0.5f, 0f);
+            cRt.pivot = new Vector2(0.5f, 0f);
+            cRt.anchoredPosition = new Vector2(0f, 38f);
+            cRt.sizeDelta = new Vector2(280f, 46f);
+            return dim.gameObject;
         }
 
         // ==================== WORLD HELPERS ====================

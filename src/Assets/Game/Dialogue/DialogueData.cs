@@ -12,6 +12,7 @@ namespace HocKyDauTien.Game.Dialogue
         public int relationshipDelta;
         public string unlockMemoryId = "";
         public string completeQuestId = "";
+        public string highlightHudKey = "";
     }
 
     [Serializable]

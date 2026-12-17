@@ -28,6 +28,9 @@ namespace HocKyDauTien.Game.Editor
     {
         public const string CampusScenePath = "Assets/Game/Scenes/Scene_Campus.unity";
 
+        // Base Y of the VinBus 08 shelter on the south sidewalk (road spans y ≈ -22.2..-19.8).
+        public const float CampusBusStopSouthY = -24.0f;
+
         [MenuItem("Học Kỳ Đầu Tiên/09 - Build Scene_Campus (Member B2)")]
         public static void BuildCampusSceneFromMenu() => BuildCampusScene();
 
@@ -48,6 +51,7 @@ namespace HocKyDauTien.Game.Editor
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Chapter2");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Campus");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Campus/EasterEggs");
+            CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Campus/Vehicles");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Survival");
             RepeatableQuestAssetGenerator.GenerateOrUpdateAll();
 
@@ -55,6 +59,7 @@ namespace HocKyDauTien.Game.Editor
 
             var cam = Camera.main ?? Object.FindAnyObjectByType<Camera>();
             var explorer = Object.FindAnyObjectByType<PlayerExplorer>();
+            var chapter1 = Object.FindAnyObjectByType<Chapter1Controller>();
             var canvasObj = GameObject.Find("Chapter1HudCanvas");
             var canvas = canvasObj != null ? canvasObj.GetComponent<Canvas>() : Object.FindAnyObjectByType<Canvas>();
             var minimapHud = Object.FindAnyObjectByType<CampusMinimapHud>();
@@ -66,44 +71,12 @@ namespace HocKyDauTien.Game.Editor
                 explorer.gameObject.AddComponent<WorldClickInteractor>().Configure(explorer, cam);
             }
 
-            // Reflow top-left / bottom HUD anchors so SurvivalStatsPanel never overlaps Chapter 1 cards
-            var studentCard = canvas.transform.Find("StudentCard") as RectTransform;
-            if (studentCard != null)
-            {
-                studentCard.anchoredPosition = new Vector2(20f, -18f);
-                studentCard.sizeDelta = new Vector2(360f, 70f);
-                var detailTmp = studentCard.Find("StudentDetail")?.GetComponent<TextMeshProUGUI>();
-                if (detailTmp != null) detailTmp.fontSize = 11.2f;
-            }
-
-            var objCard = canvas.transform.Find("ObjectiveCard") as RectTransform;
-            if (objCard != null)
-            {
-                objCard.anchoredPosition = new Vector2(20f, -264f);
-                objCard.sizeDelta = new Vector2(336f, 94f);
-            }
-
-            var memToast = canvas.transform.Find("MemoryToast") as RectTransform;
-            if (memToast != null)
-                memToast.anchoredPosition = new Vector2(-22f, -134f);
-
-            var bottomBar = canvas.transform.Find("BottomControlsBar") as RectTransform;
-            if (bottomBar != null)
-            {
-                bottomBar.anchoredPosition = new Vector2(40f, 16f);
-                bottomBar.sizeDelta = new Vector2(720f, 40f);
-                var hintTxt = bottomBar.Find("HintText")?.GetComponent<TextMeshProUGUI>();
-                if (hintTxt != null)
-                {
-                    hintTxt.text = "WASD (8 hướng) · Shift: Chạy nhanh · E / Click: Tương tác · P: Điện thoại · Tab: Sổ · Esc: Tạm dừng";
-                    hintTxt.fontSize = 12f;
-                }
-            }
-
             // Layer Survival HUD + DayCycle Lighting + Overthinking VFX
             SurvivalHudBuilder.BuildSurvivalOverlayKit(canvas, explorer, cam, out var survivalHud, out _, out _);
+            ExplorationHudLayout.Apply(canvas, hasMinimap: minimapHud != null);
 
             var catalog = AssetDatabase.LoadAssetAtPath<CharacterAppearanceCatalog>(CharacterCreateSceneBuilder.CatalogPath);
+            CharacterCreateSceneBuilder.RefreshRidingSpritesOnCatalog(catalog);
             var displayFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiTheme.DisplayFontPath);
             var displayBold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiTheme.DisplayBoldPath) ?? displayFont;
             var bodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiTheme.FontAssetPath) ?? displayBold;
@@ -135,7 +108,7 @@ namespace HocKyDauTien.Game.Editor
 
             var mgHub = WirePersonAMinigameHub(sysGo, canvas, catalog, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnNormalSp, greenBtnSp, roundedSp, shadowSprite);
-            WirePersonBMinigameHub(sysGo, canvas, displayBold, bodyFont, bodyBold,
+            WirePersonBMinigameHub(sysGo, canvas, catalog, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnNormalSp, greenBtnSp, roundedSp);
 
             ctrl.WireReferences(
@@ -147,11 +120,14 @@ namespace HocKyDauTien.Game.Editor
                 cam.gameObject.AddComponent<AudioListener>();
 
             OpenMainGatePassage();
+            PatchCampusMapVisuals();
             var zoneRoot = BuildCampusExpansionInteractables(ctrl, catalog, bodyBold, shadowSprite, hubModal, beaconDiscSp);
-            BuildAmbientTrafficAndEasterEggs(sysGo, explorer, catalog, bodyBold, shadowSprite, zoneRoot);
+            BuildAmbientTrafficAndEasterEggs(sysGo, explorer, catalog, bodyBold, bodyFont, modalFrameSp, woodBtnNormalSp, shadowSprite, zoneRoot);
 
             if (detector != null)
                 detector.RefreshRegistry();
+
+            StoryOnboardingBuilder.AttachCampus(chapter1, ctrl, minimapHud, explorer, cam, displayBold);
 
             EditorSceneManager.SaveScene(scene, CampusScenePath);
             MainMenuSceneBuilder.RegisterAllBuildScenes();
@@ -196,17 +172,22 @@ namespace HocKyDauTien.Game.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q7-puddle.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-balcony-stage.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-cart.png"),
-                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-bag.png"));
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q8-trash-bag.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-left.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-right.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-sleeve-left.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q1-hand-sleeve-right.png"));
             return mgHub;
         }
 
         static PersonBMinigameHub WirePersonBMinigameHub(
-            GameObject host, Canvas canvas,
+            GameObject host, Canvas canvas, CharacterAppearanceCatalog catalog,
             TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold,
             Sprite modalFrameSp, Sprite sectionBoxSp, Sprite woodBtnNormalSp, Sprite greenBtnSp, Sprite roundedSp)
         {
             const string MgArt = "Assets/Game/Art/Minigames/";
             const string Ch2Art = "Assets/Game/Art/Chapter2/";
+            const string DormArt = "Assets/Game/Art/DormStreet/";
 
             var hub = host.AddComponent<PersonBMinigameHub>();
             hub.WireReferences(
@@ -223,7 +204,21 @@ namespace HocKyDauTien.Game.Editor
                     AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-ice-cubes.png"),
                     AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-peach-tea.png"),
                     AssetDatabase.LoadAssetAtPath<Sprite>(Ch2Art + "ing-mint-leaf.png")
-                });
+                },
+                catalog,
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "bus-shelter-hcmc.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "vinbus-08-hcmc.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "saigon-drink-cart.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "saigon-cafe-table.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "dorm-building-hcmc.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(DormArt + "tile-sidewalk-hcmc-32bit.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-coffee-stage.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-coffee-bag.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-ice-bucket.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-milk-can.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-kettle-pour.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-glass-cup.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-phin-top.png"));
             return hub;
         }
 
@@ -251,13 +246,19 @@ namespace HocKyDauTien.Game.Editor
             AddWorldLabel(idDeskGo.transform, "Tòa Điều Hành · Thẻ SV", labelFont, new Vector3(0f, 1.85f, 0f));
             idDeskGo.AddComponent<StudentIdDeskInteractable>().Configure(ctrl);
 
-            var busStopGo = SpawnStationVisual("Campus_VinBus08Stop", DormArt + "bus-shelter-hcmc.png",
-                new Vector3(0.2f, -21.5f, 0f), 3.4f, true, root);
+            // VinBus 08 stop sits on the far (south) sidewalk across the road, its open side facing the
+            // campus, so the camera sees the back of the shelter. The bus waits in the lane between the
+            // stop and the gate, keeping the original horizontal spacing to the shelter.
+            var busStopGo = SpawnStationVisual("Campus_VinBus08Stop", CampusArt + "bus-shelter-hcmc-back.png",
+                new Vector3(0.2f, CampusBusStopSouthY, 0f), 3.4f, false, root);
+            var busStopCol = busStopGo.AddComponent<BoxCollider2D>();
+            busStopCol.isTrigger = true;
+            busStopCol.size = new Vector2(3.6f, 2.6f);
             AddWorldLabel(busStopGo.transform, "VinBus 08", labelFont, new Vector3(0f, 2.05f, 0f));
             busStopGo.AddComponent<CampusBus08Interactable>().Configure(ctrl);
 
             SpawnStationVisual("Campus_VinBus08_Vehicle", DormArt + "vinbus-08-hcmc.png",
-                new Vector3(4.4f, -22.1f, 0f), 4.0f, false, root);
+                new Vector3(4.4f, -21.65f, 0f), 4.0f, false, root);
 
             // 2. Canteen Hub: Unified RQ-06 Quest + Visual Food/Drink Shop with yellow "!" beacon
             var canteenShopItems = new[]
@@ -401,66 +402,262 @@ namespace HocKyDauTien.Game.Editor
             }
         }
 
+        static void PatchCampusMapVisuals()
+        {
+            // 1b. Open tight fences & barrier colliders near VinBus 08 / Parking Lot 1 corner so player never gets snagged
+            void ClearFenceBlocking(string goName)
+            {
+                var go = GameObject.Find(goName);
+                if (go == null) return;
+                var cols = go.GetComponents<Collider2D>();
+                for (int i = 0; i < cols.Length; i++)
+                    Object.DestroyImmediate(cols[i]);
+            }
+            ClearFenceBlocking("Rao bai xe 1 Nam Dong");
+            ClearFenceBlocking("Rao bai xe 1 Dong");
+            var signGo = GameObject.Find("Bang hieu");
+            if (signGo != null)
+                signGo.transform.position = new Vector3(1.6f, -19.90f, 0f);
+
+            // 2. Extend Duong noi E - Bai xe eastwards so it meets Duong nhua cong - cuoi B4.2 (x=10.6) cleanly with zero grass gap
+            void ExtendRoadStrip(string goName, Vector2 newPos, Vector2 newScale, bool scaleTexture)
+            {
+                var go = GameObject.Find(goName);
+                if (go == null) return;
+                go.transform.position = new Vector3(newPos.x, newPos.y, go.transform.position.z);
+                go.transform.localScale = new Vector3(newScale.x, newScale.y, 1f);
+                if (scaleTexture)
+                {
+                    var mr = go.GetComponent<MeshRenderer>();
+                    if (mr != null && mr.sharedMaterial != null)
+                    {
+                        var matCopy = new Material(mr.sharedMaterial)
+                        {
+                            name = $"CampusExp_{goName}",
+                            mainTextureScale = newScale
+                        };
+                        var savedMat = Chapter1SceneBuilder.SaveOrUpdateAsset(matCopy, $"Assets/Game/Generated/CampusExp_{goName}.mat");
+                        mr.sharedMaterial = savedMat;
+                    }
+                }
+            }
+
+            ExtendRoadStrip("Vien duong noi E - Bai xe", new Vector2(-13.5f, -10.8f), new Vector2(53.0f, 5.2f), false);
+            ExtendRoadStrip("Duong noi E - Bai xe", new Vector2(-13.5f, -10.8f), new Vector2(53.0f, 4.4f), true);
+
+            // 3. Pave extra brick plaza across the western academic courtyard (Tòa A - B - C - D) down to Duong noi E - Bai xe
+            var sanAndLoiDi = GameObject.Find("01 - San va loi di");
+            var groundParent = sanAndLoiDi != null ? sanAndLoiDi.transform : null;
+            var tiledShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/CampusPrototype/Runtime/CampusTiledGround.shader")
+                ?? Shader.Find("Hidden/HocKyDauTien/CampusTiledGround");
+            var quad = Chapter1SceneBuilder.SaveOrUpdateAsset(new Mesh
+            {
+                name = "CampusExpansionQuad",
+                vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) },
+                uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up },
+                triangles = new[] { 0, 2, 1, 0, 3, 2 }
+            }, "Assets/Game/Generated/CampusExpansionQuad.asset");
+
+            Chapter1SceneBuilder.PlaceSolidQuad(groundParent, "CampusExp_WestBrickCurb", new Vector2(-24.5f, -5.6f), new Vector2(45.2f, 6.4f),
+                new Color(0.48f, 0.51f, 0.49f, 1f), -9003, quad);
+            Chapter1SceneBuilder.PlaceTiled(groundParent, "CampusExp_WestBrickPlaza", new Vector2(-24.5f, -5.6f), new Vector2(44.6f, 5.8f),
+                "Assets/CampusPrototype/Art/Tiles/tile-gach-32bit.png", new Vector2(44.6f, 5.8f), new Color(0.95f, 0.90f, 0.80f, 1f),
+                -9002, quad, tiledShader);
+        }
+
         static void BuildAmbientTrafficAndEasterEggs(
             GameObject sysGo,
             PlayerExplorer explorer,
             CharacterAppearanceCatalog catalog,
             TMP_FontAsset labelFont,
+            TMP_FontAsset bodyFont,
+            Sprite modalFrameSp,
+            Sprite woodBtnNormalSp,
             Sprite shadowSprite,
             Transform parentRoot)
         {
             const string MgArt = "Assets/Game/Art/Minigames/";
+            const string VehicleArt = "Assets/Game/Art/Campus/Vehicles/";
             const string EasterArt = "Assets/Game/Art/Campus/EasterEggs/";
 
             var trafficRoot = new GameObject("AmbientTrafficRoot").transform;
             trafficRoot.SetParent(parentRoot, false);
 
-            var motoSprite = AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q12-motorbike-topdown.png");
-            float motoScale = (motoSprite != null && motoSprite.bounds.size.x > 0.01f) ? (0.85f / motoSprite.bounds.size.x) : 0.7f;
+            var motoSideBack = AssetDatabase.LoadAssetAtPath<Sprite>(VehicleArt + "moto-bike-side-back.png");
+            var motoSideFront = AssetDatabase.LoadAssetAtPath<Sprite>(VehicleArt + "moto-bike-side-front.png");
+            var motoUp = AssetDatabase.LoadAssetAtPath<Sprite>(VehicleArt + "moto-bike-up.png");
+            var motoDownFront = AssetDatabase.LoadAssetAtPath<Sprite>(VehicleArt + "moto-bike-down-front.png");
+            var motoParkedSide = AssetDatabase.LoadAssetAtPath<Sprite>(VehicleArt + "moto-parked-side.png");
+            var helmetSide = AssetDatabase.LoadAssetAtPath<Sprite>(VehicleArt + "helmet-side.png");
+            var helmetUp = AssetDatabase.LoadAssetAtPath<Sprite>(VehicleArt + "helmet-up.png");
+            var helmetDown = AssetDatabase.LoadAssetAtPath<Sprite>(VehicleArt + "helmet-down.png");
+            var thoughtBubbleSp = AssetDatabase.LoadAssetAtPath<Sprite>(VehicleArt + "thinking-bubble-32bit.png");
 
+            var motoSprite = motoParkedSide != null
+                ? motoParkedSide
+                : AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q12-motorbike-topdown.png");
+            float motoScale = motoParkedSide != null ? 1.05f : 0.7f;
+
+            // 6 dynamic commuter agents (4 to Bãi giữ xe 1 SW + 2 up Main Spine to Bãi giữ xe 2 NE!)
+            // Every path strictly uses real gates & open lanes (never crosses parking fences or median planters!)
             var commuters = new[]
             {
+                // 1. SW Parking Lot 1 -> around east fence (x=-4.5) -> north boulevard (y=-9.4) -> Tòa C / Library
                 BuildCommuter(
                     "Commuter_ToaC", GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN,
-                    new[] { new Vector3(-34f, -21.0f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-16.0f, -18.5f, 0f) },
-                    new Vector3(-25.5f, -15.7f, 0f),
-                    new[] { new Vector3(-16.0f, -13.0f, 0f), new Vector3(-19.0f, -10.8f, 0f), new Vector3(-19.0f, -0.3f, 0f) },
-                    new[] { new Vector3(-16.0f, -18.5f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(34f, -21.0f, 0f) },
-                    1.0f, 12f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot),
+                    new[] { new Vector3(-38f, -21.0f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-16.0f, -15.7f, 0f) },
+                    new Vector3(-28.5f, -15.7f, 0f),
+                    new[] { new Vector3(-16.0f, -15.7f, 0f), new Vector3(-16.0f, -18.5f, 0f), new Vector3(-4.5f, -18.5f, 0f), new Vector3(-4.5f, -12.1f, 0f), new Vector3(-19.0f, -12.1f, 0f), new Vector3(-19.0f, -6.5f, 0f), new Vector3(-19.0f, -1.3f, 0f) },
+                    new[] { new Vector3(-16.0f, -15.7f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(38f, -21.0f, 0f) },
+                    0.3f, 7.5f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot),
+                // 2. SW Parking Lot 1 -> Tòa D veranda
                 BuildCommuter(
                     "Commuter_ToaD", GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_FIT_CNTT,
-                    new[] { new Vector3(34f, -21.0f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-16.0f, -18.5f, 0f) },
-                    new Vector3(-20.5f, -15.7f, 0f),
-                    new[] { new Vector3(-16.0f, -13.0f, 0f), new Vector3(-7.5f, -10.8f, 0f), new Vector3(-7.5f, -0.3f, 0f) },
-                    new[] { new Vector3(-16.0f, -18.5f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-34f, -21.0f, 0f) },
-                    6.5f, 14f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot),
+                    new[] { new Vector3(38f, -21.0f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-16.0f, -15.7f, 0f) },
+                    new Vector3(-23.0f, -15.7f, 0f),
+                    new[] { new Vector3(-16.0f, -15.7f, 0f), new Vector3(-16.0f, -18.5f, 0f), new Vector3(-4.5f, -18.5f, 0f), new Vector3(-4.5f, -6.5f, 0f), new Vector3(-7.5f, -6.5f, 0f), new Vector3(-7.5f, -1.3f, 0f) },
+                    new[] { new Vector3(-16.0f, -15.7f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-38f, -21.0f, 0f) },
+                    2.4f, 8.0f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot),
+                // 3. SW Parking Lot 1 -> under D-E bridge (x=-1.75) -> Căn-tin patio
                 BuildCommuter(
                     "Commuter_Canteen", GenderId.Male, GameIds.HAIR_MALE_BUZZ, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_BIO_POLO,
-                    new[] { new Vector3(-34f, -21.0f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-16.0f, -18.5f, 0f) },
+                    new[] { new Vector3(-38f, -21.0f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-16.0f, -15.7f, 0f) },
                     new Vector3(-11.0f, -15.7f, 0f),
-                    new[] { new Vector3(-16.0f, -13.0f, 0f), new Vector3(-7.5f, -10.8f, 0f), new Vector3(-12.5f, 7.5f, 0f), new Vector3(-7.5f, 10.6f, 0f) },
-                    new[] { new Vector3(-16.0f, -18.5f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(34f, -21.0f, 0f) },
-                    12.0f, 11f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot)
+                    new[] { new Vector3(-16.0f, -15.7f, 0f), new Vector3(-16.0f, -18.5f, 0f), new Vector3(-4.5f, -18.5f, 0f), new Vector3(-4.5f, -6.5f, 0f), new Vector3(-1.75f, -6.5f, 0f), new Vector3(-1.75f, 6.2f, 0f), new Vector3(-7.5f, 6.2f, 0f), new Vector3(-7.5f, 10.2f, 0f) },
+                    new[] { new Vector3(-16.0f, -15.7f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(38f, -21.0f, 0f) },
+                    4.8f, 7.5f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot),
+                // 4. SW Parking Lot 1 -> Tòa B veranda
+                BuildCommuter(
+                    "Commuter_ToaB", GenderId.Female, GameIds.HAIR_FEMALE_BOB, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN_WHITE,
+                    new[] { new Vector3(38f, -21.0f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-16.0f, -15.7f, 0f) },
+                    new Vector3(-33.5f, -15.7f, 0f),
+                    new[] { new Vector3(-16.0f, -15.7f, 0f), new Vector3(-16.0f, -18.5f, 0f), new Vector3(-4.5f, -18.5f, 0f), new Vector3(-4.5f, -12.1f, 0f), new Vector3(-25.0f, -12.1f, 0f), new Vector3(-25.0f, -5.8f, 0f), new Vector3(-27.8f, -1.0f, 0f) },
+                    new[] { new Vector3(-16.0f, -15.7f, 0f), new Vector3(-16.0f, -21.0f, 0f), new Vector3(-38f, -21.0f, 0f) },
+                    7.2f, 8.0f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot),
+                // 5. Main Gate -> UP Main Spine Road (x=10.6) -> NE Parking Lot 2 -> Nhà Thể Dục (Gym)!
+                BuildCommuter(
+                    "Commuter_Parking2_Gym", GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_JACKET,
+                    new[] { new Vector3(38f, -21.0f, 0f), new Vector3(10.6f, -21.0f, 0f), new Vector3(10.6f, 22.8f, 0f), new Vector3(19.5f, 22.8f, 0f) },
+                    new Vector3(24.5f, 22.8f, 0f),
+                    new[] { new Vector3(18.0f, 22.8f, 0f), new Vector3(10.6f, 22.8f, 0f), new Vector3(10.6f, 7.6f, 0f), new Vector3(24.8f, 7.6f, 0f), new Vector3(24.8f, 10.2f, 0f) },
+                    new[] { new Vector3(19.5f, 22.8f, 0f), new Vector3(10.6f, 22.8f, 0f), new Vector3(10.6f, -21.0f, 0f), new Vector3(-38f, -21.0f, 0f) },
+                    1.2f, 7.5f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot),
+                // 6. Main Gate -> UP Main Spine Road (x=10.6) -> NE Parking Lot 2 -> Tòa B4.2!
+                BuildCommuter(
+                    "Commuter_Parking2_B42", GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_RED_POLO,
+                    new[] { new Vector3(-38f, -21.0f, 0f), new Vector3(10.6f, -21.0f, 0f), new Vector3(10.6f, 22.8f, 0f), new Vector3(19.5f, 22.8f, 0f) },
+                    new Vector3(30.5f, 22.8f, 0f),
+                    new[] { new Vector3(18.0f, 22.8f, 0f), new Vector3(10.6f, 22.8f, 0f), new Vector3(10.6f, 10.8f, 0f), new Vector3(4.0f, 10.8f, 0f) },
+                    new[] { new Vector3(19.5f, 22.8f, 0f), new Vector3(10.6f, 22.8f, 0f), new Vector3(10.6f, -21.0f, 0f), new Vector3(38f, -21.0f, 0f) },
+                    5.6f, 8.0f, motoSprite, motoScale, catalog, shadowSprite, trafficRoot)
             };
 
+            // 20 evenly distributed strolling student pedestrians covering ALL 8 zones of the 102x54 KHTN CS2 campus!
+            // Half have startDelay <= 0.6f so they are ALREADY walking across every region the instant the player enters!
             var pedestrians = new[]
             {
+                // --- ZONE 1: FAR WEST (Tòa A & Tòa B) ---
+                BuildPedestrian(
+                    "Ped_ToaAToB", GenderId.Male, GameIds.HAIR_MALE_BUZZ, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN,
+                    new[] { new Vector3(-43.5f, -1.3f, 0f), new Vector3(-35.5f, -1.3f, 0f), new Vector3(-35.5f, -5.8f, 0f), new Vector3(-25.0f, -5.8f, 0f), new Vector3(-25.0f, -1.3f, 0f) },
+                    0.2f, 4.5f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_WestBackyardLoop", GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_GLASSES, GameIds.SKIN_TAN, GameIds.OUTFIT_FIT_CNTT,
+                    new[] { new Vector3(-42.5f, -9.4f, 0f), new Vector3(-42.5f, -5.8f, 0f), new Vector3(-36.5f, -5.8f, 0f), new Vector3(-36.5f, 5.8f, 0f), new Vector3(-24.75f, 5.8f, 0f) },
+                    0.4f, 5.0f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_NorthBehindAToC", GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_BIO_POLO,
+                    new[] { new Vector3(-41.0f, 5.8f, 0f), new Vector3(-29.0f, 5.8f, 0f), new Vector3(-19.0f, 5.8f, 0f), new Vector3(-13.25f, 5.8f, 0f) },
+                    1.2f, 5.0f, catalog, shadowSprite, trafficRoot),
+
+                // --- ZONE 2: MID-WEST (Tòa C, Tòa D, Cầu nối, Mái vòm Tây) ---
+                BuildPedestrian(
+                    "Ped_LibraryToToaD", GenderId.Female, GameIds.HAIR_FEMALE_BOB, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN_WHITE,
+                    new[] { new Vector3(-24.75f, -1.3f, 0f), new Vector3(-19.0f, -1.3f, 0f), new Vector3(-7.5f, -1.3f, 0f), new Vector3(4.0f, -1.3f, 0f) },
+                    0.3f, 4.5f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_WestCoveredWalkway", GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_JACKET,
+                    new[] { new Vector3(-24.5f, -6.5f, 0f), new Vector3(-16.0f, -6.5f, 0f), new Vector3(-6.5f, -6.5f, 0f), new Vector3(10.6f, -6.5f, 0f) },
+                    0.5f, 4.8f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_UnderBridgeCToCanteen", GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_RED_POLO,
+                    new[] { new Vector3(-13.25f, -1.3f, 0f), new Vector3(-13.25f, 6.2f, 0f), new Vector3(-7.5f, 6.2f, 0f), new Vector3(-7.5f, 10.2f, 0f) },
+                    1.6f, 5.0f, catalog, shadowSprite, trafficRoot),
+
+                // --- ZONE 3: NORTH-CENTER (Căn-tin, Hành lang E-B4.2, Tòa B4.2) ---
+                BuildPedestrian(
+                    "Ped_CanteenToB42", GenderId.Male, GameIds.HAIR_MALE_BUZZ, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_FIT_CNTT,
+                    new[] { new Vector3(-10.5f, 10.2f, 0f), new Vector3(-7.5f, 10.2f, 0f), new Vector3(4.0f, 10.8f, 0f), new Vector3(10.6f, 10.8f, 0f) },
+                    0.2f, 4.5f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_ToaEToB42Corridor", GenderId.Female, GameIds.HAIR_FEMALE_BOB, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN,
+                    new[] { new Vector3(4.0f, 4.2f, 0f), new Vector3(4.0f, 8.6f, 0f), new Vector3(4.0f, 11.2f, 0f), new Vector3(-1.8f, 10.8f, 0f) },
+                    0.5f, 4.8f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_NorthBackyardDToSpine", GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_KHTN_WHITE,
+                    new[] { new Vector3(-18.0f, 6.2f, 0f), new Vector3(-7.5f, 6.2f, 0f), new Vector3(4.0f, 6.2f, 0f), new Vector3(10.6f, 6.2f, 0f) },
+                    2.0f, 5.2f, catalog, shadowSprite, trafficRoot),
+
+                // --- ZONE 4: NORTH-EAST (Nhà Thể Dục, Khu Bắc Hồ, Đường Bãi xe 2) ---
+                BuildPedestrian(
+                    "Ped_GymPatioWalk", GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_BIO_POLO,
+                    new[] { new Vector3(16.5f, 10.2f, 0f), new Vector3(24.8f, 10.2f, 0f), new Vector3(33.5f, 10.2f, 0f), new Vector3(33.5f, 6.8f, 0f) },
+                    0.3f, 4.5f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_SpineToGymPath", GenderId.Male, GameIds.HAIR_MALE_BUZZ, GameIds.EYE_GLASSES, GameIds.SKIN_TAN, GameIds.OUTFIT_RED_POLO,
+                    new[] { new Vector3(10.6f, 16.5f, 0f), new Vector3(10.6f, 7.6f, 0f), new Vector3(24.8f, 7.6f, 0f), new Vector3(24.8f, 10.2f, 0f) },
+                    0.6f, 5.0f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_NorthSpineToParking2", GenderId.Female, GameIds.HAIR_FEMALE_BOB, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_JACKET,
+                    new[] { new Vector3(10.6f, 11.5f, 0f), new Vector3(10.6f, 22.8f, 0f), new Vector3(17.2f, 22.8f, 0f) },
+                    1.5f, 5.0f, catalog, shadowSprite, trafficRoot),
+
+                // --- ZONE 5: CENTER-EAST (Sân Vườn Điều & Lối dạo quanh Hồ Sinh Thái) ---
+                BuildPedestrian(
+                    "Ped_PondNorthAndWest", GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN,
+                    new[] { new Vector3(11.6f, 6.8f, 0f), new Vector3(20.4f, 6.8f, 0f), new Vector3(29.8f, 6.8f, 0f), new Vector3(29.8f, -2.2f, 0f) },
+                    0.2f, 4.5f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_PondSouthStroll", GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN_WHITE,
+                    new[] { new Vector3(11.6f, -4.0f, 0f), new Vector3(20.6f, -4.0f, 0f), new Vector3(29.6f, -4.0f, 0f), new Vector3(29.6f, 4.5f, 0f) },
+                    0.5f, 5.0f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_VuonDieuCenter", GenderId.Male, GameIds.HAIR_MALE_BUZZ, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_FIT_CNTT,
+                    new[] { new Vector3(11.4f, 1.6f, 0f), new Vector3(13.6f, 1.6f, 0f), new Vector3(16.8f, 1.6f, 0f), new Vector3(16.8f, 3.8f, 0f) },
+                    1.8f, 5.0f, catalog, shadowSprite, trafficRoot),
+
+                // --- ZONE 6: FAR EAST (Tòa F, Tòa G, Mái vòm Đông) ---
+                BuildPedestrian(
+                    "Ped_ToaFToGVeranda", GenderId.Female, GameIds.HAIR_FEMALE_BOB, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_RED_POLO,
+                    new[] { new Vector3(29.8f, -1.3f, 0f), new Vector3(36.0f, -1.3f, 0f), new Vector3(46.0f, -1.3f, 0f), new Vector3(46.0f, -6.5f, 0f) },
+                    0.3f, 4.5f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_EastCoveredWalkway", GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_BIO_POLO,
+                    new[] { new Vector3(11.6f, -6.5f, 0f), new Vector3(24.5f, -6.5f, 0f), new Vector3(37.5f, -6.5f, 0f), new Vector3(45.5f, -6.5f, 0f) },
+                    0.4f, 4.8f, catalog, shadowSprite, trafficRoot),
+                BuildPedestrian(
+                    "Ped_FarEastNorthLoop", GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_JACKET,
+                    new[] { new Vector3(39.6f, -1.3f, 0f), new Vector3(39.6f, 5.8f, 0f), new Vector3(34.0f, 9.2f, 0f), new Vector3(24.8f, 9.2f, 0f) },
+                    1.4f, 5.0f, catalog, shadowSprite, trafficRoot),
+
+                // --- ZONE 7 & 8: SOUTH-EAST (Tòa Điều Hành) & WEST BOULEVARD ---
                 BuildPedestrian(
                     "Ped_SpineToAdmin", GenderId.Female, GameIds.HAIR_FEMALE_BOB, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN,
-                    new[] { new Vector3(10.6f, -15.0f, 0f), new Vector3(10.6f, -18.4f, 0f), new Vector3(28.5f, -18.4f, 0f) },
-                    2.0f, 9f, catalog, shadowSprite, trafficRoot),
+                    new[] { new Vector3(11.0f, -14.5f, 0f), new Vector3(11.0f, -19.2f, 0f), new Vector3(28.5f, -19.2f, 0f), new Vector3(28.5f, -11.8f, 0f) },
+                    0.4f, 4.8f, catalog, shadowSprite, trafficRoot),
                 BuildPedestrian(
-                    "Ped_CourtyardToCanteen", GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_GLASSES, GameIds.SKIN_TAN, GameIds.OUTFIT_FIT_CNTT,
-                    new[] { new Vector3(-19.0f, -0.3f, 0f), new Vector3(-12.5f, 7.5f, 0f), new Vector3(-7.5f, 10.6f, 0f) },
-                    5.5f, 10f, catalog, shadowSprite, trafficRoot),
-                BuildPedestrian(
-                    "Ped_HallBToD", GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_BIO_POLO,
-                    new[] { new Vector3(-30.5f, -0.3f, 0f), new Vector3(-19.0f, -3.5f, 0f), new Vector3(-7.5f, -0.3f, 0f) },
-                    8.5f, 11f, catalog, shadowSprite, trafficRoot)
+                    "Ped_BoulevardNorthLane", GenderId.Male, GameIds.HAIR_MALE_BUZZ, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_KHTN_WHITE,
+                    new[] { new Vector3(-37.0f, -9.4f, 0f), new Vector3(-20.0f, -9.4f, 0f), new Vector3(-4.0f, -9.4f, 0f), new Vector3(10.6f, -9.4f, 0f) },
+                    0.5f, 4.8f, catalog, shadowSprite, trafficRoot)
             };
 
             var trafficCtrl = sysGo.AddComponent<CampusAmbientTrafficController>();
             trafficCtrl.ConfigureAgents(commuters, pedestrians);
+            trafficCtrl.ConfigureVisualAssets(
+                catalog,
+                motoSideBack, motoSideFront, motoUp, motoDownFront, motoParkedSide,
+                helmetSide, helmetUp, helmetDown,
+                thoughtBubbleSp, labelFont);
 
             // Aura Farming rainy-day walker (Parking Lot 1 end-to-end)
             var auraVisual = CharacterCreateSceneBuilder.CreateLayeredCharacter(
@@ -490,6 +687,55 @@ namespace HocKyDauTien.Game.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>(EasterArt + "easter-mu-student.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(EasterArt + "easter-t1-faker-wheelchair.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(EasterArt + "easter-ronaldo-student.png"));
+            weatherCtrl.ConfigureDialogueUi(bodyFont, modalFrameSp, woodBtnNormalSp);
+
+            var muFrames = new Sprite[4];
+            var t1Frames = new Sprite[4];
+            var ronaldoFrames = new Sprite[4];
+            for (int f = 0; f < 4; f++)
+            {
+                muFrames[f] = AssetDatabase.LoadAssetAtPath<Sprite>($"{EasterArt}easter-mu-walk-{f}.png");
+                t1Frames[f] = AssetDatabase.LoadAssetAtPath<Sprite>($"{EasterArt}easter-t1-walk-{f}.png");
+                ronaldoFrames[f] = AssetDatabase.LoadAssetAtPath<Sprite>($"{EasterArt}easter-ronaldo-walk-{f}.png");
+            }
+            weatherCtrl.ConfigureWalkFrames(muFrames, t1Frames, ronaldoFrames);
+
+            // Special NPC near Canteen: Phùng Thanh Độ (Độ Mixi) lookalike selling khô gà
+            var doMixiPos = new Vector3(-2.4f, 10.6f, 0f);
+            var doMixiVisual = CharacterCreateSceneBuilder.CreateLayeredCharacter(
+                "NPC_DoMixi_KhoGa", doMixiPos, 1.14f, shadowSprite);
+            doMixiVisual.transform.SetParent(parentRoot, true);
+            if (catalog != null)
+            {
+                doMixiVisual.ApplyProfile(new PlayerProfile
+                {
+                    playerName = "Anh Độ",
+                    gender = GenderId.Male,
+                    hairId = GameIds.HAIR_MALE_BUZZ,
+                    eyeId = GameIds.EYE_GLASSES,
+                    skinId = GameIds.SKIN_TAN,
+                    outfitId = GameIds.OUTFIT_JACKET
+                }, catalog);
+                doMixiVisual.SetPose(0, false, 0);
+                doMixiVisual.SetBaseSortingOrder(Mathf.RoundToInt(-doMixiPos.y * 100f));
+            }
+            var doMixiCol = doMixiVisual.gameObject.AddComponent<BoxCollider2D>();
+            doMixiCol.isTrigger = true;
+            doMixiCol.size = new Vector2(1.8f, 2.0f);
+            doMixiVisual.gameObject.AddComponent<CampusSpecialNpcInteractable>().Configure(
+                "NPC_DOMIXI_KHOGA",
+                "Anh Độ (Bán Khô Gà)",
+                "Nói chuyện với anh bán khô gà (E)",
+                new[]
+                {
+                    "Hế lô các bạn sinh viên KHTN nhé! Làm bịch khô gà lá chanh ăn lấy sức chạy deadline không em ơi?",
+                    "Anh em hay bảo nhìn anh giống Độ Mixi — Tộc trưởng livestream vừa mặn mà lại thương anh em sinh viên tụi mình lắm đấy!"
+                },
+                weatherCtrl);
+            AddWorldLabel(doMixiVisual.transform, "Anh Độ · Khô Gà", labelFont, new Vector3(0f, 1.78f, 0f));
+
+            SpawnStationVisual("Prop_DoMixi_KhoGaStall", "Assets/Game/Art/Campus/canteen-food-counter.png",
+                new Vector3(-2.4f, 10.05f, 0f), 1.35f, false, parentRoot);
         }
 
         static CampusAmbientTrafficController.CommuterAgent BuildCommuter(
@@ -512,6 +758,23 @@ namespace HocKyDauTien.Game.Editor
             motoGo.transform.localScale = new Vector3(motoScale, motoScale, 1f);
             var motoSr = motoGo.AddComponent<SpriteRenderer>();
             motoSr.sprite = motoSprite;
+
+            var frontShieldGo = new GameObject("BikeFrontShield");
+            frontShieldGo.transform.SetParent(motoGo.transform, false);
+            var motoFrontSr = frontShieldGo.AddComponent<SpriteRenderer>();
+            frontShieldGo.SetActive(false);
+
+            if (shadowSprite != null)
+            {
+                var bikeSh = new GameObject("BikeShadow");
+                bikeSh.transform.SetParent(motoGo.transform, false);
+                bikeSh.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+                bikeSh.transform.localScale = new Vector3(1.55f, 0.55f, 1f);
+                var shSr = bikeSh.AddComponent<SpriteRenderer>();
+                shSr.sprite = shadowSprite;
+                shSr.color = new Color(0.06f, 0.07f, 0.09f, 0.45f);
+                shSr.sortingOrder = -8400;
+            }
             motoGo.SetActive(false);
 
             var visual = CharacterCreateSceneBuilder.CreateLayeredCharacter(id, parkSpot, 1.12f, shadowSprite);
@@ -537,6 +800,7 @@ namespace HocKyDauTien.Game.Editor
                 studentVisual = visual,
                 motorbikeGo = motoGo,
                 motorbikeSr = motoSr,
+                motorbikeFrontSr = motoFrontSr,
                 bikeApproachPath = approachPath,
                 parkSpot = parkSpot,
                 walkToBuildingPath = walkToBuildingPath,

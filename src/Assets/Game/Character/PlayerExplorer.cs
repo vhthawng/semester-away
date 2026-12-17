@@ -29,6 +29,8 @@ namespace HocKyDauTien.Game.Character
         [SerializeField] float moveSpeed = 4.8f;
         [SerializeField] float sprintSpeedMultiplier = 1.55f;
         [SerializeField] float sprintStaminaPerSecond = 14f;
+        [SerializeField] float idleRegenDelaySeconds = 1.25f;
+        [SerializeField] float idleStaminaRegenPerSecond = 6.0f;
         [SerializeField] float exhaustedSpeedMultiplier = 0.40f;
         [SerializeField] float overthinkingSpeedMultiplier = 0.50f;
         [SerializeField] float movementSmoothing = 18f;
@@ -46,6 +48,7 @@ namespace HocKyDauTien.Game.Character
         bool flipX;
         PlayerStateId currentState = PlayerStateId.Idle;
         float sprintDustTimer;
+        float idleRegenTimer;
 
         public event Action<PlayerStateId, PlayerStateId> OnStateChanged;
 
@@ -153,6 +156,7 @@ namespace HocKyDauTien.Game.Character
 
             if (nextState == PlayerStateId.Sprint && stats != null)
             {
+                idleRegenTimer = 0f;
                 stats.ModifyStamina(-sprintStaminaPerSecond * deltaTime, "Chạy nhanh");
                 sprintDustTimer -= deltaTime;
                 if (sprintDustTimer <= 0f)
@@ -164,6 +168,16 @@ namespace HocKyDauTien.Game.Character
             else
             {
                 sprintDustTimer = 0f;
+                if (moving || ctx != InputContext.Exploration)
+                {
+                    idleRegenTimer = 0f;
+                }
+                else if (survivalModeEnabled && stats != null && stats.Stamina < stats.MaxStamina)
+                {
+                    idleRegenTimer += deltaTime;
+                    if (idleRegenTimer >= idleRegenDelaySeconds)
+                        stats.ModifyStamina(idleStaminaRegenPerSecond * deltaTime, "");
+                }
             }
             if (visual != null) visual.SetSprintVisual(nextState == PlayerStateId.Sprint);
 

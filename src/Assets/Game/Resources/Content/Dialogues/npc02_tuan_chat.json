@@ -1,0 +1,14 @@
+{
+  "dialogueId": "DIA_NPC02_TUAN_CHAT",
+  "startNodeId": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "speakerId": "NPC-02",
+      "speakerName": "Anh Tuấn (Khóa trên · FIT)",
+      "text": "Rảnh ghé căn tin uống ly trà đào với tụi anh cho mát nha {playerName}. Cần tìm thư viện hay phòng học thì cứ nhìn bản đồ nhỏ góc trái, chấm vàng có dấu <b>!</b> là chỗ cần tới đó!",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}

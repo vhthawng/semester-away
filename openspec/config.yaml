@@ -5,20 +5,22 @@ context: |
   All artifacts must be written in Vietnamese.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
   Project: Học Kỳ Đầu Tiên, Unity/C#, 2D top-down, single-player PC Windows.
-  Read proposal.md and openspec/README.md for the P0 target baseline.
-  openspec/specs describes intended P0 requirements, not implemented behavior.
-  Read openspec/decisions.md and each spec's proposed-design section before planning.
+  Read openspec/README.md and docs/ke-hoach-gd1-gd2-2-nguoi.md for the current GĐ1–GĐ2 plan.
+  new-proposal.md is the 5-phase GDD; GĐ3–GĐ5 are future scope, not implemented now.
+  openspec/specs describes milestone GĐ1–GĐ2 requirements plus future-phase framing.
+  Read openspec/decisions.md and each spec's design-source section before planning.
   Only Requirements are normative; proposed details remain unapproved.
-  Preserve both hometowns, exactly two main NPCs, four minigames, nine memories,
-  three independent save slots, one reunion ending, and no countdown timers.
-  Preserve stable source IDs (Q, MG, MEM, DIA, AREA, NPC, MEC); do not invent content.
-  Do not add P1/P2 features or decide unresolved behavior without user agreement.
-  No Unity project or game implementation existed when this baseline was imported.
+  Preserve both hometowns, exactly two main NPCs, 9 memory pages, 3 independent save slots,
+  MG-03 and the 12 repeatable quests RQ-01..12, and no punishing countdown timers.
+  Preserve stable source IDs (Q-01/Q-02, MG-03, MEM, DIA, AREA-01..05, NPC, RQ, STORY_*);
+  do not invent content. Legacy chapter 2 content (AREA-06, Q-06, MG-04, DIA-01,
+  Chapter2_Integration, chapter gates) is removed and must not return.
+  Do not add GĐ3–GĐ5 features or decide unresolved behavior without user agreement.
 
 rules:
   proposal:
-    - State P0 scope, affected capabilities and relevant unresolved decision IDs.
-    - Reference the root proposal instead of repeating the full game description.
+    - State GĐ1–GĐ2 scope, affected capabilities and relevant unresolved decision IDs.
+    - Reference the current plan in docs/ke-hoach-gd1-gd2-2-nguoi.md instead of repeating the full game description.
   specs:
     - Keep approved requirements separate from unapproved source proposals.
     - Every requirement needs a concrete WHEN/THEN scenario and source traceability.
@@ -49,4 +51,4 @@ rules:
 #         - Keep test summaries concise
 #     archive:
 #       guidance:
-#         - Summarize the archive outcome before finishing
+#         - Summarize the archive outcome before done

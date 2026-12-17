@@ -41,8 +41,9 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         Image throwerHairImg;
         Image throwerEyesImg;
 
-        // Open green urban trash cart in the alley below
+        // Open green urban trash cart in the alley below + attendant NPC
         RectTransform cartRect;
+        UiLayeredCharacterAvatar trashCollectorAvatar;
         float cartCenterX;
         float cartPunchTimer;
 
@@ -137,6 +138,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             var cartVisual = UiFactory.CreatePanel("CartSprite", cartRect, Color.white, cartSp, false);
             cartVisual.preserveAspect = true;
             UiFactory.StretchFill(cartVisual.rectTransform);
+
+            trashCollectorAvatar = UiLayeredCharacterAvatar.Create(cartRect, "TrashCollectorNpc", new Vector2(68f, 78f), shadowSp);
+            var tcRt = trashCollectorAvatar.GetComponent<RectTransform>();
+            tcRt.anchorMin = tcRt.anchorMax = new Vector2(0.5f, 0f);
+            tcRt.anchoredPosition = new Vector2(72f, 2f);
 
             // 4. Dotted Parabolic Trajectory Preview (12 glowing dots for first 60% of flight!)
             previewDots = new RectTransform[PreviewDotCount];
@@ -267,6 +273,17 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 throwerEyesImg.sprite = eyeSide[0];
                 throwerEyesImg.enabled = eyeSide[0] != null;
             }
+
+            trashCollectorAvatar?.ApplyProfile(new PlayerProfile
+            {
+                playerName = "Chú Vệ Sinh",
+                gender = GenderId.Male,
+                hairId = GameIds.HAIR_MALE_SOFT,
+                eyeId = GameIds.EYE_ROUND,
+                skinId = GameIds.SKIN_TAN,
+                outfitId = GameIds.OUTFIT_BIO_POLO
+            }, appearanceCatalog);
+            trashCollectorAvatar?.SetFacing(2, true, 0);
         }
 
         protected override void OnMinigameStart(RepeatableQuestDataSO questData)

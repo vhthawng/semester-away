@@ -112,7 +112,7 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                            Mathf.Abs(reloadedAudio.sfxVolume - 0.90f) < 0.01f,
                         "3 audio volume channels persisted to settings.json accurately");
 
-                    // Seed Slot 1: Bình Định, Ch.2, FIT CNTT, carrying Drink (MG-04) + MEM-01 + NPC-01 lv1
+                    // Seed Slot 1: Bình Định, FIT CNTT, campus save (AREA/Scene_Campus) + MEM-01 + NPC-01 lv1
                     var slot1 = SaveSlotData.CreateNew(1, new PlayerProfile
                     {
                         playerName = "Nguyễn Minh Khôi",
@@ -123,8 +123,7 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                         outfitId = GameIds.OUTFIT_FIT_CNTT,
                         hometown = HometownId.BinhDinh
                     });
-                    slot1.currentChapter = 2;
-                    slot1.carryingItem = CarryingItemId.Drink;
+                    slot1.currentAreaId = GameIds.SCENE_CAMPUS;
                     slot1.TryUnlockMemory(GameIds.MEM_01);
                     slot1.TryApplyRelationshipEvent("Q02_CARE", GameIds.NPC_01, 1);
                     var save1Res = SaveSlotManager.SaveSlot(slot1);
@@ -159,8 +158,10 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                         "3 slots cleanly report Valid / Corrupted / Valid independently");
                     Assert(File.Exists(slot2Path) && !menu.SlotCards[1].continueButton.interactable && !menu.ClickContinueSlot(2),
                         "Corrupted Slot 2 is NOT auto-deleted and blocks Continue without breaking Slot 1 & 3");
-                    Assert(menu.Summaries[0].data.carryingItem == CarryingItemId.Drink && menu.Summaries[0].data.GetRelationshipLevel(GameIds.NPC_01) == 1,
-                        "Reloaded Slot 1 preserves carryingItem (Drink) and NPC-01 relationship without duplication");
+                    Assert(menu.Summaries[0].data.currentAreaId == GameIds.SCENE_CAMPUS
+                        && menu.Summaries[0].data.unlockedMemories.Contains(GameIds.MEM_01)
+                        && menu.Summaries[0].data.GetRelationshipLevel(GameIds.NPC_01) == 1,
+                        "Reloaded Slot 1 preserves campus area, MEM-01, and NPC-01 relationship without duplication");
                     Assert(menu.Summaries[2].data.endingSeen && menu.SlotCards[2].continueLabel.text == "Xem lại kết",
                         "ENDING_SEEN Slot 3 shows Xem lại kết and preserves ending state");
 
@@ -222,16 +223,20 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                     Advance(5);
                     break;
 
-                case 5: // In Chapter2_Integration / Chapter1_FirstDay / GamePlayground: verify Slot 1 loaded with FIT CNTT & Bình Định
+                case 5: // In Scene_Campus / Chapter1_FirstDay / GamePlayground: verify Slot 1 loaded with FIT CNTT & Bình Định
                     string sceneNow = SceneManager.GetActiveScene().name;
-                    if (sceneNow != "Chapter2_Integration" && sceneNow != "Chapter1_FirstDay" && sceneNow != "GamePlayground")
+                    if (sceneNow != "Scene_Campus" && sceneNow != "Chapter1_FirstDay" && sceneNow != "GamePlayground")
                     {
                         if (elapsed > 10.0) { Failures.Add("Gameplay scene did not load on Continue"); Finish(); }
                         return;
                     }
                     if (elapsed < 0.30) return;
                     var hud = UnityEngine.Object.FindAnyObjectByType<CharacterPlaygroundHud>();
-                    Assert(hud != null && hud.StudentTitleText.text == "Nguyễn Minh Khôi" && hud.StudentDetailText.text.Contains("Ô 1") && hud.StudentDetailText.text.Contains("Bình Định"),
+                    // Exploration HUD uses the compact "Tên · Quê" header inside the stats block.
+                    bool headerOk = hud != null && (hud.CompactHeader
+                        ? hud.StudentTitleText.text.StartsWith("Nguyễn Minh Khôi") && hud.StudentTitleText.text.Contains("Bình Định")
+                        : hud.StudentTitleText.text == "Nguyễn Minh Khôi" && hud.StudentDetailText.text.Contains("Ô 1") && hud.StudentDetailText.text.Contains("Bình Định"));
+                    Assert(headerOk,
                         $"Gameplay scene ({sceneNow}) restored Slot 1 accurately ({hud?.StudentTitleText?.text} | {hud?.StudentDetailText?.text})");
                     Finish();
                     break;

@@ -44,6 +44,13 @@ Mọi asset trong thế giới chơi chia sẻ cùng tỉ lệ **`1 đơn vị t
 ## Quy trình thực hiện từng bước
 
 ### Bước 1 — Chuẩn bị ảnh nguồn (từ ảnh tham chiếu của người dùng hoặc sinh mới)
+
+> **Bắt buộc: ảnh nguồn phải là tranh minh họa 2D có chi tiết** (góc nhìn 3/4 Top-Down hoặc mặt đứng có chiều sâu, đổ bóng cel-shading ấm, chuyển sáng tối theo mảng, chất liệu tường/mái/kính, chi tiết lẻ), cùng phong cách với `art/previews/*-v1.png` đã có và kèm tệp `<ten-asset>-v1.prompt.txt` ghi công cụ, ảnh tham chiếu và prompt (xem mẫu `art/previews/hanh-lang-vom-xanh-v1.prompt.txt`).
+>
+> - **Không vẽ ảnh nguồn bằng code** (System.Drawing, hình chữ nhật/bo góc/tròn tô màu phẳng, lưới cửa sổ lặp đều). Script chuyển đổi chỉ chuẩn hóa kích thước, bảng màu, viền và alpha, **không thêm chi tiết**, nên nguồn phẳng cho ra asset kiểu icon vector, lệch phong cách với nhân vật, công trình và cảnh hiện có.
+> - Nếu phiên làm việc không có công cụ sinh ảnh: dừng ở bước này, soạn sẵn `.prompt.txt` (theo mẫu trên, nêu ảnh tham chiếu trong `art/references/`) và nhờ người dùng tạo ảnh nguồn rồi đặt vào `art/previews/`; sau đó mới chạy Bước 2.
+> - Ngoại lệ đã biết, **không dùng làm mẫu**: `art/previews/vinbus-ride/` (cảnh VinBus 08 qua Làng Đại học) có ảnh nguồn vẽ bằng code, được giữ tạm theo quyết định của người dùng; xem `art/previews/vinbus-ride/README.md`.
+
 - Khi người dùng gửi ảnh chụp thực tế (đồng phục, tòa nhà, hành lang, vật thể):
   1. Lưu ảnh gốc (nếu cần giữ lại để đối chiếu) vào `art/references/` (đã gitignore).
   2. Dùng công cụ sinh ảnh tạo sprite minh họa 2D góc nhìn **3/4 Top-Down** (đối với công trình/vật thể/nhân vật) hoặc **phẳng trực diện liền mạch** (đối với tile), nền trắng phẳng `#FFFFFF` hoặc nền xanh tách phông sạch, giữ đúng đặc điểm nhận diện thật (logo khoa, màu áo, kiến trúc mái/cửa).

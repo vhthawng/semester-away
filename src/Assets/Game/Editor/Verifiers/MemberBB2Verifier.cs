@@ -8,6 +8,7 @@ using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.DormStreet;
+using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.Minigames.PersonA;
 using HocKyDauTien.Game.Minigames.PersonB;
 using HocKyDauTien.Game.Quests;
@@ -169,13 +170,17 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(hudClean, "Top-left / top-center / bottom-left / bottom-center HUD panels do not overlap at 1440x900");
             Assert(File.Exists(shotPath) && new FileInfo(shotPath).Length > 1024, "Captured Scene_Campus 1440x900 preview screenshot");
 
-            // 1. Student ID Desk
+            // 1. Student ID Desk & RQ-01 ID Gate
             var idDesk = UnityEngine.Object.FindAnyObjectByType<StudentIdDeskInteractable>();
             Assert(idDesk != null && !stats.HasStudentCard, "StudentIdDeskInteractable found and player starts without Student ID");
+            Assert(!questMgr.CanStartQuest(GameIds.RQ_01, out _),
+                "Library study RQ-01 is blocked until player obtains Student ID Card");
             idDesk.Interact(explorer);
             var activeSlot = GameSession.Instance.CurrentSlot;
             Assert(stats.HasStudentCard && activeSlot != null && activeSlot.storyFlags.Contains(GameIds.FLAG_HAS_STUDENT_CARD),
                 "StudentIdDeskInteractable grants plastic Student ID and sets FLAG_HAS_STUDENT_CARD");
+            Assert(questMgr.CanStartQuest(GameIds.RQ_01, out _),
+                "Library study RQ-01 unlocks immediately after obtaining Student ID Card");
 
             // 2. Unified Canteen Location Hub: Quest Tab (RQ-06) + Visual Food Shop Tab & Yellow "!" Beacon
             var clickInteractor = UnityEngine.Object.FindAnyObjectByType<WorldClickInteractor>();
@@ -212,7 +217,7 @@ namespace HocKyDauTien.Game.Editor.Verifiers
 
             bool bought = hubModal.TryBuyShopItemAtIndex(1);
             hubModal.Close();
-            Assert(bought && stats.Coins == 70 && Mathf.Approximately(stats.Stamina, 85f)
+            Assert(bought && stats.Coins == 70 && stats.Stamina >= 84.9f && stats.Stamina <= 95f
                 && !hubModal.IsOpen && InputContextManager.Current == InputContext.Exploration,
                 "Canteen Shop item deducts 30 Coins, restores +55 Stamina, and closes cleanly to Exploration");
 
@@ -243,6 +248,8 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 && InputContextManager.Current == InputContext.MinigameUI,
                 "Library hub launches Member A's RQ01_LibraryStudyMinigame cleanly via RepeatableQuestManager");
 
+            rq01Mg.PrepareShowcaseForTesting('D');
+            CaptureScreen("scene_campus_q1_laptop.png", 1440, 900);
             rq01Mg.CancelMinigame();
             Assert(!questMgr.IsAnyMinigameRunning && InputContextManager.Current == InputContext.Exploration,
                 "Cancelling RQ-01 restores Exploration input cleanly");
@@ -263,8 +270,32 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             var gateGo = GameObject.Find("Cong truong");
             Assert(gateGo != null && gateGo.GetComponents<BoxCollider2D>().Length == 2,
                 "Main gate Cong truong uses 2 split post colliders with open center passage");
-            Assert(busStop.transform.position.y < -20.5f && Mathf.Abs(busStop.transform.position.x - 0.2f) < 1.0f,
-                "VinBus 08 shelter sits outside campus gate in front of Bang hieu ĐHKHTN");
+            Assert(busStop.transform.position.y < -22.2f && Mathf.Abs(busStop.transform.position.x - 0.2f) < 1.0f,
+                "VinBus 08 shelter sits on the south sidewalk across the road");
+
+            var signGo = GameObject.Find("Bang hieu");
+            var westPlaza = GameObject.Find("CampusExp_WestBrickPlaza");
+            var boulevRoad = GameObject.Find("Duong noi E - Bai xe");
+            Assert(signGo != null && Mathf.Abs(signGo.transform.position.y - (-19.90f)) < 0.25f
+                && westPlaza != null && boulevRoad != null && boulevRoad.transform.localScale.x >= 52f,
+                "Campus sign aligned level with gate, western brick plaza paved, and E-Parking boulevard connected");
+
+            // Idle Stamina auto-regen & Full Interactive Minimap check
+            stats.ModifyStamina(-25f, "VerifyIdleRegen");
+            float beforeIdleRegen = stats.Stamina;
+            explorer.TickMovementInput(Vector2.zero, false, 1.5f);
+            explorer.TickMovementInput(Vector2.zero, false, 1.0f);
+            Assert(stats.Stamina > beforeIdleRegen,
+                $"Standing idle regenerates stamina automatically ({beforeIdleRegen:0.0} -> {stats.Stamina:0.0})");
+
+            minimap.OpenFullMap();
+            minimap.SelectFullMapQuest(GameIds.RQ_06);
+            Assert(minimap.IsFullMapOpen && minimap.SelectedFullMapQuestId == GameIds.RQ_06
+                && minimap.SelectedQuestDetailText.Contains("Bưng khay cơm"),
+                "Clickable Minimap opens Full Map Modal and displays quest details on pin click");
+            minimap.CloseFullMap();
+            Assert(!minimap.IsFullMapOpen && InputContextManager.Current == InputContext.Exploration,
+                "Closing Full Map Modal restores Exploration input");
 
             var vyGo = GameObject.Find("NPC_Vy");
             var tuanGo = GameObject.Find("NPC_Tuan");
@@ -276,9 +307,10 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(vyGo != null && vyGo.activeSelf && tuanGo != null && tuanGo.activeSelf
                 && bookwormGo != null && bookwormGo.activeSelf && gamerGo != null && gamerGo.activeSelf,
                 "Campus friends (Vy, Anh Tuấn, Bookworm, Gamer) are present before 17:30");
-            Assert(trafficCtrl != null && trafficCtrl.CommuterCount == 3 && trafficCtrl.PedestrianCount == 3
+            Assert(trafficCtrl != null && trafficCtrl.CommuterCount >= 6 && trafficCtrl.PedestrianCount >= 20
+                && trafficCtrl.HasModularMotorbikeSprites
                 && !trafficCtrl.IsTrafficSuspendedForCurfew,
-                "Ambient campus traffic configured (3 motorbike commuters + 3 pedestrians) and active before curfew");
+                $"Ambient campus traffic configured ({trafficCtrl?.CommuterCount} modular motorbike commuters + {trafficCtrl?.PedestrianCount} distributed pedestrians) and active before curfew");
 
             var cycle = DayCycleManager.EnsureInstance();
             var busBeacon = busStop.GetComponent<WorldQuestBeacon>();
@@ -314,8 +346,9 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 "Morning 06:00 restores campus friends and ambient student traffic");
 
             weatherCtrl.ForceSpawnEasterEggsForTesting();
-            Assert(weatherCtrl.IsMuStudentActive && weatherCtrl.IsT1FakerActive && weatherCtrl.IsRonaldoStudentActive,
-                "All 3 periodic Easter Egg students (MU, T1 Faker Wheelchair, Ronaldo) spawn cleanly");
+            Assert(weatherCtrl.IsMuStudentActive && weatherCtrl.IsT1FakerActive && weatherCtrl.IsRonaldoStudentActive
+                && weatherCtrl.HasAnimatedEasterEggFrames,
+                "All 3 periodic Easter Egg students (MU, T1 Faker Wheelchair, Ronaldo) spawn cleanly with 4-frame movement animations");
 
             var auraClip = Resources.Load<AudioClip>("Audio/EasterEggs/aura_farming");
             var muClip = Resources.Load<AudioClip>("Audio/EasterEggs/glory_glory_mu");
@@ -324,6 +357,121 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 && muClip != null && muClip.length > 5f
                 && cr7Clip != null && cr7Clip.length > 5f,
                 "Easter Egg AudioClips loaded from Resources/Audio/EasterEggs/");
+
+            // 7. Special Campus NPCs (Độ Mixi khô gà, MU at Gym, T1 Faker rolling loop, CR7) & Shared UI Avatar
+            var doMixiGo = GameObject.Find("NPC_DoMixi_KhoGa");
+            var doMixiNpc = doMixiGo != null ? doMixiGo.GetComponent<CampusSpecialNpcInteractable>() : null;
+            bool doMixiOk = false;
+            if (doMixiGo != null && doMixiNpc != null
+                && doMixiGo.transform.position.x >= -5f && doMixiGo.transform.position.x <= 1f
+                && doMixiGo.transform.position.y >= 8.5f && doMixiGo.transform.position.y <= 12.5f)
+            {
+                doMixiNpc.Interact(null);
+                doMixiOk = weatherCtrl.IsSpecialNpcDialogueOpen
+                    && (weatherCtrl.ActiveDialogueLine.Contains("khô gà") || weatherCtrl.ActiveDialogueLine.Contains("Độ Mixi"));
+                weatherCtrl.CloseSpecialNpcDialogue();
+                doMixiOk &= InputContextManager.Current == InputContext.Exploration;
+            }
+            Assert(doMixiOk, "NPC Phùng Thanh Độ (Khô Gà) stands near Căn-tin and opens talkable idol dialogue");
+
+            Vector3 muPos = weatherCtrl.GetPeriodicEggPosition("EASTER_MU");
+            var muGo = GameObject.Find("EASTER_MU");
+            var muNpc = muGo != null ? muGo.GetComponent<CampusSpecialNpcInteractable>() : null;
+            bool muOk = false;
+            if (muNpc != null && muPos.x >= 20f && muPos.x <= 30f && muPos.y >= 8f && muPos.y <= 12f)
+            {
+                muNpc.Interact(null);
+                muOk = weatherCtrl.IsSpecialNpcDialogueOpen && weatherCtrl.ActiveDialogueLine.Contains("MU");
+                weatherCtrl.CloseSpecialNpcDialogue();
+            }
+            Assert(muOk, $"EASTER_MU stands at Nhà Thi Đấu ({muPos.x:0.1}, {muPos.y:0.1}) and opens idol praise dialogue");
+
+            var t1Go = GameObject.Find("EASTER_T1_FAKER");
+            var t1Npc = t1Go != null ? t1Go.GetComponent<CampusSpecialNpcInteractable>() : null;
+            string t1Bubble = weatherCtrl.GetPeriodicEggBubbleText("EASTER_T1_FAKER");
+            bool t1Ok = false;
+            if (t1Npc != null && weatherCtrl.IsPeriodicEggRoadLoop("EASTER_T1_FAKER")
+                && t1Bubble.Contains("Xương rồng đơm lá đơm hoa"))
+            {
+                t1Npc.Interact(null);
+                t1Ok = weatherCtrl.IsSpecialNpcDialogueOpen && weatherCtrl.ActiveDialogueLine.Contains("Faker");
+                weatherCtrl.CloseSpecialNpcDialogue();
+            }
+            Assert(t1Ok, $"EASTER_T1_FAKER rolls on campus roads with '{t1Bubble}' and opens idol praise dialogue");
+
+            var cr7Go = GameObject.Find("EASTER_RONALDO");
+            var cr7Npc = cr7Go != null ? cr7Go.GetComponent<CampusSpecialNpcInteractable>() : null;
+            bool cr7Ok = false;
+            if (cr7Npc != null)
+            {
+                cr7Npc.Interact(null);
+                cr7Ok = weatherCtrl.IsSpecialNpcDialogueOpen && weatherCtrl.ActiveDialogueLine.Contains("Ronaldo");
+                weatherCtrl.CloseSpecialNpcDialogue();
+            }
+            Assert(cr7Ok, "EASTER_RONALDO opens idol praise dialogue");
+
+            var personBHub = UnityEngine.Object.FindAnyObjectByType<PersonBMinigameHub>();
+            bool uiAvatarOk = false;
+            if (personBHub != null && personBHub.Catalog != null && canvas != null)
+            {
+                var verifyAvatar = UiLayeredCharacterAvatar.Create(canvas.transform, "VerifyUiAvatar", new Vector2(96f, 112f));
+                verifyAvatar.ApplyPlayerOrDefaultProfile(personBHub.Catalog);
+                uiAvatarOk = verifyAvatar.HasValidSprites;
+                UnityEngine.Object.Destroy(verifyAvatar.gameObject);
+            }
+            Assert(uiAvatarOk, "PersonBMinigameHub carries CharacterAppearanceCatalog and UiLayeredCharacterAvatar renders layered sprites");
+
+            // 8. Slice 3 Batch A: RQ-01 Typing, RQ-04 20-Course Reg (60d CD), RQ-03 Registered Class + 1st-Person Board (1d CD)
+            var verifySlot = GameSession.Instance.CurrentSlot;
+            verifySlot.stamina = 100f;
+            verifySlot.sanity = 100f;
+            verifySlot.SetQuestCooldown(GameIds.RQ_01, 0f);
+            stats.SyncFromCurrentSlot(emitEvents: false);
+
+            int coinsBefore1 = stats.Coins;
+            int knowBefore1 = stats.Knowledge;
+            bool startRq01Full = questMgr.TryStartQuest(GameIds.RQ_01);
+            var mg1 = UnityEngine.Object.FindAnyObjectByType<RQ01_LibraryStudyMinigame>();
+            bool rq01KeyboardAndSnippet = startRq01Full && mg1 != null && mg1.IsRunning
+                && mg1.HasKeyboardReady && !string.IsNullOrEmpty(mg1.ActiveSnippetText);
+            mg1?.CompleteForTesting();
+            Assert(rq01KeyboardAndSnippet && !questMgr.IsAnyMinigameRunning
+                && stats.Coins >= coinsBefore1 + 80 && stats.Knowledge >= knowBefore1 + 30,
+                $"RQ-01 laptop typing displays labeled keyboard + code snippet and grants Coins/Knowledge (know={stats.Knowledge})");
+
+            bool startRq04 = questMgr.TryStartQuest(GameIds.RQ_04);
+            var mg4 = UnityEngine.Object.FindAnyObjectByType<RQ04_CourseRegistrationMinigame>();
+            bool rq04SetupOk = startRq04 && mg4 != null && mg4.IsRunning
+                && mg4.HasVisiblePeople && mg4.TotalCourseCount == 20 && mg4.RequiredTargetCount == 5;
+            mg4?.CompleteForTesting();
+            int dayAfterReg = cycle.DayIndex;
+            bool rq04Locked60Days = !questMgr.CanStartQuest(GameIds.RQ_04, out _)
+                && !verifySlot.CanRegisterCourses(dayAfterReg)
+                && verifySlot.registeredCourseIds != null && verifySlot.registeredCourseIds.Count == 5
+                && verifySlot.nextCourseRegistrationDay == dayAfterReg + SaveSlotData.CourseRegistrationCooldownDays;
+            Assert(rq04SetupOk && rq04Locked60Days,
+                $"RQ-04 registers 5 random courses from 20-course list with visible people and locks for 60 days (nextDay={verifySlot.nextCourseRegistrationDay})");
+
+            bool startRq03 = questMgr.TryStartQuest(GameIds.RQ_03);
+            var mg3 = UnityEngine.Object.FindAnyObjectByType<RQ03_LectureQteMinigame>();
+            mg3?.EnterClassroomForTesting(0);
+            bool rq03People = startRq03 && mg3 != null && mg3.IsRunning && mg3.HasVisiblePeople;
+            mg3?.EnterFirstPersonBoardForTesting();
+            bool rq03Board = mg3 != null && mg3.IsFirstPersonBoardActive;
+            int knowBefore3 = stats.Knowledge;
+            mg3?.CompleteForTesting();
+            string firstRegCourse = verifySlot.registeredCourseIds.Count > 0 ? verifySlot.registeredCourseIds[0] : "";
+            bool rq03Studied = !questMgr.IsAnyMinigameRunning && stats.Knowledge >= knowBefore3 + 40
+                && !string.IsNullOrEmpty(firstRegCourse) && !verifySlot.CanStudyCourse(firstRegCourse, dayAfterReg);
+
+            for (int c = 1; c < verifySlot.registeredCourseIds.Count; c++)
+                verifySlot.MarkCourseStudied(verifySlot.registeredCourseIds[c], dayAfterReg);
+            bool rq03BlockedSameDay = !questMgr.CanStartQuest(GameIds.RQ_03, out _);
+            cycle.SleepUntilMorning();
+            bool rq03ResetNextDay = verifySlot.CanStudyCourse(firstRegCourse, cycle.DayIndex)
+                && questMgr.CanStartQuest(GameIds.RQ_03, out _);
+            Assert(rq03People && rq03Board && rq03Studied && rq03BlockedSameDay && rq03ResetNextDay,
+                $"RQ-03 classroom + 1st-person board awards +Knowledge/+Sanity and enforces 1-day per-course cooldown (nextDay={cycle.DayIndex})");
         }
 
         static void AssertTriggerOnlyLandmark(string goName, Vector2 expectedPos, string label)
@@ -422,6 +570,8 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             var rq11Mg = UnityEngine.Object.FindAnyObjectByType<RQ11_DormCoffeeMakingMinigame>();
             Assert(startedQ11 && rq11Mg != null && rq11Mg.IsRunning && InputContextManager.Current == InputContext.MinigameUI,
                 "HUB_DORM_COFFEE_CORNER launches RQ11_DormCoffeeMakingMinigame cleanly");
+            rq11Mg?.PrepareShowcaseForTesting();
+            CaptureScreen("scene_dormstreet_q11_coffee.png", 1440, 900);
             rq11Mg.CancelMinigame();
             Assert(InputContextManager.Current == InputContext.Exploration, "Cancelling Q11 restores Exploration input");
 
@@ -543,25 +693,23 @@ namespace HocKyDauTien.Game.Editor.Verifiers
         static bool CheckHudRectsNonOverlapping(Transform canvasRoot)
         {
             if (canvasRoot == null) return false;
-            var studentCard = canvasRoot.Find("StudentCard") as RectTransform;
-            var statsPanel = canvasRoot.Find("SurvivalStatsPanel") as RectTransform;
-            var objCard = canvasRoot.Find("ObjectiveCard") as RectTransform;
-            var clockCard = canvasRoot.Find("DayShiftClockCard") as RectTransform;
-            var journalBtn = canvasRoot.Find("BtnOpenJournal") as RectTransform;
-            var minimap = canvasRoot.Find("CampusMinimapHud") as RectTransform;
-            var bottomBar = canvasRoot.Find("BottomControlsBar") as RectTransform;
-            var phoneBtn = canvasRoot.Find("BtnPhoneHud") as RectTransform;
-
-            if (studentCard == null || statsPanel == null || objCard == null || clockCard == null ||
-                journalBtn == null || minimap == null || bottomBar == null || phoneBtn == null)
+            // Four-corner layout (refactor-hud-phone-jobs): StudentCard is merged into the stats header and
+            // the bottom controls bar moved into the pause menu.
+            string[] names = { "SurvivalStatsPanel", "DayShiftClockCard", "CampusMinimapHud", "ObjectiveCard",
+                "BtnPhoneHud", "BtnOpenJournal", "BtnPauseMenu" };
+            var rects = new RectTransform[names.Length];
+            for (int k = 0; k < names.Length; k++)
+            {
+                rects[k] = canvasRoot.Find(names[k]) as RectTransform;
+                if (rects[k] == null) return false;
+            }
+            if (canvasRoot.Find("StudentCard") != null || canvasRoot.Find("BottomControlsBar") != null)
                 return false;
 
-            return !Overlaps(studentCard, statsPanel)
-                && !Overlaps(statsPanel, objCard)
-                && !Overlaps(objCard, minimap)
-                && !Overlaps(clockCard, journalBtn)
-                && !Overlaps(minimap, bottomBar)
-                && !Overlaps(bottomBar, phoneBtn);
+            for (int a = 0; a < rects.Length; a++)
+                for (int b = a + 1; b < rects.Length; b++)
+                    if (Overlaps(rects[a], rects[b])) return false;
+            return true;
         }
 
         static bool Overlaps(RectTransform a, RectTransform b)

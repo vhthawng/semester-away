@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HocKyDauTien.Game.Contracts.RepeatableQuestDataSO
   questId: RQ-10
   displayName: "Tr\xE0 \u0111\xE1 v\u1EC9a h\xE8"
-  description: "Ch\u1ECDn th\u1EBB ch\u1EE7 \u0111\u1EC1 b\u1EAFt trend c\xF9ng b\u1EA1n b\xE8 v\xE0 k\u1ECBp thu d\u1ECDn n\xE9 l\u1EF1c l\u01B0\u1EE3ng tu\u1EA7n tra."
+  description: "Ng\u1ED3i gh\u1EBF qu\xE1n tr\xE0 \u0111\xE1 b\u1EAFt trend c\xF9ng b\u1EA1n, \u0111\u1EE9ng d\u1EADy ch\u1EA1y t\u1EDBi VinBus 08 ho\u1EB7c Ph\xF2ng tr\u1ECD n\xE9 Tr\u1EADt t\u1EF1 \u0111\xF4 th\u1ECB."
   mechanicGroup: 2
   inputMode: 0
   staminaCost: 0

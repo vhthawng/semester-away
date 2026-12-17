@@ -1,6 +1,7 @@
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using TMPro;
+using HocKyDauTien.Game.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -33,11 +34,24 @@ namespace HocKyDauTien.Game.Chapter1
         [SerializeField] TextMeshProUGUI mapTargetZoneText;
         [SerializeField] ZoneMapNodeRefs[] mapNodes;
 
+        [Header("Phím điều khiển")]
+        [SerializeField] Button openControlsButton;
+        [SerializeField] GameObject controlsModalRoot;
+        [SerializeField] Button closeControlsButton;
+
         [SerializeField] Sprite normalTileSprite;
         [SerializeField] Sprite activeTileSprite;
 
         public bool IsPauseOpen => pauseModalRoot != null && pauseModalRoot.activeSelf;
         public bool IsMapOpen => mapModalRoot != null && mapModalRoot.activeSelf;
+        public bool IsControlsOpen => controlsModalRoot != null && controlsModalRoot.activeSelf;
+
+        public void WireControls(Button openBtn, GameObject controlsRoot, Button closeBtn)
+        {
+            openControlsButton = openBtn;
+            controlsModalRoot = controlsRoot;
+            closeControlsButton = closeBtn;
+        }
 
         public void WireReferences(
             GameObject pauseRoot, Button resBtn, Button mapBtn, Button saveBtn,
@@ -63,6 +77,13 @@ namespace HocKyDauTien.Game.Chapter1
             if (openMapButton != null) openMapButton.onClick.AddListener(OpenMapFromPause);
             if (saveMenuButton != null) saveMenuButton.onClick.AddListener(SaveAndReturnToMenu);
             if (closeMapButton != null) closeMapButton.onClick.AddListener(CloseMapBackToPause);
+            if (openControlsButton != null) openControlsButton.onClick.AddListener(OpenControlsFromPause);
+            if (closeControlsButton != null) closeControlsButton.onClick.AddListener(CloseControlsBackToPause);
+            if (controlsModalRoot != null) controlsModalRoot.SetActive(false);
+
+            UiModal.CloseOnBackdrop(pauseModalRoot, CloseAll);
+            UiModal.CloseOnBackdrop(mapModalRoot, CloseMapBackToPause);
+            UiModal.CloseOnBackdrop(controlsModalRoot, CloseControlsBackToPause);
 
             if (pauseModalRoot != null) pauseModalRoot.SetActive(false);
             if (mapModalRoot != null) mapModalRoot.SetActive(false);
@@ -76,6 +97,11 @@ namespace HocKyDauTien.Game.Chapter1
             if (IsMapOpen)
             {
                 CloseMapBackToPause();
+                return;
+            }
+            if (IsControlsOpen)
+            {
+                CloseControlsBackToPause();
                 return;
             }
             if (IsPauseOpen)
@@ -96,6 +122,7 @@ namespace HocKyDauTien.Game.Chapter1
             if (openMapButton != null) openMapButton.gameObject.SetActive(allowCampusMap);
 
             if (mapModalRoot != null) mapModalRoot.SetActive(false);
+            UiModal.BringToFront(pauseModalRoot);
             if (pauseModalRoot != null) pauseModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Pause);
         }
@@ -106,6 +133,7 @@ namespace HocKyDauTien.Game.Chapter1
             if (slot != null && slot.currentChapter >= 5) return;
 
             if (pauseModalRoot != null) pauseModalRoot.SetActive(false);
+            UiModal.BringToFront(mapModalRoot);
             if (mapModalRoot != null) mapModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Pause);
             RefreshCampusMap();
@@ -118,8 +146,25 @@ namespace HocKyDauTien.Game.Chapter1
             InputContextManager.SetContext(InputContext.Pause);
         }
 
+        public void OpenControlsFromPause()
+        {
+            if (controlsModalRoot == null) return;
+            if (pauseModalRoot != null) pauseModalRoot.SetActive(false);
+            UiModal.BringToFront(controlsModalRoot);
+            controlsModalRoot.SetActive(true);
+            InputContextManager.SetContext(InputContext.Pause);
+        }
+
+        public void CloseControlsBackToPause()
+        {
+            if (controlsModalRoot != null) controlsModalRoot.SetActive(false);
+            if (pauseModalRoot != null) pauseModalRoot.SetActive(true);
+            InputContextManager.SetContext(InputContext.Pause);
+        }
+
         public void CloseAll()
         {
+            if (controlsModalRoot != null) controlsModalRoot.SetActive(false);
             if (mapModalRoot != null) mapModalRoot.SetActive(false);
             if (pauseModalRoot != null) pauseModalRoot.SetActive(false);
             if (InputContextManager.Current == InputContext.Pause)
@@ -141,36 +186,19 @@ namespace HocKyDauTien.Game.Chapter1
                 ? slot.currentAreaId
                 : GameIds.AREA_01;
 
-            bool q1Done = slot != null && slot.completedQuests.Contains(GameIds.Q_01);
-            bool q2Done = slot != null && slot.completedQuests.Contains(GameIds.Q_02);
-            bool knowsRoom = slot != null && (slot.storyFlags.Contains(GameIds.FLAG_KNOWS_ROOM_B204)
-                || slot.storyFlags.Contains(GameIds.FLAG_READ_SCHEDULE_BOARD) || q2Done);
+            bool firstLessonDone = slot != null && (slot.completedQuests.Contains(GameIds.Q_01)
+                || slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON));
 
             string targetArea = "";
             string targetSummary;
-            if (slot != null && slot.currentChapter >= 2)
+            if (firstLessonDone)
             {
-                targetArea = GameIds.AREA_06;
-                targetSummary = "Khu mục tiêu: AREA-06 Quán nước / Khu sinh hoạt (Chương 2)";
-            }
-            else if (q1Done && q2Done)
-            {
-                targetArea = GameIds.AREA_01;
-                targetSummary = "Khu mục tiêu: AREA-01 Cổng & Sân (Mốc sang Chương 2)";
-            }
-            else if (!q1Done && knowsRoom)
-            {
-                targetArea = GameIds.AREA_03;
-                targetSummary = "Khu mục tiêu: AREA-03 Giảng đường (Tìm phòng B204)";
-            }
-            else if (!q2Done && q1Done)
-            {
-                targetArea = GameIds.AREA_01;
-                targetSummary = "Khu mục tiêu: AREA-01 Cổng & Sân (Gặp bạn cùng lớp Vy)";
+                targetSummary = "Đã xong buổi học đầu tiên — nhận nhiệm vụ lặp lại tại các dấu chấm xanh trên bản đồ nhỏ.";
             }
             else
             {
-                targetSummary = "Mục tiêu chưa chốt một khu — Hỏi Vy hoặc xem Bảng Lịch Học tại AREA-01";
+                targetArea = GameIds.AREA_03;
+                targetSummary = "Khu mục tiêu: AREA-03 Giảng đường Tòa B (Tìm phòng B204 cho buổi học đầu tiên)";
             }
 
             if (mapCurrentZoneText != null)
@@ -206,7 +234,6 @@ namespace HocKyDauTien.Game.Chapter1
             GameIds.AREA_03 => "AREA-03 · Hành lang & Giảng đường",
             GameIds.AREA_04 => "AREA-04 · Thư viện",
             GameIds.AREA_05 => "AREA-05 · Căng tin",
-            GameIds.AREA_06 => "AREA-06 · Khu sinh hoạt CLB",
             _ => areaId
         };
     }

@@ -5,8 +5,8 @@
     {
       "id": "n1",
       "speakerId": "",
-      "speakerName": "Bến xe Miền Đông (TP.HCM)",
-      "text": "Chuyến xe từ Bình Định vừa cập bến! {playerName} xách chiếc balo sờn vai cùng thùng xốp mẹ dán băng keo kỹ lưỡng — bên trong là bánh ít lá gai, nem chợ Huyện và hũ chả cá Quy Nhơn.",
+      "speakerName": "Xóm trọ Làng Đại học Thủ Đức",
+      "text": "Sáng hôm sau ở Thủ Đức, {playerName} khiêng thùng xốp mẹ gói băng keo kỹ lưỡng từ {hometown} lên — bên trong là bánh ít lá gai, nem chợ Huyện và hũ chả cá Quy Nhơn.",
       "nextNodeId": "n2",
       "choices": []
     },
@@ -14,7 +14,7 @@
       "id": "n2",
       "speakerId": "",
       "speakerName": "Ghi chú Tân sinh viên",
-      "text": "Trong balo còn 50 Xu tiền mặt cho ngày đầu. Hãy đi dọc vỉa hè sang phải tới Dãy Phòng Trọ gặp Cô Chủ Trọ nhận chìa khóa, rồi ra Trạm Xe Buýt điện tuyến 08 để đến KHTN Cơ sở 2!",
+      "text": "Trong balo còn 50 Xu tiền mặt cho ngày đầu. Hãy đeo Balo, tới Dãy Phòng Trọ gặp Cô Chủ Trọ nhận chìa khóa P.204, rồi ra Trạm VinBus 08 đi tuyến 08 đến KHTN Cơ sở 2!",
       "nextNodeId": "",
       "choices": [],
       "onFinishEffect": {

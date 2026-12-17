@@ -14,6 +14,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
     /// </summary>
     public sealed class MinigameStageShell : MonoBehaviour
     {
+        RectTransform rootRect;
         RectTransform cardRect;
         RectTransform stageRect;
         Image stageBgImage;
@@ -37,8 +38,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         Action onContinueClicked;
 
         Vector2 cardHomePos;
+        Vector2 cardBaseSize;
+        Vector2 lastParentSize;
         float shakeTimer;
         float shakeIntensity;
+        int resultShownFrame = -1;
 
         public RectTransform StageViewport => stageRect;
         public Image StageBackground => stageBgImage;
@@ -58,42 +62,59 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             Sprite stageBackdropSp,
             Vector2 stageSize)
         {
-            var dim = UiFactory.CreatePanel(objectName, canvasRoot, new Color(0.05f, 0.04f, 0.03f, 0.72f), null, true);
+            var dim = UiFactory.CreatePanel(objectName, canvasRoot, new Color(0.11f, 0.07f, 0.04f, 1f), null, true);
             UiFactory.StretchFill(dim.rectTransform);
             var shell = dim.gameObject.AddComponent<MinigameStageShell>();
+            shell.rootRect = dim.rectTransform;
 
-            // Cozy wooden outer game cabinet frame sized tightly around the 16:9 diorama stage
-            float cardW = stageSize.x + 56f;
-            float cardH = stageSize.y + 114f;
-            var card = UiFactory.CreatePanel("GameCabinetFrame", dim.transform, Color.white, modalFrameSp, false, 1.35f);
+            // Fullscreen-scaled game cabinet frame preserving exact logical stageSize (e.g. 880x495) for all minigame coordinates
+            float cardW = stageSize.x + 28f;
+            float cardH = stageSize.y + 78f;
+            var card = UiFactory.CreatePanel("GameCabinetFrame", dim.transform, new Color(0.16f, 0.10f, 0.06f, 1f), null, false);
             card.rectTransform.anchorMin = card.rectTransform.anchorMax = card.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             card.rectTransform.sizeDelta = new Vector2(cardW, cardH);
             shell.cardRect = card.rectTransform;
+            shell.cardBaseSize = new Vector2(cardW, cardH);
             shell.cardHomePos = Vector2.zero;
 
+            // Sleek top header strip with subtle gold accent divider
+            var headerBar = UiFactory.CreatePanel("HeaderBar", card.transform, new Color(0.13f, 0.08f, 0.05f, 1f), null, false);
+            headerBar.rectTransform.anchorMin = new Vector2(0f, 1f);
+            headerBar.rectTransform.anchorMax = new Vector2(1f, 1f);
+            headerBar.rectTransform.pivot = new Vector2(0.5f, 1f);
+            headerBar.rectTransform.anchoredPosition = Vector2.zero;
+            headerBar.rectTransform.sizeDelta = new Vector2(0f, 64f);
+
+            var headerLine = UiFactory.CreatePanel("HeaderAccentLine", headerBar.transform, new Color(0.78f, 0.58f, 0.26f, 0.60f), null, false);
+            headerLine.rectTransform.anchorMin = new Vector2(0f, 0f);
+            headerLine.rectTransform.anchorMax = new Vector2(1f, 0f);
+            headerLine.rectTransform.pivot = new Vector2(0.5f, 0f);
+            headerLine.rectTransform.anchoredPosition = Vector2.zero;
+            headerLine.rectTransform.sizeDelta = new Vector2(0f, 2f);
+
             // Top compact wooden header bar
-            shell.titleText = UiFactory.CreateText("Title", card.transform, "MINIGAME",
-                displayBold, 21f, UiTheme.BannerGold, TextAlignmentOptions.Left, FontStyles.Bold);
+            shell.titleText = UiFactory.CreateText("Title", headerBar.transform, "MINIGAME",
+                displayBold, 20f, UiTheme.BannerGold, TextAlignmentOptions.Left, FontStyles.Bold);
             shell.titleText.rectTransform.anchorMin = new Vector2(0f, 1f);
             shell.titleText.rectTransform.anchorMax = new Vector2(1f, 1f);
             shell.titleText.rectTransform.pivot = new Vector2(0f, 1f);
-            shell.titleText.rectTransform.anchoredPosition = new Vector2(34f, -18f);
-            shell.titleText.rectTransform.sizeDelta = new Vector2(-220f, 30f);
+            shell.titleText.rectTransform.anchoredPosition = new Vector2(18f, -8f);
+            shell.titleText.rectTransform.sizeDelta = new Vector2(-180f, 28f);
 
-            shell.subtitleText = UiFactory.CreateText("Subtitle", card.transform, "",
-                bodyBold, 13.5f, new Color(0.96f, 0.90f, 0.78f, 1f), TextAlignmentOptions.Left);
+            shell.subtitleText = UiFactory.CreateText("Subtitle", headerBar.transform, "",
+                bodyBold, 12.5f, new Color(0.96f, 0.90f, 0.78f, 1f), TextAlignmentOptions.Left);
             shell.subtitleText.rectTransform.anchorMin = new Vector2(0f, 1f);
             shell.subtitleText.rectTransform.anchorMax = new Vector2(1f, 1f);
             shell.subtitleText.rectTransform.pivot = new Vector2(0f, 1f);
-            shell.subtitleText.rectTransform.anchoredPosition = new Vector2(34f, -48f);
-            shell.subtitleText.rectTransform.sizeDelta = new Vector2(-220f, 22f);
+            shell.subtitleText.rectTransform.anchoredPosition = new Vector2(18f, -37f);
+            shell.subtitleText.rectTransform.sizeDelta = new Vector2(-180f, 20f);
 
-            shell.closeButton = UiFactory.CreateCozyButton("BtnExitMinigame", card.transform, "Thoát (Esc)",
-                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13.5f, 1.4f, true);
+            shell.closeButton = UiFactory.CreateCozyButton("BtnExitMinigame", headerBar.transform, "Thoát (Esc)",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.4f, true);
             var closeRt = shell.closeButton.GetComponent<RectTransform>();
-            closeRt.anchorMin = closeRt.anchorMax = closeRt.pivot = new Vector2(1f, 1f);
-            closeRt.anchoredPosition = new Vector2(-28f, -20f);
-            closeRt.sizeDelta = new Vector2(138f, 38f);
+            closeRt.anchorMin = closeRt.anchorMax = closeRt.pivot = new Vector2(1f, 0.5f);
+            closeRt.anchoredPosition = new Vector2(-16f, 1f);
+            closeRt.sizeDelta = new Vector2(132f, 36f);
             shell.closeButton.onClick.AddListener(() => shell.onCloseClicked?.Invoke());
 
             // 16:9 Clipped Illustrated Stage Viewport (where the full diorama art & animated game objects live!)
@@ -101,7 +122,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             stageGo.transform.SetParent(card.transform, false);
             var sRt = stageGo.GetComponent<RectTransform>();
             sRt.anchorMin = sRt.anchorMax = sRt.pivot = new Vector2(0.5f, 0f);
-            sRt.anchoredPosition = new Vector2(0f, 26f);
+            sRt.anchoredPosition = new Vector2(0f, 10f);
             sRt.sizeDelta = stageSize;
             var sImg = stageGo.GetComponent<Image>();
             sImg.sprite = stageBackdropSp;
@@ -189,7 +210,40 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             shell.resultOverlay.SetActive(false);
 
             dim.gameObject.SetActive(false);
+            shell.FitCardToViewport(force: true);
             return shell;
+        }
+
+        void OnEnable()
+        {
+            FitCardToViewport(force: true);
+        }
+
+        void OnRectTransformDimensionsChange()
+        {
+            FitCardToViewport(force: true);
+        }
+
+        void FitCardToViewport(bool force = false)
+        {
+            if (rootRect == null || cardRect == null || cardBaseSize.x <= 1f || cardBaseSize.y <= 1f) return;
+            Vector2 parentSize = rootRect.rect.size;
+            if (parentSize.x <= 1f || parentSize.y <= 1f)
+            {
+                var parentRt = rootRect.parent as RectTransform;
+                if (parentRt != null) parentSize = parentRt.rect.size;
+            }
+            if (parentSize.x <= 1f || parentSize.y <= 1f)
+            {
+                var scaler = GetComponentInParent<CanvasScaler>();
+                parentSize = scaler != null ? scaler.referenceResolution : new Vector2(1440f, 900f);
+            }
+            if (!force && Vector2.SqrMagnitude(parentSize - lastParentSize) < 0.25f) return;
+
+            lastParentSize = parentSize;
+            float scale = Mathf.Min(parentSize.x / cardBaseSize.x, parentSize.y / cardBaseSize.y);
+            scale = Mathf.Clamp(scale, 0.5f, 3.0f);
+            cardRect.localScale = new Vector3(scale, scale, 1f);
         }
 
         public void SetHeader(string title, string subtitle)
@@ -204,6 +258,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         {
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+            FitCardToViewport(force: true);
             if (resultOverlay != null) resultOverlay.SetActive(false);
             if (introTitleText != null) introTitleText.text = title;
             if (introBodyText != null) introBodyText.text = body;
@@ -220,6 +275,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (introOverlay != null) introOverlay.SetActive(false);
         }
 
+        public void ConfirmResultForTesting()
+        {
+            onContinueClicked?.Invoke();
+        }
+
         public void ShowResult(string rank, Color rankColor, string headline, string details, Action onContinue)
         {
             if (introOverlay != null) introOverlay.SetActive(false);
@@ -227,11 +287,21 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (resultHeadlineText != null) resultHeadlineText.text = headline;
             if (resultDetailsText != null) resultDetailsText.text = details;
             onContinueClicked = onContinue;
+            resultShownFrame = Time.frameCount;
             if (resultOverlay != null)
             {
                 resultOverlay.transform.SetAsLastSibling();
                 resultOverlay.SetActive(true);
             }
+        }
+
+        /// <summary>
+        /// Test-only: presses "Tiếp tục" on the visible result card so automated verifiers
+        /// reach the real completion callback (reward, cooldown, autosave) like a player would.
+        /// </summary>
+        public void ContinueResultForTesting()
+        {
+            if (IsResultVisible) onContinueClicked?.Invoke();
         }
 
         public void HideAll()
@@ -251,6 +321,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
         void Update()
         {
+            FitCardToViewport();
+
             if (shakeTimer > 0f && cardRect != null)
             {
                 shakeTimer -= Time.unscaledDeltaTime;
@@ -267,7 +339,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
             if (IsIntroVisible && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
                 onStartClicked?.Invoke();
-            else if (IsResultVisible && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
+            else if (IsResultVisible && Time.frameCount != resultShownFrame
+                && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
                 onContinueClicked?.Invoke();
         }
     }

@@ -8,8 +8,10 @@ using HocKyDauTien.Game.Exploration;
 using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.Minigames.PersonA;
 using HocKyDauTien.Game.Quests;
+using HocKyDauTien.Game.Story;
 using HocKyDauTien.Game.UI.Survival;
 using TMPro;
+using HocKyDauTien.Game.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -101,6 +103,8 @@ namespace HocKyDauTien.Game.Campus
             if (btnBoardBus != null) btnBoardBus.onClick.AddListener(BoardBusToDorm);
             if (btnCloseBus != null) btnCloseBus.onClick.AddListener(CloseAllModals);
 
+            UiModal.CloseOnBackdrop(canteenModalRoot, CloseAllModals);
+            UiModal.CloseOnBackdrop(busModalRoot, CloseAllModals);
             if (canteenModalRoot != null) canteenModalRoot.SetActive(false);
             if (busModalRoot != null) busModalRoot.SetActive(false);
         }
@@ -170,6 +174,11 @@ namespace HocKyDauTien.Game.Campus
             RefreshFriendsVisibility();
         }
 
+        /// <summary>
+        /// Re-applies the curfew objective line after the onboarding override ends.
+        /// </summary>
+        public void RefreshObjectiveText() => RefreshCurfewObjectiveText();
+
         void CacheCampusFriends()
         {
             campusFriendObjects.Clear();
@@ -197,6 +206,14 @@ namespace HocKyDauTien.Game.Campus
         void RefreshCurfewObjectiveText()
         {
             if (objectiveDetailText == null) return;
+
+            if (StoryObjectiveOverride.HasOverride)
+            {
+                if (objectiveDetailText.text != StoryObjectiveOverride.Detail)
+                    objectiveDetailText.text = StoryObjectiveOverride.Detail;
+                return;
+            }
+
             bool mustReturn = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
             if (mustReturn)
             {
@@ -258,6 +275,7 @@ namespace HocKyDauTien.Game.Campus
         {
             CloseAllModals(resetContext: false);
             RefreshCanteenModalText();
+            UiModal.BringToFront(canteenModalRoot);
             if (canteenModalRoot != null) canteenModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Pause);
         }
@@ -284,6 +302,7 @@ namespace HocKyDauTien.Game.Campus
         {
             CloseAllModals(resetContext: false);
             RefreshBusModalText();
+            UiModal.BringToFront(busModalRoot);
             if (busModalRoot != null) busModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Pause);
         }
@@ -307,6 +326,14 @@ namespace HocKyDauTien.Game.Campus
 
             CloseAllModals();
 
+            // Short skippable ride back through Làng Đại học, then load the dorm street.
+            VinBusRideCutscene.Play(VinBusRideDirection.CampusToDorm,
+                busInfoText != null ? busInfoText.font : null,
+                LoadDormAfterRide);
+        }
+
+        void LoadDormAfterRide()
+        {
             if (Application.CanStreamedLevelBeLoaded(GameIds.SCENE_DORM_STREET))
                 SceneManager.LoadScene(GameIds.SCENE_DORM_STREET);
             else

@@ -6,7 +6,7 @@
       "id": "start",
       "speakerId": "NPC-01",
       "speakerName": "Vy (Bạn cùng lớp)",
-      "text": "Chào {playerName}! Cậu cũng là tân sinh viên KHTN Cơ sở 2 đúng không? Mình là Vy, học cùng lớp sáng nay nè.",
+      "text": "Chào {playerName}! Cậu cũng là tân sinh viên KHTN Cơ sở 2 đúng không? Mình là Vy, học cùng lớp sáng nay nè. Lớp đầu tiên của tụi mình ở phòng B204 — Tầng 2 đó.",
       "nextNodeId": "ask_feeling",
       "choices": []
     },
@@ -14,7 +14,7 @@
       "id": "ask_feeling",
       "speakerId": "NPC-01",
       "speakerName": "Vy (Bạn cùng lớp)",
-      "text": "Ngày đầu lên Thủ Đức rộng quá trời, cậu thấy sao rồi? Lớp đầu tiên của tụi mình ở phòng B204 — Tầng 2 đó.",
+      "text": "Ngày đầu lên Thủ Đức rộng quá trời, cậu thấy sao rồi?",
       "nextNodeId": "",
       "choices": [
         {

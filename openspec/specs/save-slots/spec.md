@@ -2,15 +2,15 @@
 
 ## Purpose
 
-Cho người chơi lưu và tiếp tục ba lượt độc lập, bảo vệ nhân vật, quê và tiến độ trước việc tải nhầm, ghi đè hoặc nhận lại phần thưởng.
+Cho người chơi lưu và tiếp tục ba lượt độc lập tại bất kỳ mốc nào của GĐ1–GĐ2, bảo vệ nhân vật, quê, chỉ số, cooldown nhiệm vụ và Kỷ niệm trước việc tải nhầm, ghi đè hoặc nhận lại phần thưởng.
 
-Nguồn: [GDD](../../../Nhom13-Proposal.md) 4.12, 9.2/9.6, 11.1, 12.3/12.5, 14.1 (F-SAVE). Trạng thái: yêu cầu mục tiêu P0, chưa triển khai.
+Nguồn: [kế hoạch GĐ1–GĐ2](../../../docs/ke-hoach-gd1-gd2-2-nguoi.md) mục I, III.Bước 0 và [decisions.md](../../decisions.md) `D-10`, `D-11`. Trạng thái: yêu cầu milestone GĐ1–GĐ2 (`schemaVersion = 2`, tương thích ngược v1).
 
 ## Requirements
 
 ### Requirement: Ba ô lưu cục bộ độc lập
 
-Game SHALL có đúng ba ô lưu cục bộ; mỗi ô chứa một nhân vật, một quê và tiến độ của một lượt, không phải ba thời điểm lưu cùng lượt.
+Game SHALL có đúng ba ô lưu cục bộ (`slot_1..3.json`, UTF-8) tại thư mục dữ liệu người dùng; mỗi ô chứa một nhân vật, một quê và tiến độ của một lượt, không phải ba thời điểm lưu cùng lượt.
 
 #### Scenario: Hai lượt khác quê
 
@@ -20,27 +20,32 @@ Game SHALL có đúng ba ô lưu cục bộ; mỗi ô chứa một nhân vật, 
 
 ### Requirement: Tự lưu vào đúng ô đang chơi
 
-Game SHALL tự lưu tiến độ vào ô đang chơi, không dùng ô khác làm bản tự lưu của lượt hiện tại.
+Game SHALL tự lưu tiến độ vào ô đang chơi tại các mốc tin cậy (sau xác nhận tạo nhân vật, hoàn tất hội thoại/nhận trang, thắng nhiệm vụ/đặt cooldown, hoàn tất mốc dẫn nhập, ngủ trọ, chuyển cảnh/đóng qua menu), MUST NOT dùng ô khác làm bản tự lưu của lượt hiện tại.
 
 #### Scenario: Tự lưu một lượt
 
-- **GIVEN** người chơi đang ở ô 2 và đến thời điểm tự lưu đã được chốt theo D-10
-- **WHEN** tự lưu thành công
+- **GIVEN** người chơi đang ở ô 2
+- **WHEN** một mốc tự lưu thành công
 - **THEN** chỉ dữ liệu ô 2 được cập nhật; ô 1 và ô 3 không đổi.
 
 ### Requirement: Giữ trạng thái cần để tiếp tục
 
-Game SHALL giữ đúng nhân vật/quê, chương, quest, cờ thắng minigame, sách/ly đang mang, trang, quan hệ, lựa chọn thoại quan trọng và trạng thái kể/kết của từng lượt.
+Game SHALL giữ đúng nhân vật/quê, vị trí/khu an toàn, `currentChapter`/`currentAreaId` tương thích, bốn chỉ số (`coins`, `stamina`, `maxStamina`, `sanity`, `maxSanity`, `knowledge`, `friendlyPoints`), chu kỳ ngày (`dayIndex`, `dayElapsedSeconds`), `hasStudentCard`, `fastTravelDormUnlocked`, `questCooldowns`, cờ dẫn nhập `storyFlags`, trạng thái nhiệm vụ/`wonMinigames`/`carryingItem`, trang Kỷ niệm, quan hệ/sự kiện quan hệ và trạng thái kết thúc của từng lượt.
 
 #### Scenario: Tải trạng thái đã lưu
 
 - **GIVEN** một lượt đã được lưu thành công
 - **WHEN** tải lại lượt đó
-- **THEN** các trạng thái khôi phục nhất quán; thắng MG-02/MG-04 không bị đổi thành đã giao vật hoặc phát thưởng quest sớm.
+- **THEN** các trường chỉ số, chu kỳ ngày, thẻ sinh viên, cờ dẫn nhập, cooldown, trang và quan hệ khôi phục nhất quán; không cộng lặp thưởng hay đặt lại cooldown.
+
+#### Scenario: Tương thích ô lưu v1
+
+- **WHEN** game đọc một tệp lưu `schemaVersion = 1` hợp lệ
+- **THEN** dữ liệu được nâng cấp với giá trị mặc định cho các trường mới và vẫn tải được, không làm hỏng ô khác.
 
 ### Requirement: Xác nhận trước khi thay lượt cũ
 
-Game SHALL yêu cầu xác nhận rõ ô, tên nhân vật và quê trước khi thay lượt có dữ liệu; hành động hủy dữ liệu không được chọn mặc định.
+Game SHALL yêu cầu xác nhận rõ ô, tên nhân vật và quê trước khi thay lượt có dữ liệu; hành động hủy dữ liệu MUST NOT được chọn mặc định.
 
 #### Scenario: Hủy ghi đè
 
@@ -54,7 +59,7 @@ Game SHALL yêu cầu xác nhận rõ ô, tên nhân vật và quê trước khi
 
 ### Requirement: Không tải ô trống như lượt có sẵn
 
-Game SHALL phân biệt ô trống, ô hợp lệ và ô lỗi; không cho Tiếp tục tải một lượt không tồn tại.
+Game SHALL phân biệt ô trống, ô hợp lệ và ô lỗi; MUST NOT cho Tiếp tục tải một lượt không tồn tại.
 
 #### Scenario: Máy chưa có lượt chơi
 
@@ -63,7 +68,7 @@ Game SHALL phân biệt ô trống, ô hợp lệ và ô lỗi; không cho Tiế
 
 ### Requirement: Lỗi một ô không phá ô khác
 
-Game SHALL thông báo đúng ô bị lỗi/không tương thích và không tự xóa, ghi đè hoặc biến dữ liệu lỗi thành ô trống; ô hợp lệ khác vẫn sử dụng được.
+Game SHALL thông báo đúng ô bị lỗi/không tương thích và MUST NOT tự xóa, ghi đè hoặc biến dữ liệu lỗi thành ô trống; ô hợp lệ khác vẫn sử dụng được.
 
 #### Scenario: Một ô không đọc được
 
@@ -73,7 +78,7 @@ Game SHALL thông báo đúng ô bị lỗi/không tương thích và không t�
 
 ### Requirement: Không báo lưu thành công giả
 
-Game SHALL chỉ thông báo thành công khi lưu nhất quán; lỗi ghi phải báo tiến độ mới chưa được lưu, bảo vệ dữ liệu hợp lệ trước đó và cho thử lại.
+Game SHALL ghi an toàn kiểu atomic (`.tmp` rồi thay thế) và chỉ thông báo thành công khi ghi nhất quán; lỗi ghi phải báo tiến độ mới chưa được lưu, bảo vệ dữ liệu hợp lệ trước đó và cho thử lại.
 
 #### Scenario: Không ghi được dữ liệu
 
@@ -82,44 +87,34 @@ Game SHALL chỉ thông báo thành công khi lưu nhất quán; lỗi ghi phả
 
 ### Requirement: Không nhân đôi phần thưởng sau tải
 
-Game SHALL khôi phục cờ hoàn thành cùng phần thưởng đã ghi để tải lại không nhận thêm Kỷ niệm/quan hệ từ sự kiện đã hoàn thành.
+Game SHALL khôi phục cờ hoàn thành/đã nhận cùng phần thưởng đã ghi để tải lại không nhận thêm Kỷ niệm, quan hệ hay chỉ số từ sự kiện đã hoàn thành.
 
-#### Scenario: Tải lại quest đã khép
+#### Scenario: Tải lại sau khi nhận thưởng
 
-- **GIVEN** quest và phần thưởng của nó đã lưu thành công
-- **WHEN** tải lại rồi tương tác NPC/vật của quest đó
-- **THEN** quest giữ hoàn thành, không nhận trang hoặc thay đổi quan hệ lần hai.
+- **GIVEN** một nhiệm vụ/hội thoại và phần thưởng đã lưu thành công
+- **WHEN** tải lại rồi tương tác lại NPC/vật của sự kiện đó
+- **THEN** trạng thái hoàn thành giữ nguyên, không nhận trang, Xu, chỉ số hay thay đổi quan hệ lần hai.
 
-### Requirement: Giữ trạng thái xác nhận cảnh kể
+### Requirement: Tiếp tục đúng cảnh theo ô lưu
 
-Game SHALL lưu ba ID/thứ tự kể, Q-05_DONE và ENDING_SEEN đúng ô, khôi phục theo luật trước/sau xác nhận ở homecoming-ending.
+Game SHALL đưa nút **Tiếp tục** tới đúng cảnh theo dữ liệu ô lưu: cảnh quê/Xóm trọ/trường tương ứng; ô đang ở khuôn viên (`Scene_Campus`, kể cả có `AREA-*` hoặc chưa có Thẻ sinh viên) SHALL mở lại `Scene_Campus`, không đưa về nhầm cảnh cũ hay cảnh Chương 2 đã tháo bỏ. Ô đã ghi nhận kết thúc (`endingSeen`) SHALL giữ nguyên Kỷ niệm/quan hệ/lựa chọn.
 
-#### Scenario: Lưu giữa kể chuyện và danh đề
+#### Scenario: Tiếp tục ô đang ở khuôn viên
 
-- **WHEN** lượt đã xác nhận ba trang được tải lại trước danh đề
-- **THEN** dùng lựa chọn đã lưu để phát lại gia đình đúng quê, chưa tự ghi ENDING_SEEN và không tác động ô khác.
+- **WHEN** người chơi đang ở `Scene_Campus` rồi lưu và bấm Tiếp tục ở màn hình chính
+- **THEN** game mở lại `Scene_Campus` với đúng khu vực và trạng thái dẫn nhập đã lưu.
 
-## Thiết kế đề xuất từ nguồn
+#### Scenario: Ô đã xem kết thúc
 
-[D-10](../../decisions.md#d-10--lưutải-và-vòng-đời-phiên) giữ các chi tiết còn cần xác nhận; bảng 11.1 được trình bày là đề xuất, không tự phê duyệt toàn bộ bằng việc viết spec.
+- **WHEN** người chơi bấm Tiếp tục trên ô đã có `endingSeen`
+- **THEN** game giữ nguyên Kỷ niệm, quan hệ và lựa chọn đã lưu, không reset lượt.
 
-| Mốc đề xuất | Ghi/khôi phục dự kiến |
-| --- | --- |
-| Xác nhận nhân vật | Tên, ngoại hình, quê, bắt đầu chương 1 vào ô chọn |
-| Thắng MG-01/MG-03 | Cờ thắng, quest và MEM-04/MEM-01 cùng sự kiện |
-| Thắng MG-02/MG-04 | Cờ thắng và sách/ly đang mang; tải về điểm an toàn, không bắt chơi lại |
-| Giao sách/ly, khép thoại | Ghi quest, MEM và quan hệ cùng nhau; Q-03/Q-07 khép cùng lúc |
-| Nhận trang/thoại đổi tiến độ/chuyển chương-vùng | Ghi trạng thái nhất quán và điểm tiếp tục hợp lệ |
-| Thoát qua menu | Lưu trạng thái ổn định; nếu lỗi hỏi người chơi trước khi rời dù chưa lưu |
-| Rời minigame chưa thắng | Lượt bắt đầu lại, không giữ phiếu/bước dở, giữ tiến độ trước hoạt động |
-| Đóng đột ngột | Về lần tự lưu thành công gần nhất, không giữ lượt dở |
+## Thiết kế nguồn
 
-- Cần chốt định dạng/đường dẫn file, version dữ liệu, điểm tiếp tục từng scene, cách ghi an toàn và xử lý không tương thích; không tự quyết JSON/PlayerPrefs/ScriptableObject.
-- Bản dự phòng mỗi ô là đề xuất, chưa được cam kết. Không coi giữ dữ liệu hợp lệ đồng nghĩa đã chọn một thuật toán backup.
-- Metadata tên/quê/chương/thời điểm, xác nhận tải, tự chọn ô gần nhất và lưu cài đặt chung cho ứng dụng là đề xuất.
-- Cờ DIA_DONE phụ thuộc D-09; các cờ thoại/quest và điểm quan hệ cụ thể phụ thuộc D-05/D-06.
-- Tiếp tục với ô đã ENDING_SEEN còn mở [D-11](../../decisions.md#d-11--tiếp-tục-sau-kết-thúc); không tự chọn post-game.
+- Cấu trúc trường lưu thực tế: `src/Assets/Game/Contracts/SaveSlotData.cs` (`schemaVersion = 2`, hỗ trợ tối thiểu v1).
+- Định dạng, đường dẫn và mốc tự lưu: [decisions.md](../../decisions.md) `D-10`; cài đặt âm lượng 3 kênh dùng chung tại `settings.json`.
+- Không còn chuyển cảnh sang `Chapter2_Integration` hay cổng chương cũ.
 
 ## Phụ thuộc
 
-[player-character](../player-character/spec.md), [story-progression](../story-progression/spec.md), [minigames](../minigames/spec.md), [memory-journal](../memory-journal/spec.md), [homecoming-ending](../homecoming-ending/spec.md) cùng dùng dữ liệu lượt. Các scenario ở đây cần chạy cho cả hai quê, lỗi ghi/đọc và dữ liệu giữa ba ô khi có build.
+[player-character](../player-character/spec.md), [story-progression](../story-progression/spec.md), [minigames](../minigames/spec.md), [memory-journal](../memory-journal/spec.md), [homecoming-ending](../homecoming-ending/spec.md) cùng dùng dữ liệu lượt. Các scenario cần chạy cho cả hai quê, lỗi ghi/đọc và dữ liệu giữa ba ô khi có build.

@@ -43,8 +43,17 @@ namespace HocKyDauTien.Game.Character
         public Sprite icon;
         public DirectionSpriteSet lightSkin = new DirectionSpriteSet();
         public DirectionSpriteSet tanSkin = new DirectionSpriteSet();
+        public DirectionSpriteSet ridingLightSkin = new DirectionSpriteSet();
+        public DirectionSpriteSet ridingTanSkin = new DirectionSpriteSet();
 
         public DirectionSpriteSet GetForSkin(bool isTan) => isTan ? tanSkin : lightSkin;
+        public DirectionSpriteSet GetRidingForSkin(bool isTan)
+        {
+            var set = isTan ? ridingTanSkin : ridingLightSkin;
+            bool hasSeated = set != null && ((set.side != null && set.side.Length > 0 && set.side[0] != null)
+                || (set.down != null && set.down.Length > 0 && set.down[0] != null));
+            return hasSeated ? set : GetForSkin(isTan);
+        }
     }
 
     [Serializable]

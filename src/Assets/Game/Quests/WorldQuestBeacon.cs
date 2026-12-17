@@ -21,6 +21,11 @@ namespace HocKyDauTien.Game.Quests
         static Sprite runtimeFallbackCircleSprite;
 
         public bool IsBeaconVisible => badgeRoot != null && badgeRoot.activeSelf;
+        public string[] QuestIds => questIds;
+        /// <summary>True while QuestGuidance points at this beacon (badge forced visible and pulsing).</summary>
+        public bool IsGuidedTarget => QuestGuidance.Instance != null && QuestGuidance.Instance.IsGuiding
+            && QuestGuidance.Instance.CurrentTarget == transform;
+        Vector3 baseBadgeScale = Vector3.one;
 
         public void Configure(string[] targetQuestIds, Vector3 localOffset, TMP_FontAsset font, Sprite circleSprite)
         {
@@ -64,6 +69,7 @@ namespace HocKyDauTien.Game.Quests
             float invX = Mathf.Abs(transform.localScale.x) > 0.001f ? 1f / transform.localScale.x : 1f;
             float invY = Mathf.Abs(transform.localScale.y) > 0.001f ? 1f / transform.localScale.y : 1f;
             badgeRoot.transform.localScale = new Vector3(invX, invY, 1f);
+            baseBadgeScale = badgeRoot.transform.localScale;
 
             float baseW = circleSprite != null && circleSprite.bounds.size.x > 0.01f ? circleSprite.bounds.size.x : 1f;
 
@@ -108,6 +114,8 @@ namespace HocKyDauTien.Game.Quests
             GameEventManager.OnDayAdvanced += HandleDayAdvanced;
             GameEventManager.OnQuestCompleted += HandleCompleted;
             GameEventManager.OnStatChanged += HandleStatChanged;
+            QuestGuidance.OnGuidanceChanged += HandleGuidanceChanged;
+            if (badgeRoot != null) baseBadgeScale = badgeRoot.transform.localScale;
             RefreshVisibility();
         }
 
@@ -119,6 +127,8 @@ namespace HocKyDauTien.Game.Quests
             GameEventManager.OnDayAdvanced -= HandleDayAdvanced;
             GameEventManager.OnQuestCompleted -= HandleCompleted;
             GameEventManager.OnStatChanged -= HandleStatChanged;
+            QuestGuidance.OnGuidanceChanged -= HandleGuidanceChanged;
+            if (badgeRoot != null) badgeRoot.transform.localScale = baseBadgeScale;
         }
 
         void Update()
@@ -126,12 +136,22 @@ namespace HocKyDauTien.Game.Quests
             if (badgeRoot == null || !badgeRoot.activeSelf) return;
             float bob = Mathf.Sin(Time.unscaledTime * 3.6f) * 0.09f;
             badgeRoot.transform.localPosition = baseLocalPos + new Vector3(0f, bob, 0f);
+
+            if (IsGuidedTarget)
+            {
+                float pulse = 1f + 0.28f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 9f));
+                badgeRoot.transform.localScale = baseBadgeScale * pulse;
+            }
+            else if (badgeRoot.transform.localScale != baseBadgeScale)
+            {
+                badgeRoot.transform.localScale = baseBadgeScale;
+            }
         }
 
         public void RefreshVisibility()
         {
             if (badgeRoot == null) return;
-            badgeRoot.SetActive(HasAnyReadyQuest());
+            badgeRoot.SetActive(IsGuidedTarget || HasAnyReadyQuest());
         }
 
         public bool HasAnyReadyQuest()
@@ -145,7 +165,7 @@ namespace HocKyDauTien.Game.Quests
             if (questIds == null || questIds.Length == 0) return false;
             if (!Application.isPlaying) return true;
             if (DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep) return false;
-            var slot = GameSession.Instance.CurrentSlot;
+            var slot = GameSession.Instance?.CurrentSlot;
             var stats = PlayerStatsManager.Instance;
             bool overthinking = stats != null && stats.IsOverthinking;
 
@@ -153,6 +173,9 @@ namespace HocKyDauTien.Game.Quests
             {
                 string id = questIds[i];
                 if (string.IsNullOrEmpty(id)) continue;
+
+                if (id == GameIds.RQ_01 && stats != null && !stats.HasStudentCard)
+                    continue;
 
                 float cd = slot != null ? slot.GetQuestCooldown(id) : 0f;
                 if (cd > 0.05f) continue;
@@ -192,6 +215,7 @@ namespace HocKyDauTien.Game.Quests
         }
 
         void HandleCooldown(string _, float __) => RefreshVisibility();
+        void HandleGuidanceChanged(string _) => RefreshVisibility();
         void HandleBoolChanged(bool _) => RefreshVisibility();
         void HandleDayAdvanced(int _) => RefreshVisibility();
         void HandleCompleted(string _, Minigames.Common.MinigameResult __) => RefreshVisibility();

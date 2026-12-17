@@ -2,37 +2,76 @@
 
 ## Purpose
 
-Cung cấp bốn hoạt động ngắn gắn với nơi chốn, hỗ trợ tiến trình và Kỷ niệm bằng quan sát, đối chiếu và thao tác nhẹ, không tạo áp lực thời gian.
+Cung cấp hoạt động ngắn gắn với địa điểm và lặp lại được trong GĐ1–GĐ2: `MG-03` tìm phòng `B204` trong dẫn nhập và 12 nhiệm vụ lặp lại `RQ-01`..`RQ-12` thuộc ba nhóm cơ chế, có thưởng chỉ số và thời gian hồi chiêu theo ô lưu.
 
-Nguồn: [GDD](../../../Nhom13-Proposal.md) 0.3, 4.6, 9.5–9.6, 11.1, 12.3, 14.1 (F-MINI). Trạng thái: yêu cầu mục tiêu P0, chưa triển khai.
+Nguồn: [kế hoạch GĐ1–GĐ2](../../../docs/ke-hoach-gd1-gd2-2-nguoi.md) mục III.A4, III.B1, III.B4. Trạng thái: yêu cầu milestone GĐ1–GĐ2.
 
 ## Requirements
 
-### Requirement: Bốn hoạt động đúng phạm vi
+### Requirement: MG-03 tìm phòng B204
 
-Game SHALL có MG-03 tìm phòng, MG-04 pha nước, MG-02 tìm sách trên đường chính; MG-01 bưng món là nội dung tùy chọn P0.
+Game SHALL có `MG-03` là hoạt động tìm đúng phòng trong Tòa B: người chơi biết phòng mục tiêu `B204` (Tầng 2) từ bảng/lịch học hoặc NPC, chọn cửa đúng để vào buổi học đầu tiên. Chọn sai cửa hoặc sai tầng SHALL hiện phản hồi bằng chữ và cho thử lại tại chỗ; không có game over.
 
-#### Scenario: Đường chính và nội dung phụ
+#### Scenario: Mở gợi ý MG-03
 
-- **WHEN** người chơi đi hết đường chính rồi kiểm tra tuyến căng tin tùy chọn
-- **THEN** có đủ bốn loại hoạt động; bỏ bưng món không chặn hoàn thành truyện.
+- **WHEN** người chơi bấm nút Gợi ý khi đang ở Tòa B
+- **THEN** gợi ý mở ngay không phạt, không đặt lại vị trí; đóng gợi ý giữ nguyên trạng thái và vị trí hiện tại.
 
-### Requirement: Không có hạn giờ
+#### Scenario: Chọn đúng cửa B204
 
-Game SHALL không hiển thị đồng hồ đếm ngược, trạng thái đến muộn hoặc thất bại vì hết giờ trong cả bốn minigame.
+- **WHEN** người chơi ở Tầng 2 Tòa B và chọn cửa `B204`
+- **THEN** buổi học đầu tiên bắt đầu; hoàn tất hội thoại ghi `MG-03`, `Q-01`, `MEM-01`, `STORY_FIRST_LESSON` và bật vết phấn `"Chào lớp mới!"`.
 
-#### Scenario: Đọc chậm hoặc đứng chờ
+### Requirement: Đủ 12 nhiệm vụ lặp lại theo ba nhóm cơ chế
 
-- **WHEN** người chơi dành hơn thời lượng dự kiến để quan sát/đọc trong một minigame bất kỳ
-- **THEN** hoạt động vẫn tiếp tục, không mất lượt/phần thưởng vì chậm.
+Game SHALL có đủ 12 nhiệm vụ lặp lại `RQ-01`..`RQ-12` thuộc ba nhóm: **Timing & Rhythm** (`RQ-01`..`RQ-04`), **Physics & Movement** (`RQ-05`..`RQ-08`) và **Quản lý & Giải đố** (`RQ-09`..`RQ-12`). Mỗi nhiệm vụ SHALL có cấu hình `RepeatableQuestDataSO` gồm ID, tên, mô tả, nhóm cơ chế, chế độ đầu vào, chi phí Thể lực, cooldown và các phần thưởng chỉ số.
+
+#### Scenario: Danh sách nhiệm vụ đầy đủ
+
+- **WHEN** người chơi khám phá khuôn viên và Xóm trọ ở GĐ2
+- **THEN** tìm thấy đủ 12 điểm nhận nhiệm vụ tương ứng 12 minigame đã triển khai, mỗi điểm hiển thị trạng thái Sẵn sàng, Đang hồi chiêu `mm:ss` hoặc Khóa do Overthinking/thiếu Thể lực.
+
+#### Scenario: Chạy một nhiệm vụ nhóm Timing & Rhythm
+
+- **WHEN** người chơi bắt đầu `RQ-01` Học bài Thư viện hoặc `RQ-02`..`RQ-04`
+- **THEN** minigame mở đúng giao diện và cơ chế nhóm (thanh trượt/nhịp phím/nốt QTE/cửa sổ đăng ký); thắng lượt cộng phần thưởng theo cấu hình, đặt cooldown và trả ngữ cảnh khám phá.
+
+#### Scenario: Chạy một nhiệm vụ nhóm Physics & Movement
+
+- **WHEN** người chơi bắt đầu `RQ-05` Tìm phòng học, `RQ-06` Bưng khay cơm Căn-tin, `RQ-07` Đón xe buýt giờ chót hoặc `RQ-08` Dọn phòng & Đổ rác
+- **THEN** minigame mô phỏng di chuyển/vật lý nhóm (mê cung né sinh viên, giữ thăng bằng khay, runner né chướng ngại/vũng nước, ném túi rác); thắng/đạt mục tiêu cộng thưởng, cooldown và trở về khám phá.
+
+#### Scenario: Chạy một nhiệm vụ nhóm Quản lý & Giải đố
+
+- **WHEN** người chơi bắt đầu `RQ-09` Làm quen bạn mới, `RQ-10` Trà đá vỉa hè, `RQ-11` Pha chế cà phê trọ hoặc `RQ-12` Xếp xe bãi giữ xe
+- **THEN** minigame mở đúng cơ chế nhóm (chọn câu theo Tag, thẻ hội thoại kèm né tuần tra, ghi nhớ công thức pha chế, giải đố Klotski/Rush Hour); hoàn thành cộng thưởng và đặt cooldown.
+
+### Requirement: Phần thưởng, chi phí và cooldown đúng cấu hình
+
+Game SHALL trừ chi phí Thể lực khi nhận nhiệm vụ (nếu có), cộng Xu/Thể lực/Tinh thần/Kiến thức/Thể lực tối đa/Điểm Thân thiện đúng cấu hình `RQ-01..RQ-12`, và ghi cooldown theo thời gian chơi. Thắng `RQ-07` SHALL mở khóa fast-travel về trọ. Game MUST NOT phát thưởng lặp khi chưa hết cooldown hoặc khi tải lại.
+
+#### Scenario: Nhận thưởng RQ-02 tăng Thể lực tối đa
+
+- **WHEN** người chơi thắng `RQ-02` Tập thể dục Công viên
+- **THEN** cộng `+70 Xu` và `+5` Thể lực tối đa vĩnh viễn, bắt đầu cooldown 5 phút và tự lưu.
+
+#### Scenario: RQ-11 tiêu hao Thể lực đầu vào
+
+- **WHEN** người chơi nhận `RQ-11` Pha chế cà phê trọ
+- **THEN** game kiểm tra và trừ `30` Thể lực theo cấu hình trước khi vào lượt; thắng lượt cộng `+150 Xu`, đặt cooldown 6 phút.
+
+#### Scenario: Thao tác sai hoặc thất bại trong lượt
+
+- **WHEN** người chơi làm sai/không đạt mục tiêu trong một minigame `RQ` hoặc `MG-03`
+- **THEN** có phản hồi rõ ràng bằng chữ/biểu tượng và được thử lại; không game over, không mất Kỷ niệm hay tiến trình đã có, không phát thưởng khi chưa thắng.
 
 ### Requirement: Gợi ý chủ động không làm đổi lượt
 
-Game SHALL có nút Gợi ý mở ngay trong mỗi minigame, cho đọc lại mục tiêu/thao tác và quay về hoạt động mà không phạt, mất tiến độ hoặc tự giải đáp án.
+Mỗi minigame SHALL có nút **Gợi ý** cố định mở ngay khi bắt đầu, cho đọc mục tiêu/thao tác và quay lại hoạt động mà không phạt, mất tiến độ hay tự giải đáp án.
 
 #### Scenario: Mở gợi ý ngay từ đầu
 
-- **WHEN** người chơi bấm Gợi ý ngay khi bắt đầu một trong bốn hoạt động
+- **WHEN** người chơi bấm Gợi ý ngay khi bắt đầu một minigame bất kỳ
 - **THEN** nội dung đúng minigame hiện ngay, không yêu cầu chờ hoặc làm sai trước.
 
 #### Scenario: Đóng gợi ý giữa lượt
@@ -41,54 +80,30 @@ Game SHALL có nút Gợi ý mở ngay trong mỗi minigame, cho đọc lại m�
 - **WHEN** mở rồi đóng Gợi ý
 - **THEN** tiếp tục từ trạng thái trước đó, không tự hoàn thành hay đặt lại lượt.
 
-### Requirement: Thử lại không mất tiến độ trước hoạt động
+### Requirement: Ngữ cảnh đầu vào sạch khi vào/thoát minigame
 
-Game SHALL phản hồi thao tác sai và cho sửa/thử lại mà không game over, mất quan hệ hoặc xóa Kỷ niệm đã nhận trước minigame.
+Game SHALL khóa di chuyển nền bằng ngữ cảnh phù hợp (`MinigameUI` hoặc `MinigameMove`) khi minigame đang mở và trả về `Exploration` khi hoàn tất, thất bại hoặc đóng đúng cách; thao tác UI MUST NOT tác động xuyên xuống cảnh chơi.
 
-#### Scenario: Thao tác sai nhiều lần
+#### Scenario: Thoát minigame về khám phá
 
-- **WHEN** người chơi chọn sai phòng/sách/nguyên liệu hoặc giao sai món
-- **THEN** được phản hồi để thử lại; đường chính và các Kỷ niệm đã có vẫn giữ.
-
-### Requirement: Phân biệt thắng và giao vật
-
-Game SHALL phân biệt cờ thắng MG-02/MG-04, sách/ly đang mang và quest đã khép; lấy sách/pha xong không đồng nghĩa đã giao cho NPC hoặc nhận thưởng quest.
-
-#### Scenario: Tìm đúng sách nhưng chưa giao
-
-- **WHEN** người chơi thắng MG-02 và chưa đưa sách cho NPC-02
-- **THEN** đang mang sách; chưa được đánh dấu đã giao hoặc trao MEM-05/quan hệ của quest.
-
-#### Scenario: Pha xong nhưng chưa giao
-
-- **WHEN** người chơi thắng MG-04 và chưa đưa ly cho NPC-01
-- **THEN** đang mang ly; chưa được đánh dấu đã giao hoặc trao MEM-03/quan hệ của quest.
+- **WHEN** người chơi kết thúc hoặc đóng một minigame
+- **THEN** bàn phím/chuột không còn điều khiển UI minigame, nhân vật đứng yên tại điểm an toàn và có thể di chuyển lại ngay.
 
 ### Requirement: Thông tin thao tác không phụ thuộc âm thanh hoặc màu
 
-Game SHALL cho hiểu yêu cầu và phản hồi minigame bằng chữ/biểu tượng có thể đọc được khi tắt tiếng, không dùng màu làm dấu hiệu duy nhất.
+Game SHALL cho hiểu yêu cầu và phản hồi minigame bằng chữ/biểu tượng đọc được khi tắt tiếng, không dùng màu làm dấu hiệu duy nhất.
 
 #### Scenario: Chơi khi tắt tiếng
 
 - **WHEN** người chơi tắt âm thanh và thực hiện hoạt động
 - **THEN** vẫn xác định được mục tiêu, thao tác và kết quả đúng/sai từ giao diện.
 
-## Thiết kế đề xuất từ nguồn
+## Thiết kế nguồn
 
-Các luật chi tiết sau giữ nguyên đề xuất 4.6 để nhóm chốt [D-07](../../decisions.md#d-07--tham-số-và-phục-hồi-minigame); không dùng số lượng làm giá trị đã duyệt.
-
-| Minigame / quest | Luồng đề xuất | Sai / rời lượt / thưởng đề xuất |
-| --- | --- | --- |
-| MG-01 / Q-08, AREA-05 | Hai phiếu món+bàn, nhận món tại quầy rồi đi giao; có cách xem lại phiếu đã gấp | Sai trả món về quầy; thắng khi cả hai đúng trong cùng lượt, khép Q-08/MEM-04. Rời sau một phiếu thì làm lại cả hai. |
-| MG-02 / Q-07, AREA-04 | Đối chiếu mã và tên với ba kệ/nhãn, chọn một sách đúng; thấy ghi chú trong sách | Sai sách ở kệ, đáp án không tráo. Đúng chuyển sang giao NPC-02; khép thoại ghi Q-03/Q-07 cùng MEM-05 và quan hệ một lần. |
-| MG-03 / Q-01, AREA-03 | Bảng ở cổng hoặc NPC-01 cung cấp cùng phòng vào mục tiêu; theo biển và chọn cửa | Sai tiếp tục tại hành lang; đúng khép Q-01/MEM-01, không có bước giao vật. |
-| MG-04 / Q-06, AREA-06 | Phiếu hai bước, chọn thứ tự trong ba nguyên liệu; ly thay đổi qua từng bước | Sai xóa lựa chọn của đơn hiện; rời trước thắng làm lại hai bước. Thắng chuyển sang giao ly; giao/khép thoại mới nhận MEM-03 và quan hệ. |
-
-- Mục tiêu 1–2 phút chỉ để đo nhịp. MG-04 không yêu cầu biến thể bấm nhịp hay vùng rót 30% trong P0.
-- Phục hồi lượt dở, thời điểm ghi cờ thắng/vật mang, tính nhất quán với thưởng quest cần xác nhận D-10. Không lưu bước dở theo phương án nguồn; chưa chuyển phương án này thành yêu cầu tự quyết.
-- Gợi ý đề xuất: nhắc món–bàn/MG-01; cả mã và tên/MG-02; nguồn phòng và biển/MG-03; thứ tự phiếu/MG-04. Chưa chốt câu chữ và số tầng gợi ý.
-- Đầu vào và bảng khóa/cho đi ở D-02. MG-01/02/03 cần đi lại, không khóa chung mọi minigame. Phím xem phiếu chưa chốt, không dùng Tab thay sổ.
+- Danh sách 12 nhiệm vụ, cơ chế đề xuất, thưởng và cooldown: [kế hoạch GĐ1–GĐ2](../../../docs/ke-hoach-gd1-gd2-2-nguoi.md) III.A4, III.B4; giá trị thực tế hiện có trong `src/Assets/Game/Resources/Quests/RQ-01..12.asset`.
+- RQ-05/RQ-07/RQ-11 có giới hạn thời gian nội bộ của lượt theo kế hoạch (60 giây, 10 giây, 5 giây), nhưng không tạo game over hay khóa tiến trình; luật chi tiết và mức thưởng có thể tinh chỉnh trong asset mà không đổi yêu cầu.
+- Không còn `MG-01`, `MG-02`, `MG-04` hay nhiệm vụ Chương 2 cũ trong milestone này.
 
 ## Phụ thuộc
 
-[story-progression](../story-progression/spec.md) quản lý cổng quest; [memory-journal](../memory-journal/spec.md) quản lý trang; [save-slots](../save-slots/spec.md) quản lý trạng thái bền vững. Không tự tạo vật phẩm hành trang chung hoặc minigame thứ năm.
+[story-progression](../story-progression/spec.md) quản lý cooldown và vòng lặp GĐ2; [memory-journal](../memory-journal/spec.md) quản lý trang `MEM-01`/`MEM-02`/`MEM-04`; [save-slots](../save-slots/spec.md) lưu cooldown và cờ thắng; [presentation-interface](../presentation-interface/spec.md) quản lý ngữ cảnh đầu vào và nút Gợi ý.

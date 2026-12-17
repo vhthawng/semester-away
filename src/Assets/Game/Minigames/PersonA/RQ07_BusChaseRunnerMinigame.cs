@@ -63,6 +63,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
         // Animated VinBus 08 ahead on the right (with 2 real spinning wheels!)
         RectTransform busRoot;
+        UiLayeredCharacterAvatar busDriverAvatar;
         RectTransform busRearWheel;
         RectTransform busFrontWheel;
 
@@ -220,6 +221,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             busBody.preserveAspect = true;
             UiFactory.StretchFill(busBody.rectTransform);
 
+            busDriverAvatar = UiLayeredCharacterAvatar.Create(busRoot, "BusDriverWaving", new Vector2(46f, 54f));
+            var bdRt = busDriverAvatar.GetComponent<RectTransform>();
+            bdRt.anchorMin = bdRt.anchorMax = new Vector2(0.84f, 0.36f);
+            bdRt.anchoredPosition = Vector2.zero;
+
             if (busWheelSp != null)
             {
                 // Exact wheel centers scaled from 237x112 -> 284x134
@@ -308,6 +314,17 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             runOutfitFrames = outfit != null ? outfit.GetForSkin(isTan)?.side : null;
             runHairFrames = hair != null ? hair.GetForSkin(isTan)?.side : null;
             runEyesFrames = eye != null ? eye.overlay?.side : null;
+
+            busDriverAvatar?.ApplyProfile(new PlayerProfile
+            {
+                playerName = "Bác Tài Xế",
+                gender = GenderId.Male,
+                hairId = GameIds.HAIR_MALE_BUZZ,
+                eyeId = GameIds.EYE_GLASSES,
+                skinId = GameIds.SKIN_TAN,
+                outfitId = GameIds.OUTFIT_KHTN_WHITE
+            }, appearanceCatalog);
+            busDriverAvatar?.SetFacing(2, true, 0);
             ApplyRunnerFrame(0);
         }
 

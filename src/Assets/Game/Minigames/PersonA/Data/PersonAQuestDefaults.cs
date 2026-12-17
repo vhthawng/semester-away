@@ -35,7 +35,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             {
                 case GameIds.RQ_01:
                     so.displayName = "Học bài Thư viện";
-                    so.description = "Canh kim thước gỗ đúng vùng Xanh/Vàng 5 vòng để ghi chép trọn vẹn (đừng để ngủ gục 3 lần!).";
+                    so.description = "Gõ chính xác đoạn code C++/Java hoặc khái niệm học thuật trên laptop thư viện trong thời gian giới hạn.";
                     so.mechanicGroup = RepeatableQuestMechanicGroup.TimingRhythm;
                     so.staminaCost = 10f;
                     so.cooldownSeconds = 300f;
@@ -55,20 +55,20 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
                 case GameIds.RQ_03:
                     so.displayName = "Nghe giảng trên lớp";
-                    so.description = "Gõ đúng 4 phím mũi tên / WASD khi nốt trượt vào Hit Zone để chép đủ công thức trên bảng xanh.";
+                    so.description = "Vào giảng đường các môn đã đăng ký, lên bảng góc nhìn thứ 1 giải bài tập (hồi sau 1 ngày/môn).";
                     so.mechanicGroup = RepeatableQuestMechanicGroup.TimingRhythm;
                     so.staminaCost = 10f;
-                    so.cooldownSeconds = 300f;
+                    so.cooldownSeconds = 0f;
                     so.rewardCoins = 80;
                     so.rewardKnowledge = 30;
                     break;
 
                 case GameIds.RQ_04:
                     so.displayName = "Đăng ký Tín chỉ";
-                    so.description = "Spam phím F5 / Space kéo thanh kết nối chạm 100% vượt nghẽn 502 và chốt đăng ký trước khi hết slot!";
+                    so.description = "Góc nhìn thứ 1 trên laptop: đăng nhập nhanh và săn đủ 5/20 môn ngẫu nhiên (hồi sau 2 tháng).";
                     so.mechanicGroup = RepeatableQuestMechanicGroup.TimingRhythm;
                     so.staminaCost = 8f;
-                    so.cooldownSeconds = 600f;
+                    so.cooldownSeconds = 0f;
                     so.rewardCoins = 120;
                     break;
 

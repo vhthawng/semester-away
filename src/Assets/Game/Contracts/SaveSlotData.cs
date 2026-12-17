@@ -18,6 +18,13 @@ namespace HocKyDauTien.Game.Contracts
     }
 
     [Serializable]
+    public sealed class CourseStudyEntry
+    {
+        public string courseId;
+        public int lastStudiedDay;
+    }
+
+    [Serializable]
     public sealed class SaveSlotData
     {
         public const int MinSupportedSchemaVersion = 1;
@@ -31,6 +38,7 @@ namespace HocKyDauTien.Game.Contracts
         public const float DayDurationSeconds = 720f;
         public const int FoodBoxResupplyIntervalDays = 15;
         public const int FoodBoxServingsPerDelivery = 5;
+        public const int CourseRegistrationCooldownDays = 60;
 
         public int schemaVersion = CurrentSchemaVersion;
         public int slotIndex = 1;
@@ -63,6 +71,10 @@ namespace HocKyDauTien.Game.Contracts
 
         public int nextRainDay;
         public bool isRainingToday;
+
+        public int nextCourseRegistrationDay = 1;
+        public List<string> registeredCourseIds = new List<string>();
+        public List<CourseStudyEntry> courseStudyHistory = new List<CourseStudyEntry>();
 
         public List<QuestCooldownEntry> questCooldowns = new List<QuestCooldownEntry>();
 
@@ -123,7 +135,10 @@ namespace HocKyDauTien.Game.Contracts
                 pendingFoodBoxOutside = true,
                 backpackStoredAtDesk = false,
                 nextRainDay = 0,
-                isRainingToday = false
+                isRainingToday = false,
+                nextCourseRegistrationDay = 1,
+                registeredCourseIds = new List<string>(),
+                courseStudyHistory = new List<CourseStudyEntry>()
             };
             return data;
         }
@@ -157,6 +172,9 @@ namespace HocKyDauTien.Game.Contracts
                 backpackStoredAtDesk = backpackStoredAtDesk,
                 nextRainDay = nextRainDay,
                 isRainingToday = isRainingToday,
+                nextCourseRegistrationDay = nextCourseRegistrationDay,
+                registeredCourseIds = registeredCourseIds != null ? new List<string>(registeredCourseIds) : new List<string>(),
+                courseStudyHistory = new List<CourseStudyEntry>(),
                 questCooldowns = new List<QuestCooldownEntry>(),
                 activeQuests = new List<string>(activeQuests),
                 completedQuests = new List<string>(completedQuests),
@@ -175,6 +193,11 @@ namespace HocKyDauTien.Game.Contracts
             {
                 foreach (var c in questCooldowns)
                     copy.questCooldowns.Add(new QuestCooldownEntry { questId = c.questId, remainingSeconds = c.remainingSeconds });
+            }
+            if (courseStudyHistory != null)
+            {
+                foreach (var cs in courseStudyHistory)
+                    copy.courseStudyHistory.Add(new CourseStudyEntry { courseId = cs.courseId, lastStudiedDay = cs.lastStudiedDay });
             }
             if (relationships != null)
             {
@@ -203,6 +226,9 @@ namespace HocKyDauTien.Game.Contracts
             }
 
             if (questCooldowns == null) questCooldowns = new List<QuestCooldownEntry>();
+            if (registeredCourseIds == null) registeredCourseIds = new List<string>();
+            if (courseStudyHistory == null) courseStudyHistory = new List<CourseStudyEntry>();
+            if (nextCourseRegistrationDay < 1) nextCourseRegistrationDay = 1;
             if (activeQuests == null) activeQuests = new List<string>();
             if (completedQuests == null) completedQuests = new List<string>();
             if (wonMinigames == null) wonMinigames = new List<string>();
@@ -239,6 +265,9 @@ namespace HocKyDauTien.Game.Contracts
         {
             if (string.IsNullOrEmpty(questId)) return;
             if (questCooldowns == null) questCooldowns = new List<QuestCooldownEntry>();
+            if (registeredCourseIds == null) registeredCourseIds = new List<string>();
+            if (courseStudyHistory == null) courseStudyHistory = new List<CourseStudyEntry>();
+            if (nextCourseRegistrationDay < 1) nextCourseRegistrationDay = 1;
 
             float clamped = Math.Max(0f, remainingSeconds);
             var entry = questCooldowns.Find(c => c.questId == questId);
@@ -293,6 +322,57 @@ namespace HocKyDauTien.Game.Contracts
             if (completedQuests.Contains(questId)) return false;
             completedQuests.Add(questId);
             return true;
+        }
+
+        public bool CanRegisterCourses(int currentDay) => Math.Max(1, currentDay) >= Math.Max(1, nextCourseRegistrationDay);
+
+        public bool CanStudyCourse(string courseId, int currentDay)
+        {
+            if (string.IsNullOrEmpty(courseId)) return false;
+            if (courseStudyHistory == null) return true;
+            var entry = courseStudyHistory.Find(c => c != null && c.courseId == courseId);
+            return entry == null || Math.Max(1, currentDay) > entry.lastStudiedDay;
+        }
+
+        public bool HasAnyCourseReadyToStudy(int currentDay)
+        {
+            if (registeredCourseIds == null || registeredCourseIds.Count == 0) return true;
+            for (int i = 0; i < registeredCourseIds.Count; i++)
+            {
+                if (CanStudyCourse(registeredCourseIds[i], currentDay))
+                    return true;
+            }
+            return false;
+        }
+
+        public void MarkCourseStudied(string courseId, int currentDay)
+        {
+            if (string.IsNullOrEmpty(courseId)) return;
+            if (courseStudyHistory == null) courseStudyHistory = new List<CourseStudyEntry>();
+            int day = Math.Max(1, currentDay);
+            var entry = courseStudyHistory.Find(c => c != null && c.courseId == courseId);
+            if (entry == null)
+                courseStudyHistory.Add(new CourseStudyEntry { courseId = courseId, lastStudiedDay = day });
+            else
+                entry.lastStudiedDay = Math.Max(entry.lastStudiedDay, day);
+        }
+
+        public void SaveRegisteredCourses(List<string> courseIds, int currentDay)
+        {
+            if (registeredCourseIds == null) registeredCourseIds = new List<string>();
+            registeredCourseIds.Clear();
+            if (courseIds != null)
+            {
+                for (int i = 0; i < courseIds.Count; i++)
+                {
+                    string id = courseIds[i];
+                    if (!string.IsNullOrEmpty(id) && !registeredCourseIds.Contains(id))
+                        registeredCourseIds.Add(id);
+                }
+            }
+            if (courseStudyHistory == null) courseStudyHistory = new List<CourseStudyEntry>();
+            courseStudyHistory.Clear();
+            nextCourseRegistrationDay = Math.Max(1, currentDay) + CourseRegistrationCooldownDays;
         }
     }
 }
