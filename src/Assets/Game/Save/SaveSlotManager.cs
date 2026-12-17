@@ -58,10 +58,55 @@ namespace HocKyDauTien.Game.Save
         public const int SlotCount = 3;
         static string customSaveRoot;
 
-        public static string SaveRootDirectory =>
-            !string.IsNullOrEmpty(customSaveRoot)
-                ? customSaveRoot
-                : Path.Combine(Application.persistentDataPath, "Saves");
+        /// <summary>Tên sản phẩm trước khi đổi thành "Freshman Survival"; thư mục lưu đi theo tên này.</summary>
+        const string LegacyProductName = "Hoc Ky Dau Tien";
+        static bool legacyChecked;
+
+        public static string SaveRootDirectory
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(customSaveRoot)) return customSaveRoot;
+                string root = Path.Combine(Application.persistentDataPath, "Saves");
+                if (!legacyChecked)
+                {
+                    legacyChecked = true;
+                    var company = Directory.GetParent(Application.persistentDataPath);
+                    if (company != null)
+                        CopyLegacySaves(Path.Combine(company.FullName, LegacyProductName, "Saves"), root);
+                }
+                return root;
+            }
+        }
+
+        /// <summary>
+        /// Copies the slots and settings of an older save folder when the new one has no slot yet.
+        /// The old files are left untouched. Returns the number of files copied.
+        /// </summary>
+        public static int CopyLegacySaves(string legacyRoot, string newRoot)
+        {
+            try
+            {
+                if (!Directory.Exists(legacyRoot)) return 0;
+                if (Directory.Exists(newRoot) && Directory.GetFiles(newRoot, "slot_*.json").Length > 0) return 0;
+
+                Directory.CreateDirectory(newRoot);
+                int copied = 0;
+                foreach (var file in Directory.GetFiles(legacyRoot, "*.json"))
+                {
+                    string target = Path.Combine(newRoot, Path.GetFileName(file));
+                    if (File.Exists(target)) continue;
+                    File.Copy(file, target);
+                    copied++;
+                }
+                return copied;
+            }
+            catch (System.Exception ex) when (ex is IOException || ex is System.UnauthorizedAccessException)
+            {
+                Debug.LogWarning("Could not copy saves from the old game name: " + ex.Message);
+                return 0;
+            }
+        }
 
         public static void SetCustomSaveRootForTesting(string directoryPath)
         {

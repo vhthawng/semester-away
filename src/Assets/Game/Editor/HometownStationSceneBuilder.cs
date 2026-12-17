@@ -718,12 +718,13 @@ namespace HocKyDauTien.Game.Editor
             // Mom Farewell Dialogue Modal (Cozy Wood)
             var dim = UiFactory.CreatePanel("MomDialogueModal", canvasRoot, new Color(0.06f, 0.05f, 0.04f, 0.56f), null, true);
             UiFactory.StretchFill(dim.rectTransform);
-            var box = UiFactory.CreatePanel("DialogueBox", dim.transform, Color.white, modalFrameSp, false, 1.2f);
+            var thinSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.ThinPanelPath);
+            var box = UiFactory.CreatePanel("DialogueBox", dim.transform, Color.white, thinSp, false, 1.7f);
             box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(0.5f, 0f);
             box.rectTransform.anchoredPosition = new Vector2(0f, 34f);
             box.rectTransform.sizeDelta = new Vector2(780f, 235f);
 
-            var portraitFrame = UiFactory.CreatePanel("PortraitFrame", box.transform, Color.white, sectionBoxSp, false, 1.3f);
+            var portraitFrame = UiFactory.CreatePanel("PortraitFrame", box.transform, Color.white, thinSp, false, 2.2f);
             portraitFrame.rectTransform.anchorMin = portraitFrame.rectTransform.anchorMax = portraitFrame.rectTransform.pivot = new Vector2(0f, 0.5f);
             portraitFrame.rectTransform.anchoredPosition = new Vector2(36f, 0f);
             portraitFrame.rectTransform.sizeDelta = new Vector2(138f, 150f);
@@ -739,11 +740,11 @@ namespace HocKyDauTien.Game.Editor
             dlgSpeaker.rectTransform.anchoredPosition = new Vector2(194f, -24f);
             dlgSpeaker.rectTransform.sizeDelta = new Vector2(360f, 30f);
 
-            var innerDlg = UiFactory.CreatePanel("BodyBox", box.transform, Color.white, sectionBoxSp, false, 1.3f);
+            var innerDlg = UiFactory.CreatePanel("BodyBox", box.transform, Color.clear);
             innerDlg.rectTransform.anchorMin = new Vector2(0f, 0f); innerDlg.rectTransform.anchorMax = new Vector2(1f, 1f);
             innerDlg.rectTransform.offsetMin = new Vector2(192f, 64f);
             innerDlg.rectTransform.offsetMax = new Vector2(-36f, -58f);
-            dlgBody = UiFactory.CreateText("BodyText", innerDlg.transform, "", bodyFont, 15.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
+            dlgBody = UiFactory.CreateText("BodyText", innerDlg.transform, "", bodyFont, 16.5f, UiTheme.TextLight, TextAlignmentOptions.TopLeft);
             UiFactory.StretchFill(dlgBody.rectTransform, 14f, 10f, 14f, 10f);
 
             dlgNextBtn = UiFactory.CreateCozyButton("BtnNextDialogue", box.transform, "Tiếp tục (E / Space)",
