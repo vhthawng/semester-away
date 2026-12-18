@@ -986,7 +986,7 @@ namespace HocKyDauTien.Game.Hometown
             }
 
             if (!promptBannerRoot.activeSelf) promptBannerRoot.SetActive(true);
-            promptBannerText.text = cur.PromptLabel;
+            promptBannerText.text = InteractionDetector.DisplayLabel(cur.PromptLabel);
         }
 
         void RefreshStationObjectivesAndBeacons()

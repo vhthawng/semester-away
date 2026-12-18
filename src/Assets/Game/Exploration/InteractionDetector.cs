@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Core;
 using TMPro;
@@ -151,13 +152,17 @@ namespace HocKyDauTien.Game.Exploration
             return best;
         }
 
+        /// <summary>The prompt draws its own key cap, so key hints and area codes are dropped.</summary>
+        public static string DisplayLabel(string label)
+            => Regex.Replace(label ?? "", @"\s*\((E|E / Click|AREA-\d+)\)", "").Trim();
+
         void UpdatePromptUi(IInteractable target)
         {
             bool show = target != null && InputContextManager.CanInteract;
             if (promptRoot != null && promptRoot.activeSelf != show)
                 promptRoot.SetActive(show);
             if (show && promptText != null)
-                promptText.text = $"[E]  {target.PromptLabel}";
+                promptText.text = DisplayLabel(target.PromptLabel);
         }
     }
 }

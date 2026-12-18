@@ -1010,39 +1010,9 @@ namespace HocKyDauTien.Game.Editor
             UiFactory.StretchFill(dim.rectTransform);
             root = dim.gameObject;
 
-            var box = UiFactory.CreatePanel("BusBox", dim.transform, Color.white, modalFrameSp, true, 1.15f);
-            box.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            box.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            box.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            box.rectTransform.sizeDelta = new Vector2(640f, 360f);
-
-            var banner = UiFactory.CreateText("Banner", box.transform, "TRẠM XE BUÝT TUYẾN 08",
-                displayBold, 22f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            banner.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            banner.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            banner.rectTransform.pivot = new Vector2(0.5f, 1f);
-            banner.rectTransform.anchoredPosition = new Vector2(0f, -34f);
-            banner.rectTransform.sizeDelta = new Vector2(420f, 34f);
-
-            var inner = UiFactory.CreatePanel("Inner", box.transform, Color.white, sectionBoxSp, false, 1.3f);
-            UiFactory.StretchFill(inner.rectTransform, 44f, 40f, 44f, 96f);
-            var vlg = inner.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(22, 22, 18, 18);
-            vlg.spacing = 12f;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandHeight = false;
-
-            infoTxt = UiFactory.CreateText("BusInfo", inner.transform, "", bodyFont, 15f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
-            infoTxt.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
-
-            boardBtn = UiFactory.CreateCozyButton("BtnBoardBus", inner.transform, "Lên VinBus 08 về Xóm trọ",
-                displayBold, greenBtnSp, UiTheme.InkOnDark, out boardLbl, 16f, 1.5f, true);
-            boardBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 46f;
-
-            closeBtn = UiFactory.CreateCozyButton("BtnCloseBus", inner.transform, "Ở lại trường (Esc)",
-                displayBold, woodBtnSp, UiTheme.InkOnWood, out _, 15.5f, 1.5f, true);
-            closeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            var inner = CozyFrameBuilder.Modal(dim.transform, "BusBox", "Trạm VinBus 08", 560f, displayBold, bodyFont, out infoTxt);
+            boardBtn = CozyFrameBuilder.Choice(inner, "BtnBoardBus", "Về xóm trọ", displayBold, true, out boardLbl);
+            closeBtn = CozyFrameBuilder.Close(inner, "BtnCloseBus", displayBold);
 
             root.SetActive(false);
         }

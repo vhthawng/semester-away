@@ -369,21 +369,18 @@ namespace HocKyDauTien.Game.Campus
             if (busInfoText != null)
             {
                 string curfewLead = mustSleep
-                    ? "<color=#944819><b>Đã quá 17:30 chiều!</b></color> Hãy lên VinBus 08 về Xóm trọ và lên giường P.204 ngủ để bắt đầu ngày mới.\n\n"
+                    ? "<color=#FF9B8C><b>Trễ rồi, về phòng ngủ thôi.</b></color>\n"
                     : "";
                 string routeBody = fast
-                    ? "<b>Tuyến VinBus 08 · Fast-Travel đã mở khóa!</b>\n" +
-                      "Bạn đã mở khóa quyền đi thẳng về trước cửa Xóm trọ miễn phí bất cứ lúc nào."
-                    : $"<b>Tuyến VinBus 08 · Cổng KHTN CS2 → Xóm trọ & Bến xe Miền Đông</b>\n" +
-                      $"Giá vé lượt thường: <b>{BusNormalFareCoins} Xu</b> (hỗ trợ miễn phí nếu bạn đang cạn Xu). " +
-                      "Hoàn thành minigame Q7 ở Trạm Xóm trọ để mở Fast-Travel miễn phí!";
+                    ? "Đi lại miễn phí."
+                    : $"Vé <b>{BusNormalFareCoins} Xu</b> một lượt. Hết Xu vẫn được đi.";
                 busInfoText.text = curfewLead + routeBody;
             }
             if (boardBusLabel != null)
             {
-                if (fast) boardBusLabel.text = "Fast-Travel về Phòng trọ (Miễn phí)";
-                else if (stats.Coins >= BusNormalFareCoins) boardBusLabel.text = $"Lên VinBus 08 ({BusNormalFareCoins} Xu)";
-                else boardBusLabel.text = "Lên VinBus 08 (Hỗ trợ SV 0 Xu)";
+                if (fast) boardBusLabel.text = "Về xóm trọ · Miễn phí";
+                else if (stats.Coins >= BusNormalFareCoins) boardBusLabel.text = $"Về xóm trọ · {BusNormalFareCoins} Xu";
+                else boardBusLabel.text = "Về xóm trọ · Hỗ trợ sinh viên";
             }
         }
 

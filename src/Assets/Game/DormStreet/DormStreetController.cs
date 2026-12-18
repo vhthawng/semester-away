@@ -487,15 +487,13 @@ namespace HocKyDauTien.Game.DormStreet
             bool hasOutsideBox = slot != null && slot.pendingFoodBoxOutside;
 
             string deliveryLine = hasOutsideBox
-                ? "<color=#24573A><b>Đang có thùng đồ ăn mới ngoài Xóm trọ!</b></color> Hãy ra khiêng về cất tủ lạnh."
-                : $"Chuyến đồ ăn mẹ gửi tiếp theo: sau <b>{daysUntilNext} ngày</b> (chu kỳ {SaveSlotData.FoodBoxResupplyIntervalDays} ngày/lần).";
+                ? "<color=#B9F5A0><b>Có thùng đồ ăn mới ngoài cửa.</b></color>"
+                : $"Mẹ gửi thùng mới sau <b>{daysUntilNext} ngày</b>.";
 
             if (fridgeInfoText != null)
             {
                 fridgeInfoText.text =
-                    $"Trong tủ lạnh hiện có: <b>{servings} phần đồ ăn quê</b>\n" +
-                    $"Thể lực: {Mathf.RoundToInt(stats.Stamina)}/{Mathf.RoundToInt(stats.MaxStamina)}  ·  Tinh thần: {Mathf.RoundToInt(stats.Sanity)}/{Mathf.RoundToInt(stats.MaxSanity)}\n\n" +
-                    "Ăn đồ nguội ngay giúp hồi <b>+25 Thể lực, +20 Tinh thần</b> (muốn no lâu hơn hãy sang <b>Khu Bếp Mini</b> nấu nóng!).\n" +
+                    $"Còn <b>{servings} phần</b> đồ quê.\n" +
                     deliveryLine;
             }
             if (btnFridgeEatCold != null)
@@ -614,11 +612,10 @@ namespace HocKyDauTien.Game.DormStreet
             if (sleepInfoText != null)
             {
                 string ruleNote = canEndDay
-                    ? $"Đã qua <b>17:30</b>! Lên giường ngủ qua đêm để kết thúc <b>Ngày {cycle.DayIndex}</b> và bắt đầu <b>Ngày {cycle.DayIndex + 1} (06:00)</b>."
-                    : "Hiện chưa tới <b>17:30 chiều</b> — bạn có thể chợp mắt sang ca kế tiếp để hồi sức. Ngủ qua đêm kết thúc ngày sẽ mở sau <b>17:30</b>.";
+                    ? $"Ngủ qua đêm để sang <b>Ngày {cycle.DayIndex + 1}</b>."
+                    : "Sau <b>17:30</b> mới ngủ qua đêm được.";
                 sleepInfoText.text =
-                    $"Hiện tại: <b>Ngày {cycle.DayIndex} · {GameIds.DayShiftDisplayName(cycle.CurrentShift)} ({cycle.FormattedClock})</b>\n" +
-                    $"Thể lực: {Mathf.RoundToInt(stats.Stamina)}/{Mathf.RoundToInt(stats.MaxStamina)}  ·  Tinh thần: {Mathf.RoundToInt(stats.Sanity)}/{Mathf.RoundToInt(stats.MaxSanity)}\n\n" +
+                    $"<b>Ngày {cycle.DayIndex} · {cycle.FormattedClock}</b>\n" +
                     ruleNote;
             }
 
@@ -663,25 +660,23 @@ namespace HocKyDauTien.Game.DormStreet
             if (busInfoText != null)
             {
                 string curfewNote = mustSleep
-                    ? "\n\n<color=#944819><b>Đã quá 17:30 chiều!</b></color> Hãy vào Phòng trọ P.204 lên giường ngủ kết thúc ngày (chỉ ra trường nếu đi khám phá Khu vực cấm ban đêm)."
+                    ? "\n<color=#FF9B8C><b>Trễ rồi, về phòng ngủ thôi.</b></color>"
                     : "";
                 string fareLine = stats.FastTravelDormUnlocked
-                    ? "<color=#24573A><b>✓ Đã mở khóa Fast-Travel miễn phí (từ Q7)!</b></color>"
+                    ? "<color=#B9F5A0><b>Đi lại miễn phí.</b></color>"
                     : (!stats.HasStudentCard
-                        ? "Lượt đầu nhập học: <b>Miễn phí</b>. Sang trường, ghé <b>Tòa Điều Hành</b> cạnh cổng trường nhận <b>Thẻ SV Nhựa KHTN</b>!"
-                        : "Giá vé VinBus 08: <b>7 Xu / lượt</b> (Hoàn thành Q7 để mở Fast-Travel miễn phí).");
+                        ? "Sang trường rồi ghé <b>Tòa Điều Hành</b> nhận <b>Thẻ SV</b> nha."
+                        : "Vé <b>7 Xu</b> một lượt.");
                 busInfoText.text =
-                    "<b>TUYẾN XE BUÝT ĐIỆN VINBUS 08</b>\n" +
-                    "Lộ trình: Bến xe Miền Đông ↔ Xóm Trọ Làng ĐH ↔ ĐH KHTN Cơ sở 2\n\n" +
                     fareLine + curfewNote;
             }
             string blocked = Story.FirstDayGuide.BusBlockReason(GameSession.Instance.CurrentSlot);
             if (rideToCampusLabel != null)
                 rideToCampusLabel.text = blocked != null ? "Chưa đi được"
-                    : freeRide ? "Lên VinBus 08 sang KHTN (Miễn phí)" : "Lên VinBus 08 sang KHTN (7 Xu)";
+                    : freeRide ? "Sang trường KHTN · Miễn phí" : "Sang trường KHTN · 7 Xu";
             if (btnRideToCampus != null) btnRideToCampus.interactable = blocked == null;
             if (blocked != null && busInfoText != null)
-                busInfoText.text += "\n\n<color=#944819><b>" + blocked + "</b></color>";
+                busInfoText.text += "\n\n<color=#FF9B8C><b>" + blocked + "</b></color>";
             if (btnStartQ7BusChase != null)
                 btnStartQ7BusChase.interactable = !mustSleep;
 

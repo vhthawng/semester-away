@@ -175,18 +175,10 @@ namespace HocKyDauTien.Game.Editor
             jBtnRt.sizeDelta = new Vector2(128f, 48f);
 
             // Floating [E] Interaction Prompt Pill above bottom hint bar
-            var promptPanel = UiFactory.CreatePanel("InteractionPrompt", hudCanvas.transform, Color.white, greenBtnSp, false, 1.5f);
-            promptPanel.rectTransform.anchorMin = new Vector2(0.5f, 0f);
-            promptPanel.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            promptPanel.rectTransform.pivot = new Vector2(0.5f, 0f);
-            promptPanel.rectTransform.anchoredPosition = new Vector2(0f, 76f);
-            promptPanel.rectTransform.sizeDelta = new Vector2(400f, 46f);
-            var promptTxt = UiFactory.CreateText("PromptText", promptPanel.transform, "[E]  Trò chuyện với Vy", displayBold, 18f, UiTheme.InkOnDark, TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(promptTxt.rectTransform, 16f, 4f, 16f, 4f);
-            promptPanel.gameObject.SetActive(false);
+            var promptPanel = CozyFrameBuilder.Prompt(hudCanvas.transform, "InteractionPrompt", displayBold, 76f, out var promptTxt);
 
             detector = explorer.gameObject.AddComponent<InteractionDetector>();
-            detector.Configure(explorer, promptPanel.gameObject, promptTxt, 1.85f);
+            detector.Configure(explorer, promptPanel, promptTxt, 1.85f);
 
             // Non-blocking Memory Toast
             var toastUi = BuildMemoryToast(hudCanvas.transform, displayBold, bodyFontBold, sectionBoxSp, slotSelectedSp);

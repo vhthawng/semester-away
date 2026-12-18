@@ -14,7 +14,7 @@ namespace HocKyDauTien.Game.Campus
         public string InteractableId => "CAMPUS_CANTEEN_COUNTER";
         public Vector3 InteractionAnchor => transform.position;
         public bool CanInteract => gameObject.activeInHierarchy;
-        public string PromptLabel => "Quầy Cơm Căn-tin KHTN (Mua đồ ăn hồi Thể lực)";
+        public string PromptLabel => "Quầy cơm căn-tin";
 
         public void Configure(CampusExpansionController ctrl) => controller = ctrl;
 

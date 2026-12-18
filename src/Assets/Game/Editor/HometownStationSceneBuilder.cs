@@ -694,15 +694,7 @@ namespace HocKyDauTien.Game.Editor
             UiFactory.StretchFill(stationHint.rectTransform, 14f, 4f, 14f, 4f);
 
             // Interaction prompt banner
-            var promptPanel = UiFactory.CreatePanel("InteractPrompt", canvasRoot, Color.white, greenBtnSp, false, 1.4f);
-            promptPanel.rectTransform.anchorMin = promptPanel.rectTransform.anchorMax = promptPanel.rectTransform.pivot = new Vector2(0.5f, 0f);
-            promptPanel.rectTransform.anchoredPosition = new Vector2(0f, 68f);
-            promptPanel.rectTransform.sizeDelta = new Vector2(540f, 42f);
-            promptBannerText = UiFactory.CreateText("PromptText", promptPanel.transform, "",
-                bodyBold, 14.5f, UiTheme.InkOnDark, TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(promptBannerText.rectTransform, 16f, 4f, 16f, 4f);
-            promptBannerRoot = promptPanel.gameObject;
-            promptBannerRoot.SetActive(false);
+            promptBannerRoot = CozyFrameBuilder.Prompt(canvasRoot, "InteractPrompt", bodyBold, 68f, out promptBannerText);
 
             // Toast notification banner
             var toastPanel = UiFactory.CreatePanel("ToastBanner", canvasRoot, Color.white, sectionBoxSp, false, 1.25f);
