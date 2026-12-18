@@ -326,7 +326,7 @@ namespace HocKyDauTien.Game.Editor
             SpawnBuildingLectureEntrance("Quest_Building_ToaD", "PORTAL_TOA_D",
                 "Tòa D", "Toa D", new Vector3(-7.5f, -0.3f, 0f), labelFont, root);
             SpawnBuildingLectureEntrance("Quest_Building_ToaE", "PORTAL_TOA_E",
-                "Tòa E", "Toa E", new Vector3(4.0f, 1.5f, 0f), labelFont, root);
+                "Tòa E", "Toa E", new Vector3(4.0f, -0.3f, 0f), labelFont, root);
             SpawnBuildingLectureEntrance("Quest_Building_ToaF", "PORTAL_TOA_F",
                 "Tòa F", "Toa F", new Vector3(29.8f, -0.3f, 0f), labelFont, root);
             SpawnBuildingLectureEntrance("Quest_Building_ToaG", "PORTAL_TOA_G",

@@ -6,7 +6,7 @@
       "id": "n0",
       "speakerId": "NPC-01",
       "speakerName": "Vy",
-      "text": "Có lịch học rồi! Vào <b>Tòa B, phòng B204</b>, tới bục giảng là vào học được.",
+      "text": "Có lịch học rồi! Mỗi môn một phòng, cậu cứ theo mũi tên tới đúng chỗ là vào học được.",
       "nextNodeId": "",
       "choices": []
     }

@@ -378,6 +378,14 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 != CampusBuildingLecturePortal.ClaimsDoor(new Vector3(-30.5f, -0.6f, 0f)) || classDoor.BuildingLabel == "Tòa B",
                 "Only the building with a class today takes over its doorway");
 
+            Physics2D.SyncTransforms();
+            var walledDoors = new List<string>();
+            foreach (var door in UnityEngine.Object.FindObjectsByType<CampusBuildingLecturePortal>())
+                foreach (var hit in Physics2D.OverlapPointAll(door.transform.position))
+                    if (!hit.isTrigger) walledDoors.Add(door.BuildingLabel);
+            Assert(walledDoors.Count == 0,
+                $"Every classroom door stands outside its building's wall (walled=[{string.Join(", ", walledDoors)}])");
+
             var lectureSpot = new Vector3(246.4f, 2.55f, 0f);
             var fromYard = StoryWaypoint.NextDoor(new Vector3(-19f, -0.3f, 0f), lectureSpot);
             var fromFloor1 = StoryWaypoint.NextDoor(new Vector3(111.8f, 0f, 0f), lectureSpot);
