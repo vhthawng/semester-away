@@ -232,7 +232,7 @@ namespace HocKyDauTien.Game.UI
                 {
                     var d = sum.data;
                     bool done = d.endingSeen;
-                    if (card.cardBg != null) card.cardBg.sprite = cardHighlightSprite != null ? cardHighlightSprite : cardNormalSprite;
+                    UiSkin.Apply(card.cardBg, cardHighlightSprite != null ? cardHighlightSprite : cardNormalSprite);
                     if (card.statusBadgeText != null)
                     {
                         card.statusBadgeText.text = done ? "ĐÃ HOÀN THÀNH" : $"CHƯƠNG {d.currentChapter}";
@@ -270,7 +270,7 @@ namespace HocKyDauTien.Game.UI
                 else if (sum.status == SaveSlotStatus.Corrupted)
                 {
                     anyCorrupted = true;
-                    if (card.cardBg != null) card.cardBg.sprite = cardNormalSprite;
+                    UiSkin.Apply(card.cardBg, cardNormalSprite);
                     if (card.statusBadgeText != null)
                     {
                         card.statusBadgeText.text = "TỆP LỖI";
@@ -290,7 +290,7 @@ namespace HocKyDauTien.Game.UI
                 }
                 else // Empty
                 {
-                    if (card.cardBg != null) card.cardBg.sprite = cardNormalSprite;
+                    UiSkin.Apply(card.cardBg, cardNormalSprite);
                     if (card.statusBadgeText != null)
                     {
                         card.statusBadgeText.text = "Ô TRỐNG";

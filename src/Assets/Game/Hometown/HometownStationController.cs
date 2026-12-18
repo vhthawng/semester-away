@@ -4,6 +4,7 @@ using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.Exploration;
+using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.Quests;
 using HocKyDauTien.Game.Save;
 using TMPro;
@@ -148,6 +149,11 @@ namespace HocKyDauTien.Game.Hometown
         bool transitioningOut;
         int dialogueIndex;
         string[] dialogueLines = Array.Empty<string>();
+        string[] momLines = Array.Empty<string>();
+        bool playerSpeaking;
+        bool saidFarewell;
+        int dialogueOpenedFrame;
+        UiLayeredCharacterAvatar playerPortrait;
         string[] rideStoryBeats = Array.Empty<string>();
         float rideRemainingSec = RideDurationSeconds;
         float rideElapsedSec;
@@ -326,7 +332,7 @@ namespace HocKyDauTien.Game.Hometown
             if (petrolimexSignText != null)
                 petrolimexSignText.text = $"CÂY XĂNG PETROLIMEX\n{hometownLabel.ToUpperInvariant()}";
 
-            BuildMomDialogueLines(slot.profile.playerName);
+            BuildMomDialogueLines();
             BuildCoastalStoryBeats();
 
             if (coastalStageRoot != null) coastalStageRoot.SetActive(false);
@@ -410,6 +416,8 @@ namespace HocKyDauTien.Game.Hometown
             if (isDialogueOpen)
             {
                 ApplyParkedCoachVisuals(dt);
+                // Phím vừa mở hộp thoại không được tính là bấm qua câu đầu.
+                if (Time.frameCount == dialogueOpenedFrame) return;
                 if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
                     AdvanceDialogue();
                 return;
@@ -452,17 +460,50 @@ namespace HocKyDauTien.Game.Hometown
         public void OpenMomDialogue()
         {
             if (!IsInStationPhase || isDialogueOpen) return;
+            OpenDialogue($"Mẹ ({hometownLabel})", momLines, false);
+        }
 
+        // Nhân vật chào Mẹ khi đã nghe dặn xong và đã ôm thùng xốp, việc nào xong sau thì nói lúc đó.
+        void SayFarewell()
+        {
+            if (saidFarewell || !hasTalkedToMom || !hasPickedUpBox) return;
+            saidFarewell = true;
+            string name = GameSession.Instance.CurrentSlot?.profile.playerName;
+            OpenDialogue(string.IsNullOrWhiteSpace(name) ? "Mình" : name, new[] { "\"Con đi nha mẹ!!\"" }, true);
+        }
+
+        void OpenDialogue(string speaker, string[] lines, bool fromPlayer)
+        {
             isDialogueOpen = true;
+            playerSpeaking = fromPlayer;
+            dialogueLines = lines;
             dialogueIndex = 0;
+            dialogueOpenedFrame = Time.frameCount;
             InputContextManager.SetContext(InputContext.Dialogue);
 
             if (dialogueSpeakerText != null)
-                dialogueSpeakerText.text = $"Mẹ ({hometownLabel})";
+                dialogueSpeakerText.text = speaker;
+            ShowPortrait(fromPlayer);
             if (dialogueModalRoot != null)
                 dialogueModalRoot.SetActive(true);
 
             UpdateDialoguePageUi();
+        }
+
+        void ShowPortrait(bool fromPlayer)
+        {
+            if (dialoguePortraitImg == null) return;
+            dialoguePortraitImg.enabled = !fromPlayer;
+            if (fromPlayer && playerPortrait == null && player != null)
+            {
+                playerPortrait = UiLayeredCharacterAvatar.Create(dialoguePortraitImg.transform.parent, "PlayerPortrait", new Vector2(118f, 130f));
+                var rect = (RectTransform)playerPortrait.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+                rect.anchoredPosition = new Vector2(0f, 10f);
+                playerPortrait.ApplyPlayerOrDefaultProfile(player.Catalog);
+                playerPortrait.SetFacing(0, false);
+            }
+            if (playerPortrait != null) playerPortrait.gameObject.SetActive(fromPlayer);
         }
 
         public void AdvanceDialogue()
@@ -476,14 +517,16 @@ namespace HocKyDauTien.Game.Hometown
                 if (dialogueModalRoot != null) dialogueModalRoot.SetActive(false);
                 InputContextManager.ResetToExploration();
 
-                if (!hasTalkedToMom)
+                if (playerSpeaking)
+                    ShowToast("Giờ bước vào Cửa lên xe (ô xanh phát sáng) bấm [E] / Click để đi TP.HCM!");
+                else if (!hasTalkedToMom)
                 {
                     hasTalkedToMom = true;
                     RefreshStationObjectivesAndBeacons();
                     if (!hasPickedUpBox)
                         ShowToast("Mẹ đã dặn dò xong! Hãy bấm [E] / Click khiêng thùng xốp đặc sản lên rồi ra Cửa lên xe nhé.");
                     else
-                        ShowToast("Đã có thùng xốp rồi! Hãy bước vào ô xanh Cửa lên xe và bấm [E] / Click để khởi hành!");
+                        SayFarewell();
                 }
                 return;
             }
@@ -510,7 +553,7 @@ namespace HocKyDauTien.Game.Hometown
             if (!hasTalkedToMom)
                 ShowToast("Đã khiêng thùng xốp đặc sản! Nhớ nói chuyện tạm biệt Mẹ trước khi lên xe nhé.");
             else
-                ShowToast("Đã khiêng thùng xốp đặc sản! Giờ bước vào Cửa lên xe (ô xanh phát sáng) bấm [E] / Click để đi TP.HCM!");
+                SayFarewell();
         }
 
         public void TryBoardCoach()
@@ -1026,14 +1069,13 @@ namespace HocKyDauTien.Game.Hometown
             }
         }
 
-        void BuildMomDialogueLines(string studentName)
+        void BuildMomDialogueLines()
         {
-            string name = string.IsNullOrWhiteSpace(studentName) ? "con" : studentName;
-            dialogueLines = new[]
+            momLines = new[]
             {
-                $"\"{name} ơi, tới giờ xe chạy rồi. Để mẹ nhìn con thêm chút nữa.\"",
-                "\"Mẹ gói ít đồ nhà trong thùng này, lỡ có nhớ nhà thì đem ra ăn.\"",
-                "\"Đi đường bình an nghe con. Mệt thì gọi về, nhà lúc nào cũng ở đây.\""
+                "\"Gần tới giờ xe chạy rồi đó con! Coi chuẩn bị rồi lên xe.\"",
+                "\"Mẹ có gói ít đồ nhà trong thùng xốp, tới nơi nhớ lấy cất tủ lạnh, rồi coi ăn uống cho đầy đủ.\"",
+                "\"Coi rồi lên xe đi, tới nơi nhớ điện cho mẹ. Vô đó ráng học, ăn uống, ngủ nghỉ rồi Tết về.\""
             };
         }
 
@@ -1041,10 +1083,10 @@ namespace HocKyDauTien.Game.Hometown
         {
             rideStoryBeats = new[]
             {
-                "Chiếc xe lăn bánh, con đường quen dần lùi lại phía sau...",
-                "Thùng đồ mẹ gói vẫn nằm yên bên cạnh, còn ấm mùi nhà.",
-                "Trong balo là một chút hành trang, và rất nhiều điều còn bỡ ngỡ.",
-                "Hoàng hôn tắt dần... Một chặng đường mới sắp bắt đầu."
+                "Rời bến xe, chiếc xe khách lao vào con đường ven biển quen thuộc của miền Trung...",
+                "Cả chuyến xe đã ngủ say, chỉ còn tiếng máy nổ đều đều...",
+                "Trong balo là giấy báo trúng tuyển KHTN, còn dưới gầm xe là thùng xốp mẹ thức từ 4 giờ sáng gói ghém...",
+                "Trời dần sập tối. Chuyến xe xuyên đêm đưa mình thẳng về TP.HCM... Học kỳ đầu tiên sắp bắt đầu rồi."
             };
         }
 
@@ -1054,7 +1096,7 @@ namespace HocKyDauTien.Game.Hometown
                 dialogueBodyText.text = dialogueLines[dialogueIndex];
             if (dialogueNextLabel != null)
                 dialogueNextLabel.text = dialogueIndex >= dialogueLines.Length - 1
-                    ? "Ôm tạm biệt Mẹ (Xong)"
+                    ? playerSpeaking ? "Xong (E / Space)" : "Ôm tạm biệt Mẹ (Xong)"
                     : "Tiếp tục (E / Space)";
         }
 

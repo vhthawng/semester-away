@@ -28,7 +28,8 @@ Material:
         m_Scale: {x: 90, y: 3.2}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _WorldTile: 1
     m_Colors:
     - _Color: {r: 0.98039216, g: 0.9490196, b: 0.8862745, a: 1}
   m_BuildTextureStacks: []

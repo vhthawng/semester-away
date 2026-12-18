@@ -20,4 +20,9 @@ Verifier chạy ở chế độ batch; hình ảnh do người dùng tự kiểm
 ## 4. Nền
 
 - [x] 4.1 Ảnh mẫu một góc sân để người dùng chốt (D5).
-- [ ] 4.2 Biến thể, viền và chi tiết; áp cho scene.
+- [x] 4.2 Biến thể, viền và chi tiết; áp cho scene (D7).
+
+## 5. Điều chỉnh theo phản hồi chơi thử
+
+- [x] 5.1 Giãn cụm hồ, chữ trên ba ô lưu đọc được.
+- [x] 5.2 Cỏ mới ở xóm trọ và bến xe quê; mỗi vị trí ven đường một cây.

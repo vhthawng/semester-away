@@ -293,7 +293,7 @@ namespace HocKyDauTien.Game.Editor
 
             // Background greenery / upper lawn
             Chapter1SceneBuilder.PlaceTiled(root, "Dorm_GrassTop", new Vector2(0f, 5.2f), new Vector2(64f, 11.5f),
-                "Assets/CampusPrototype/Art/Tiles/tile-co-32bit.png", new Vector2(64f, 11.5f), Color.white, -9000, quad, tiledShader);
+                "Assets/Game/Art/Ground/grass.png", new Vector2(16f, 2.875f), Color.white, -9000, quad, tiledShader);
             // HCMC Terrazzo sidewalk + curb
             Chapter1SceneBuilder.PlaceSolidQuad(root, "Dorm_SidewalkCurbNorth", new Vector2(0f, 1.45f), new Vector2(64f, 0.25f),
                 new Color(0.56f, 0.52f, 0.46f, 1f), -8900, quad);

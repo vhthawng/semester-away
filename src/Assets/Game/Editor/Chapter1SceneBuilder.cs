@@ -197,7 +197,7 @@ namespace HocKyDauTien.Game.Editor
 
             // Sunlit campus greenery + courtyard vista outside south balcony (no flat green void!)
             PlaceTiled(root, $"F{floorNum}_OutsideGrass", new Vector2(centerX, -6.2f), new Vector2(36f, 8.5f),
-                "Assets/CampusPrototype/Art/Tiles/tile-co-32bit.png", new Vector2(24f, 6f), new Color(0.82f, 0.90f, 0.78f, 1f), -9800, quad, tiledShader);
+                "Assets/Game/Art/Ground/grass.png", new Vector2(6f, 1.5f), new Color(0.82f, 0.90f, 0.78f, 1f), -9800, quad, tiledShader);
             PlaceTiled(root, $"F{floorNum}_OutsideWalk", new Vector2(centerX, -4.6f), new Vector2(36f, 2.4f),
                 "Assets/CampusPrototype/Art/Tiles/tile-gach-32bit.png", new Vector2(24f, 2f), new Color(0.88f, 0.86f, 0.80f, 1f), -9750, quad, tiledShader);
             foreach (float tx in new[] { centerX - 10f, centerX - 2f, centerX + 6f, centerX + 12f })

@@ -288,13 +288,12 @@ namespace HocKyDauTien.Game.Editor
                 float cx = (i - 1) * 64f;
                 var chunk = new GameObject($"HighwayChunk_{i}").transform;
                 chunk.SetParent(chunksRoot, false);
-                chunk.position = new Vector3(cx, 0f, 0f);
 
                 // Lush countryside grass north & south of Quốc lộ 1A
                 Chapter1SceneBuilder.PlaceTiled(chunk, $"Hometown_GrassN_{i}", new Vector2(0f, 4.6f), new Vector2(64f, 12.2f),
-                    "Assets/CampusPrototype/Art/Tiles/tile-co-32bit.png", new Vector2(64f, 12.2f), Color.white, -9000, quad, tiledShader);
+                    "Assets/Game/Art/Ground/grass.png", new Vector2(16f, 3.05f), Color.white, -9000, quad, tiledShader);
                 Chapter1SceneBuilder.PlaceTiled(chunk, $"Hometown_GrassS_{i}", new Vector2(0f, -13.0f), new Vector2(64f, 6.6f),
-                    "Assets/CampusPrototype/Art/Tiles/tile-co-32bit.png", new Vector2(64f, 6.6f), Color.white, -9000, quad, tiledShader);
+                    "Assets/Game/Art/Ground/grass.png", new Vector2(16f, 1.65f), Color.white, -9000, quad, tiledShader);
 
                 // Roadside gravel shoulders + wide asphalt Quốc lộ 1A (top edge strictly at y = -2.0 matching Station Apron!)
                 Chapter1SceneBuilder.PlaceSolidQuad(chunk, $"Hometown_CurbN_{i}", new Vector2(0f, -2.0f), new Vector2(64f, 0.30f),
@@ -317,7 +316,7 @@ namespace HocKyDauTien.Game.Editor
                 {
                     float tx = treeXs[t];
                     string sp = treeSprites[(i + t) % treeSprites.Length];
-                    float width = sp.Contains("bui-cay") ? 1.8f : 3.2f;
+                    float width = sp.Contains("bui-cay") ? 1.5f : sp.Contains("than-cao") ? 2.1f : 4.2f;
                     // North roadside tree (skip station yard around world x in [-11..+12] only on chunk 1)
                     if (!(i == 1 && tx > -12f && tx < 13f))
                         SpawnSpriteByWidth(chunk, $"TreeN_{i}_{t}", sp, new Vector3(tx, 3.2f + (t % 2) * 1.4f, 0f), width, false, Vector2.zero, Vector2.zero);
@@ -326,6 +325,8 @@ namespace HocKyDauTien.Game.Editor
                     SpawnSpriteByWidth(chunk, $"TreeS_{i}_{t}", sp, new Vector3(tx - 1.5f, -10.8f - (t % 2) * 0.9f, 0f), width, false, Vector2.zero, Vector2.zero);
                 }
 
+                // Dựng xong mới dời đoạn đường: các hàm đặt vật thể dùng toạ độ thế giới.
+                chunk.position = new Vector3(cx, 0f, 0f);
                 list.Add(chunk);
             }
 
@@ -641,6 +642,9 @@ namespace HocKyDauTien.Game.Editor
             coachThoughtTmp = txtGo.AddComponent<TextMeshPro>();
             if (thoughtFont != null) coachThoughtTmp.font = thoughtFont;
             coachThoughtTmp.fontSize = 2.55f;
+            coachThoughtTmp.enableAutoSizing = true;
+            coachThoughtTmp.fontSizeMin = 1.7f;
+            coachThoughtTmp.fontSizeMax = 2.55f;
             coachThoughtTmp.fontStyle = FontStyles.Italic;
             coachThoughtTmp.alignment = TextAlignmentOptions.Center;
             coachThoughtTmp.color = new Color(0.20f, 0.12f, 0.07f, 0f);

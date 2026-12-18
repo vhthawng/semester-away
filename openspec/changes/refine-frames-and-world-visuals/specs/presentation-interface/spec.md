@@ -17,3 +17,12 @@ Cây ngoài trời SHALL lay tán nhẹ với gốc đứng yên và có lá ho�
 
 - **WHEN** người chơi đứng gần cây phượng
 - **THEN** tán lay nhẹ, cánh đỏ rơi và người chơi vẫn đi qua được như trước.
+
+### Requirement: Mặt nền phân ranh rõ và liền mạch
+
+Khuôn viên SHALL chỉ có bó vỉa ở ranh giữa mặt lát và cỏ, và MUST NOT đổi va chạm hay đường đi hiện có.
+
+#### Scenario: Đi qua chỗ hai lối giao nhau
+
+- **WHEN** người chơi đi tới nơi hai mặt lát gặp nhau
+- **THEN** không có viền cắt ngang lối đi và hoa văn gạch liền nhau.

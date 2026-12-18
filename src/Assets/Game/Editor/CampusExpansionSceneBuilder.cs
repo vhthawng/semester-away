@@ -464,7 +464,6 @@ namespace HocKyDauTien.Game.Editor
                 }
             }
 
-            ExtendRoadStrip("Vien duong noi E - Bai xe", new Vector2(-13.55f, -10.8f), new Vector2(52.9f, 5.2f), false);
             ExtendRoadStrip("Duong noi E - Bai xe", new Vector2(-13.8f, -10.8f), new Vector2(52.4f, 4.4f), true);
 
             // 3. Pave extra brick plaza across the western academic courtyard (Tòa A - B - C - D) down to Duong noi E - Bai xe
@@ -480,11 +479,12 @@ namespace HocKyDauTien.Game.Editor
                 triangles = new[] { 0, 2, 1, 0, 3, 2 }
             }, "Assets/Game/Generated/CampusExpansionQuad.asset");
 
-            Chapter1SceneBuilder.PlaceSolidQuad(groundParent, "CampusExp_WestBrickCurb", new Vector2(-24.5f, -5.6f), new Vector2(45.2f, 6.4f),
-                new Color(0.48f, 0.51f, 0.49f, 1f), -9003, quad);
-            Chapter1SceneBuilder.PlaceTiled(groundParent, "CampusExp_WestBrickPlaza", new Vector2(-24.5f, -5.6f), new Vector2(44.6f, 5.8f),
+            Chapter1SceneBuilder.PlaceTiled(groundParent, "CampusExp_WestBrickPlaza", new Vector2(-24.5f, -5.6f), new Vector2(44.6f, 6.0f),
                 "Assets/CampusPrototype/Art/Tiles/tile-gach-32bit.png", new Vector2(44.6f, 5.8f), new Color(0.95f, 0.90f, 0.80f, 1f),
                 -9002, quad, tiledShader);
+
+            // Bó vỉa và chi tiết cỏ tính lại theo mặt lát đã nới.
+            if (groundParent != null) HocKyDauTien.Prototype.Editor.CampusSceneBuilder.FinishGround(groundParent);
 
             // 4. Align covered walkway canopies so their curved legs sit nearly flush with the brick paths underneath
             var maiVomB42 = GameObject.Find("Mai vom B4.2");
