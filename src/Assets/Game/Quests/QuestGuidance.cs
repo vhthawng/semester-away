@@ -143,10 +143,10 @@ namespace HocKyDauTien.Game.Quests
                 return;
             }
 
-            var beacon = FindBeaconFor(GuidedQuestId);
-            if (beacon == null) return;
+            var destination = FindTargetFor(GuidedQuestId);
+            if (destination == null) return;
 
-            CurrentTarget = beacon.transform;
+            CurrentTarget = destination;
             TargetIsFinal = true;
 
             if (p != null)
@@ -161,6 +161,18 @@ namespace HocKyDauTien.Game.Quests
         }
 
         public static bool IsInterior(Vector3 worldPos) => worldPos.x > InteriorMinX;
+
+        /// <summary>Where a quest starts on the loaded scene. The lecture moves with today's schedule.</summary>
+        public static Transform FindTargetFor(string questId)
+        {
+            if (questId == GameIds.RQ_03)
+            {
+                var door = CampusBuildingLecturePortal.ForTodaysClass();
+                if (door != null) return door.transform;
+            }
+            var beacon = FindBeaconFor(questId);
+            return beacon != null ? beacon.transform : null;
+        }
 
         public static WorldQuestBeacon FindBeaconFor(string questId)
         {

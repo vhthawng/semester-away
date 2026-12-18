@@ -369,6 +369,15 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 && chapter1.CurrentObjectiveTitle.Contains("ĐI HỌC"),
                 "Registering courses advances to attending the first class");
 
+            var classDoor = CampusBuildingLecturePortal.ForTodaysClass();
+            Assert(classDoor != null && classDoor.HasPendingClass && classDoor.CanInteract
+                && Vector2.Distance(minimap.StoryTargetWorldPos, classDoor.transform.position) < 0.6f
+                && chapter1.CurrentObjectiveDetail.Contains(classDoor.BuildingLabel),
+                "The guide points at the door of the building today's class is in");
+            Assert(CampusBuildingLecturePortal.ClaimsDoor(classDoor.transform.position)
+                != CampusBuildingLecturePortal.ClaimsDoor(new Vector3(-30.5f, -0.6f, 0f)) || classDoor.BuildingLabel == "Tòa B",
+                "Only the building with a class today takes over its doorway");
+
             var lectureSpot = new Vector3(246.4f, 2.55f, 0f);
             var fromYard = StoryWaypoint.NextDoor(new Vector3(-19f, -0.3f, 0f), lectureSpot);
             var fromFloor1 = StoryWaypoint.NextDoor(new Vector3(111.8f, 0f, 0f), lectureSpot);

@@ -573,17 +573,24 @@ namespace HocKyDauTien.Game.Story
                 case FirstDayGuide.Step.AttendClass:
                     StoryObjectiveOverride.Set(ObjectiveOwner,
                         "NGÀY ĐẦU · ĐI HỌC MÔN ĐẦU TIÊN",
-                        "• Theo mũi tên: vào Tòa B → Tầng 2 → phòng B204.\n• Đứng ở bục giảng, bấm E → 'Nghe giảng trên lớp' → 'Làm ngay'.");
+                        AttendClassDetail());
                     SetQuestTarget(GameIds.RQ_03);
                     break;
             }
             chapter1?.RefreshObjectiveHud();
         }
 
+        static string AttendClassDetail()
+        {
+            var course = CampusBuildingLecturePortal.TodaysClass();
+            string building = CourseCatalog.NormalizeBuildingName(course.buildingName);
+            return $"• Theo mũi tên tới {building} → bấm E ở cửa.\n• Vào phòng {CourseCatalog.GetRoomCode(course)} học môn {course.courseName}.";
+        }
+
         void SetQuestTarget(string questId)
         {
-            var questBeacon = QuestGuidance.FindBeaconFor(questId);
-            if (questBeacon != null) SetStoryTarget(questBeacon.transform.position);
+            var destination = QuestGuidance.FindTargetFor(questId);
+            if (destination != null) SetStoryTarget(destination.position);
             else ClearStoryTarget();
         }
 

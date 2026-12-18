@@ -30,7 +30,7 @@ namespace HocKyDauTien.Game.Chapter1
         public string DisplayName => promptLabel;
         public string PromptLabel => promptLabel;
         public Vector3 InteractionAnchor => transform.position;
-        public bool CanInteract => isActiveAndEnabled;
+        public bool CanInteract => isActiveAndEnabled && !HocKyDauTien.Game.Quests.CampusBuildingLecturePortal.ClaimsDoor(transform.position);
 
         public void Configure(string id, string prompt, Chapter1Zone destZone, Vector3 destPos, Chapter1Controller controller)
         {

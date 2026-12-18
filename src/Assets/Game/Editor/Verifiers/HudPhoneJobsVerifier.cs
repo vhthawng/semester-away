@@ -486,6 +486,7 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                     && (entry.IsCampus ? guidance.CurrentTarget.GetComponent<WorldQuestBeacon>() != null
                                          // Indoor quests (B204) lead to the building entrance first.
                                          || guidance.CurrentTarget.GetComponent<AreaPortalInteractable>() != null
+                                         || guidance.CurrentTarget.GetComponent<CampusBuildingLecturePortal>() != null
                                        : guidance.CurrentTarget.GetComponent<CampusBus08Interactable>() != null);
                 if (!ok) unresolved.Add(id);
             }

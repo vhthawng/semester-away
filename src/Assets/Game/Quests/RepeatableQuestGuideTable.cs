@@ -30,7 +30,7 @@ namespace HocKyDauTien.Game.Quests
         {
             new Entry(GameIds.RQ_01, "Thư viện KHTN", GameIds.SCENE_CAMPUS),
             new Entry(GameIds.RQ_02, "Hồ trung tâm", GameIds.SCENE_CAMPUS),
-            new Entry(GameIds.RQ_03, "Giảng đường Tòa B", GameIds.SCENE_CAMPUS),
+            new Entry(GameIds.RQ_03, "Lớp học theo lịch", GameIds.SCENE_CAMPUS),
             new Entry(GameIds.RQ_04, "Thư viện KHTN", GameIds.SCENE_CAMPUS),
             new Entry(GameIds.RQ_05, "Hành lang Tòa B–C", GameIds.SCENE_CAMPUS),
             new Entry(GameIds.RQ_06, "Căn-tin KHTN", GameIds.SCENE_CAMPUS),

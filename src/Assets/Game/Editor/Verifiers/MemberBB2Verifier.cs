@@ -193,8 +193,8 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 if (allHubs[i].HubId == "HUB_CAMPUS_CANTEEN") canteenHub = allHubs[i];
                 else if (allHubs[i].HubId == "HUB_CAMPUS_LIBRARY") libraryHub = allHubs[i];
             }
-            Assert(allHubs.Length == 7 && canteenHub != null && libraryHub != null,
-                $"All 7 LocationHubInteractable stations placed in Scene_Campus (found {allHubs.Length})");
+            Assert(allHubs.Length == 6 && canteenHub != null && libraryHub != null,
+                $"All 6 LocationHubInteractable stations placed in Scene_Campus (found {allHubs.Length})");
 
             var hubModal = UnityEngine.Object.FindAnyObjectByType<LocationHubModalUI>(FindObjectsInactive.Include);
             var canteenBeacon = canteenHub != null ? canteenHub.GetComponent<WorldQuestBeacon>() : null;

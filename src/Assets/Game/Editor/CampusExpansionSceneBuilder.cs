@@ -315,17 +315,7 @@ namespace HocKyDauTien.Game.Editor
             libCol.isTrigger = true;
             libCol.size = new Vector2(4.8f, 2.2f);
 
-            // 4. Building B & B204: RQ-03 Lecture QTE (inside B204) & RQ-05 Room Search (inside Tòa B-C hall)
-            var b204Go = SpawnQuestHub(
-                "Quest_RQ03_LectureQte", "HUB_CAMPUS_B204",
-                "Giảng Đường B204", "Nghe giảng trên lớp để tăng Kiến thức và chống cơn buồn ngủ",
-                new[] { GameIds.RQ_03 }, Array.Empty<LocationShopItemSpec>(),
-                null, new Vector3(246.4f, 2.55f, 0f), 1.0f,
-                "Bục giảng B204", labelFont, hubModal, beaconDiscSp, root, addCollider: false);
-            var b204Col = b204Go.AddComponent<BoxCollider2D>();
-            b204Col.isTrigger = true;
-            b204Col.size = new Vector2(2.4f, 1.8f);
-
+            // 4. B204 chỉ dành cho cốt truyện. Buổi học theo lịch (RQ-03) bắt đầu ở cửa từng tòa.
             // Outdoor building entrances for Tòa A, B, C, D, E, F, G so students walk to the exact scheduled building
             SpawnBuildingLectureEntrance("Quest_Building_ToaA", "PORTAL_TOA_A",
                 "Tòa A", "Toa A", new Vector3(-42.0f, -0.3f, 0f), labelFont, root);

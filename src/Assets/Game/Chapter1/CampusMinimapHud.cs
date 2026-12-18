@@ -434,7 +434,7 @@ namespace HocKyDauTien.Game.Chapter1
         {
             GameIds.RQ_01 => "Thư viện · Tòa C",
             GameIds.RQ_02 => "Hồ Sinh Thái Trung Tâm",
-            GameIds.RQ_03 => "Giảng Đường B204",
+            GameIds.RQ_03 => "Lớp học theo lịch",
             GameIds.RQ_04 => "Thư viện · Tòa C",
             GameIds.RQ_05 => "Dãy Tòa B – C",
             GameIds.RQ_06 => "Căn-tin Đại Học KHTN",
