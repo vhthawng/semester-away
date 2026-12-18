@@ -484,9 +484,9 @@ namespace HocKyDauTien.Game.UI
             {
                 bool active = c.id == selectedId;
                 if (c.background != null)
-                    c.background.sprite = active ? slotSelectedSprite : slotNormalSprite;
+                    UiSkin.Apply(c.background, active ? slotSelectedSprite : slotNormalSprite);
                 if (c.caption != null)
-                    c.caption.color = active ? UiTheme.WoodBrown : UiTheme.InkSecondary;
+                    c.caption.color = UiSkin.TextColor(c.caption.transform, active ? UiTheme.WoodBrown : UiTheme.InkSecondary);
             }
         }
 
@@ -502,7 +502,7 @@ namespace HocKyDauTien.Game.UI
             if (confirmButton != null) confirmButton.interactable = valid;
             if (confirmBg != null)
             {
-                confirmBg.sprite = valid ? greenButtonPrimarySprite : woodButtonNormalSprite;
+                UiSkin.Apply(confirmBg, valid ? greenButtonPrimarySprite : woodButtonNormalSprite);
                 confirmBg.color = valid ? Color.white : UiTheme.DisabledTint;
             }
             if (confirmLabel != null) confirmLabel.color = valid ? UiTheme.InkOnDark : UiTheme.DisabledInk;
@@ -516,7 +516,7 @@ namespace HocKyDauTien.Game.UI
         void SetWoodToggle(UnityEngine.UI.Image bg, TextMeshProUGUI label, bool active)
         {
             if (bg != null)
-                bg.sprite = active ? woodButtonSelectedSprite : woodButtonNormalSprite;
+                UiSkin.Apply(bg, active ? woodButtonSelectedSprite : woodButtonNormalSprite);
             if (label != null)
                 label.color = active ? UiTheme.WoodBrown : UiTheme.InkOnWood;
         }

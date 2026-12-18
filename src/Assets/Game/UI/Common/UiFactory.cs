@@ -61,6 +61,7 @@ namespace HocKyDauTien.Game.UI
                 img.sprite = slicedSprite;
                 img.type = slicedSprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
                 img.pixelsPerUnitMultiplier = ppuMultiplier;
+                UiSkin.Apply(img, slicedSprite);
             }
             return img;
         }
@@ -73,7 +74,7 @@ namespace HocKyDauTien.Game.UI
             if (font != null) tmp.font = font;
             tmp.text = text;
             tmp.fontSize = fontSize;
-            tmp.color = color;
+            tmp.color = UiSkin.TextColor(parent, color);
             tmp.alignment = align;
             tmp.fontStyle = style;
             tmp.raycastTarget = false;

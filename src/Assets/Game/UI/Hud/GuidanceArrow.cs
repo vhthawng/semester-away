@@ -22,6 +22,8 @@ namespace HocKyDauTien.Game.UI
         [SerializeField] Camera worldCamera;
 
         static Sprite runtimeArrowSprite;
+        const float MarkerHeight = 1.9f;
+        Image marker;
         RectTransform rect;
         RectTransform canvasRect;
         PlayerExplorer player;
@@ -41,13 +43,57 @@ namespace HocKyDauTien.Game.UI
             if (arrowImage == null) arrowImage = GetComponent<Image>();
             if (arrowImage != null)
             {
-                if (arrowImage.sprite == null) arrowImage.sprite = GetOrCreateArrowSprite();
-                arrowImage.color = new Color(1.0f, 0.80f, 0.12f, 1f);
+                var art = Resources.Load<Sprite>("UI/guide-arrow");
+                if (art != null)
+                {
+                    arrowImage.sprite = art;
+                    arrowImage.color = Color.white;
+                    arrowImage.preserveAspect = true;
+                }
+                else
+                {
+                    if (arrowImage.sprite == null) arrowImage.sprite = GetOrCreateArrowSprite();
+                    arrowImage.color = new Color(1.0f, 0.80f, 0.12f, 1f);
+                }
                 arrowImage.raycastTarget = false;
                 arrowImage.enabled = false;
             }
             var canvas = GetComponentInParent<Canvas>();
             if (canvas != null) canvasRect = canvas.transform as RectTransform;
+        }
+
+        // Close to the destination the orbiting arrow gives way to a marker bobbing above the spot.
+        void UpdateMarker(bool phoneGuided, Camera cam)
+        {
+            var guidance = QuestGuidance.Instance;
+            bool show = (phoneGuided || StoryWaypoint.HasTarget) && cam != null && player != null
+                && InputContextManager.Current == InputContext.Exploration;
+            Vector3 target = Vector3.zero;
+            if (show)
+            {
+                target = phoneGuided ? guidance.CurrentTarget.position : StoryWaypoint.Resolve(player.transform.position);
+                show = Vector2.Distance(player.transform.position, target) <= HideDistance;
+            }
+            if (!show)
+            {
+                if (marker != null) marker.enabled = false;
+                return;
+            }
+
+            if (marker == null)
+            {
+                marker = Instantiate(arrowImage, arrowImage.transform.parent);
+                Destroy(marker.GetComponent<GuidanceArrow>());
+                marker.name = "GuidanceDoorMarker";
+            }
+            Vector3 viewport = cam.WorldToViewportPoint(target + Vector3.up * MarkerHeight);
+            Vector2 size = canvasRect.rect.size;
+            var rt = marker.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2((viewport.x - 0.5f) * size.x, (viewport.y - 0.5f) * size.y)
+                + Vector2.up * (7f * Mathf.Sin(Time.unscaledTime * 5f));
+            rt.localRotation = Quaternion.Euler(0f, 0f, -90f);
+            marker.enabled = true;
         }
 
         void LateUpdate()
@@ -76,6 +122,7 @@ namespace HocKyDauTien.Game.UI
                     && Vector2.Distance(player.transform.position, target) > HideDistance;
             }
 
+            UpdateMarker(phoneGuided, cam);
             arrowImage.enabled = show;
             if (!show) return;
 

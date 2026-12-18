@@ -196,6 +196,10 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(allHubs.Length == 6 && canteenHub != null && libraryHub != null,
                 $"All 6 LocationHubInteractable stations placed in Scene_Campus (found {allHubs.Length})");
 
+            var foliage = UnityEngine.Object.FindAnyObjectByType<HocKyDauTien.Game.World.AmbientFoliage>();
+            Assert(foliage != null && foliage.TreeCount > 0 && Shader.Find("Freshman/TreeSway") != null,
+                $"Campus trees are picked up for swaying and falling leaves (trees={(foliage != null ? foliage.TreeCount : 0)})");
+
             var hubModal = UnityEngine.Object.FindAnyObjectByType<LocationHubModalUI>(FindObjectsInactive.Include);
             var canteenBeacon = canteenHub != null ? canteenHub.GetComponent<WorldQuestBeacon>() : null;
             var libraryBeacon = libraryHub != null ? libraryHub.GetComponent<WorldQuestBeacon>() : null;

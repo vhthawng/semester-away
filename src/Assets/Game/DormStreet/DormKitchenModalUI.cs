@@ -343,12 +343,12 @@ namespace HocKyDauTien.Game.DormStreet
             if (homeCostText != null)
             {
                 homeCostText.text = canHome ? "1 phần tủ lạnh" : "Hết phần tủ lạnh";
-                homeCostText.color = canHome ? UiTheme.InkSecondary : UiTheme.ErrorText;
+                homeCostText.color = UI.UiSkin.TextColor(homeCostText.transform, canHome ? UiTheme.InkSecondary : UiTheme.ErrorText);
             }
             if (noodleCostText != null)
             {
                 noodleCostText.text = canNoodle ? "10 Xu" : "Thiếu Xu (10 Xu)";
-                noodleCostText.color = canNoodle ? UiTheme.InkSecondary : UiTheme.ErrorText;
+                noodleCostText.color = UI.UiSkin.TextColor(noodleCostText.transform, canNoodle ? UiTheme.InkSecondary : UiTheme.ErrorText);
             }
 
             if (stageIngredientIcon != null)
@@ -362,7 +362,7 @@ namespace HocKyDauTien.Game.DormStreet
                     stageIngredientText.text = canHome ? (ingredientStaged ? "Đã bỏ vào nồi!" : "Đồ quê: 1/1") : "Đồ quê: 0/1";
                 else
                     stageIngredientText.text = canNoodle ? (ingredientStaged ? "Đã bỏ vào nồi!" : "Mì & Trứng: 10 Xu") : "Cần 10 Xu";
-                stageIngredientText.color = canSelected ? UiTheme.InkPrimary : UiTheme.ErrorText;
+                stageIngredientText.color = UI.UiSkin.TextColor(stageIngredientText.transform, canSelected ? UiTheme.InkPrimary : UiTheme.ErrorText);
             }
             if (stageReadyBadge != null)
                 stageReadyBadge.SetActive(canSelected && ingredientStaged);

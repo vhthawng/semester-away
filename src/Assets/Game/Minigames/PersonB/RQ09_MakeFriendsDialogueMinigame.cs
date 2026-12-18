@@ -560,7 +560,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
 
             quizQuestionText.text = q.prompt;
             quizFeedbackText.text = "Chọn đáp án chính xác [1–4 hoặc Click]:";
-            quizFeedbackText.color = UiTheme.InkPrimary;
+            quizFeedbackText.color = UiSkin.TextColor(quizFeedbackText.transform, UiTheme.InkPrimary);
 
             for (int i = 0; i < 4; i++)
             {

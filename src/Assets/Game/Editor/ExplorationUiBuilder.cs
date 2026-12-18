@@ -413,7 +413,7 @@ namespace HocKyDauTien.Game.Editor
             modalRt.pivot = new Vector2(0.5f, 0.5f);
             modalRt.sizeDelta = new Vector2(1140f, 750f);
             var modalImg = modalRt.gameObject.AddComponent<Image>();
-            modalImg.sprite = modalFrameSp;
+            UI.UiSkin.Apply(modalImg, modalFrameSp);
             modalImg.preserveAspect = true;
             modalImg.raycastTarget = true;
 

@@ -324,7 +324,7 @@ namespace HocKyDauTien.Game.UI
             if (card.continueButton != null) card.continueButton.interactable = interactable;
             if (card.continueBg != null)
             {
-                card.continueBg.sprite = interactable ? greenButtonSprite : woodButtonNormalSprite;
+                UiSkin.Apply(card.continueBg, interactable ? greenButtonSprite : woodButtonNormalSprite);
                 card.continueBg.color = interactable ? Color.white : UiTheme.DisabledTint;
             }
             if (card.continueLabel != null)

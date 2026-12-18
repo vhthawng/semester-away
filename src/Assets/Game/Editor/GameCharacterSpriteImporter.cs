@@ -94,10 +94,23 @@ namespace HocKyDauTien.Game.Editor
                 return;
             }
 
-            if (assetPath.EndsWith("CozyWood/ThinWoodPanel.png"))
+            if (assetPath.EndsWith("Resources/UI/ThinWoodPanel.png"))
             {
                 ConfigureSprite(importer, 100f, SpriteAlignment.Center, Vector2.zero, new Vector4(46f, 46f, 46f, 46f));
                 importer.filterMode = FilterMode.Bilinear;
+                return;
+            }
+
+            if (assetPath == "Assets/Game/Resources/UI/guide-arrow.png")
+            {
+                ConfigureSprite(importer, 100f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
+                importer.filterMode = FilterMode.Bilinear;
+                return;
+            }
+
+            if (assetPath.StartsWith("Assets/Game/Resources/Foliage/"))
+            {
+                ConfigureSprite(importer, 48f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
                 return;
             }
 

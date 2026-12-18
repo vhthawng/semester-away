@@ -437,7 +437,7 @@ namespace HocKyDauTien.Game.Quests
                 sb.Append("<b>Hồi chiêu</b>   ").Append(FormatCooldownRule(data)).Append('\n');
                 sb.Append("<b>Trạng thái</b>   ").Append(shortText);
                 if (status == JobStatus.Locked && !string.IsNullOrEmpty(fullReason))
-                    sb.Append("\n<size=88%><color=#B83227>").Append(fullReason).Append("</color></size>");
+                    sb.Append("\n<size=88%><color=#FF9B8C>").Append(fullReason).Append("</color></size>");
                 sb.Append("\n\n<b>Cách chơi</b>\n").Append(string.IsNullOrEmpty(data.description) ? "—" : data.description);
                 detailBody.text = sb.ToString();
             }

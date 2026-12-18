@@ -748,10 +748,10 @@ namespace HocKyDauTien.Game.DormStreet
                 bool blockedByOvt = stats != null && stats.IsOverthinking && qid != GameIds.RQ_08;
 
                 string status = blockedByOvt
-                    ? "<color=#B83227>[Khóa: Overthinking]</color>"
+                    ? "<color=#FF9B8C>[Khóa: Overthinking]</color>"
                     : (cd > 0.5f
-                        ? $"<color=#7A583B>[Hồi chiêu {Mathf.FloorToInt(cd / 60f):00}:{Mathf.FloorToInt(cd % 60f):00}]</color>"
-                        : "<color=#24573A>[Sẵn sàng]</color>");
+                        ? $"<color=#D9C5A3>[Hồi chiêu {Mathf.FloorToInt(cd / 60f):00}:{Mathf.FloorToInt(cd % 60f):00}]</color>"
+                        : "<color=#B9F5A0>[Sẵn sàng]</color>");
                 practiceQuestLabels[i].text = $"{PersonAQuestNames[i]}  {status}";
             }
         }

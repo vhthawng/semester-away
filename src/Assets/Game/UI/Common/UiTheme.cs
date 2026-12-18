@@ -41,7 +41,7 @@ namespace HocKyDauTien.Game.UI
         const string CozyRoot = "Assets/Game/UI/Common/Sprites/CozyWood/";
         public const string CampusBackdropPath = CozyRoot + "CampusOverviewBackdrop.png";
         public const string WoodModalFramePath = CozyRoot + "WoodModalFrame.png";
-        public const string ThinPanelPath = CozyRoot + "ThinWoodPanel.png";
+        public const string ThinPanelPath = "Assets/Game/Resources/UI/ThinWoodPanel.png";
         public const string TitleBackgroundPath = "Assets/Game/Art/MainMenu/title-bg.png";
         public const string TitleRiderPath = "Assets/Game/Art/MainMenu/title-rider.png";
         public const string VillageBackdropPath = "Assets/Game/Art/MainMenu/campus-village-bg.png";
