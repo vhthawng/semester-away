@@ -72,6 +72,15 @@ namespace HocKyDauTien.Game.UI
         [SerializeField] GameObject creditsModalRoot;
         [SerializeField] UnityEngine.UI.Button creditsCloseButton;
 
+        [Header("Title Screen")]
+        [SerializeField] GameObject titleRoot;
+        [SerializeField] UnityEngine.UI.Button startButton;
+        [SerializeField] UnityEngine.UI.Button titleSettingsButton;
+        [SerializeField] UnityEngine.UI.Button titleQuitButton;
+
+        /// <summary>The title screen greets the player once per run; returning to the menu lands on the slots.</summary>
+        static bool titleDismissed;
+
         SaveSlotSummary[] summaries = new SaveSlotSummary[3];
         int pendingOverwriteSlotIndex = -1;
         bool suppressingSliderEvents;
@@ -83,6 +92,22 @@ namespace HocKyDauTien.Game.UI
         public GameObject CreditsModalRoot => creditsModalRoot;
         public TextMeshProUGUI StatusBannerText => statusBannerText;
         public UnityEngine.UI.Button OverwriteCancelButton => overwriteCancelButton;
+        public bool IsTitleVisible => titleRoot != null && titleRoot.activeSelf;
+
+        public void WireTitle(GameObject root, UnityEngine.UI.Button start, UnityEngine.UI.Button settings, UnityEngine.UI.Button quit)
+        {
+            titleRoot = root;
+            startButton = start;
+            titleSettingsButton = settings;
+            titleQuitButton = quit;
+        }
+
+        public void ClickStart()
+        {
+            titleDismissed = true;
+            CloseAllModals();
+            if (titleRoot != null) titleRoot.SetActive(false);
+        }
 
         public void WireReferences(
             CharacterAppearanceCatalog appearanceCatalog,
@@ -142,6 +167,7 @@ namespace HocKyDauTien.Game.UI
         {
             BindListeners();
             CloseAllModals();
+            if (titleRoot != null) titleRoot.SetActive(!titleDismissed);
             GameSession.Instance.ReloadAudioSettings();
             SyncSlidersFromSession();
             RefreshSlots();
@@ -151,10 +177,16 @@ namespace HocKyDauTien.Game.UI
         {
             if (Input.GetKeyDown(KeyCode.Escape))
                 CloseAllModals();
+            else if (IsTitleVisible && Input.GetKeyDown(KeyCode.Return))
+                ClickStart();
         }
 
         void BindListeners()
         {
+            if (startButton != null) startButton.onClick.AddListener(ClickStart);
+            if (titleSettingsButton != null) titleSettingsButton.onClick.AddListener(OpenSettingsModal);
+            if (titleQuitButton != null) titleQuitButton.onClick.AddListener(ClickQuit);
+
             if (slotCards != null)
             {
                 for (int i = 0; i < slotCards.Length; i++)
@@ -200,11 +232,11 @@ namespace HocKyDauTien.Game.UI
                 {
                     var d = sum.data;
                     bool done = d.endingSeen;
-                    if (card.cardBg != null) card.cardBg.sprite = cardHighlightSprite != null ? cardHighlightSprite : cardNormalSprite;
+                    UiSkin.Apply(card.cardBg, cardHighlightSprite != null ? cardHighlightSprite : cardNormalSprite);
                     if (card.statusBadgeText != null)
                     {
                         card.statusBadgeText.text = done ? "ĐÃ HOÀN THÀNH" : $"CHƯƠNG {d.currentChapter}";
-                        card.statusBadgeText.color = done ? UiTheme.ForestDeep : UiTheme.NavyKhtn;
+                        card.statusBadgeText.color = done ? UiTheme.BannerGold : UiTheme.TextLight;
                     }
                     if (card.emptyIconRoot != null) card.emptyIconRoot.SetActive(false);
                     if (card.corruptedIconRoot != null) card.corruptedIconRoot.SetActive(false);
@@ -238,11 +270,11 @@ namespace HocKyDauTien.Game.UI
                 else if (sum.status == SaveSlotStatus.Corrupted)
                 {
                     anyCorrupted = true;
-                    if (card.cardBg != null) card.cardBg.sprite = cardNormalSprite;
+                    UiSkin.Apply(card.cardBg, cardNormalSprite);
                     if (card.statusBadgeText != null)
                     {
                         card.statusBadgeText.text = "TỆP LỖI";
-                        card.statusBadgeText.color = UiTheme.ErrorText;
+                        card.statusBadgeText.color = UiTheme.TextError;
                     }
                     if (card.hometownImage != null) card.hometownImage.gameObject.SetActive(false);
                     if (card.outfitImage != null) card.outfitImage.gameObject.SetActive(false);
@@ -258,11 +290,11 @@ namespace HocKyDauTien.Game.UI
                 }
                 else // Empty
                 {
-                    if (card.cardBg != null) card.cardBg.sprite = cardNormalSprite;
+                    UiSkin.Apply(card.cardBg, cardNormalSprite);
                     if (card.statusBadgeText != null)
                     {
                         card.statusBadgeText.text = "Ô TRỐNG";
-                        card.statusBadgeText.color = UiTheme.InkSecondary;
+                        card.statusBadgeText.color = UiTheme.TextMuted;
                     }
                     if (card.hometownImage != null) card.hometownImage.gameObject.SetActive(false);
                     if (card.outfitImage != null) card.outfitImage.gameObject.SetActive(false);
@@ -283,7 +315,7 @@ namespace HocKyDauTien.Game.UI
                 statusBannerText.text = anyCorrupted
                     ? "Lưu ý: Có ô lưu bị lỗi không thể tải; các ô hợp lệ khác vẫn hoạt động bình thường."
                     : "3 ô lưu cục bộ độc lập — không cần mạng hay tài khoản.";
-                statusBannerText.color = anyCorrupted ? UiTheme.ErrorText : UiTheme.InkSecondary;
+                statusBannerText.color = anyCorrupted ? UiTheme.TextError : UiTheme.TextMuted;
             }
         }
 
@@ -292,7 +324,7 @@ namespace HocKyDauTien.Game.UI
             if (card.continueButton != null) card.continueButton.interactable = interactable;
             if (card.continueBg != null)
             {
-                card.continueBg.sprite = interactable ? greenButtonSprite : woodButtonNormalSprite;
+                UiSkin.Apply(card.continueBg, interactable ? greenButtonSprite : woodButtonNormalSprite);
                 card.continueBg.color = interactable ? Color.white : UiTheme.DisabledTint;
             }
             if (card.continueLabel != null)
@@ -312,7 +344,7 @@ namespace HocKyDauTien.Game.UI
                     statusBannerText.text = sum.status == SaveSlotStatus.Corrupted
                         ? sum.errorMessage
                         : $"Ô {slotIndex} đang trống — hãy chọn Chơi mới để tạo nhân vật.";
-                    statusBannerText.color = UiTheme.ErrorText;
+                    statusBannerText.color = UiTheme.TextError;
                 }
                 return false;
             }
@@ -380,7 +412,7 @@ namespace HocKyDauTien.Game.UI
             if (statusBannerText != null)
             {
                 statusBannerText.text = "Đã hủy — giữ nguyên dữ liệu các ô lưu.";
-                statusBannerText.color = UiTheme.InkSecondary;
+                statusBannerText.color = UiTheme.TextMuted;
             }
         }
 
@@ -471,7 +503,7 @@ namespace HocKyDauTien.Game.UI
             if (statusBannerText != null)
             {
                 statusBannerText.text = "Đã bấm Thoát (trong bản build Windows sẽ đóng ứng dụng).";
-                statusBannerText.color = UiTheme.InkSecondary;
+                statusBannerText.color = UiTheme.TextMuted;
             }
 #else
             Application.Quit();

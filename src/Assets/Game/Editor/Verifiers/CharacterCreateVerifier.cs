@@ -121,6 +121,10 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                     ctrl.SelectEye(GameIds.EYE_GLASSES);
                     ctrl.SelectSkin(GameIds.SKIN_TAN);
                     ctrl.SelectOutfit(GameIds.OUTFIT_KHTN);
+                    ctrl.ToggleHometown();
+                    bool switched = ctrl.Draft.hometown != HometownId.BinhDinh;
+                    ctrl.ToggleHometown();
+                    Assert(switched != (ctrl.Draft.hometown != HometownId.BinhDinh), "The hometown arrows switch between the two provinces");
                     ctrl.SelectHometown(HometownId.BinhDinh);
                     ctrl.SetPreviewDirection(0, false);
                     ctrl.SetPreviewWalking(false);

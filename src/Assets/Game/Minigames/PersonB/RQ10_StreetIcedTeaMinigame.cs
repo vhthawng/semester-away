@@ -543,7 +543,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             for (int i = 0; i < trayCardBgs.Length; i++)
             {
                 if (trayCardBgs[i] != null)
-                    trayCardBgs[i].sprite = (i == selectedTrayIndex) ? slotSelectedSprite : slotNormalSprite;
+                    UiSkin.Apply(trayCardBgs[i], (i == selectedTrayIndex) ? slotSelectedSprite : slotNormalSprite);
             }
         }
 

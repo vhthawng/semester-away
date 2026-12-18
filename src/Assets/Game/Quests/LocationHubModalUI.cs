@@ -429,10 +429,10 @@ namespace HocKyDauTien.Game.Quests
             if (questsTabContent != null) questsTabContent.SetActive(tabIndex == 0);
             if (shopTabContent != null) shopTabContent.SetActive(tabIndex == 1);
 
-            if (tabQuestsImage != null) tabQuestsImage.sprite = tabIndex == 0 ? woodBtnSelectedSp : woodBtnNormalSp;
-            if (tabQuestsLabel != null) tabQuestsLabel.color = tabIndex == 0 ? UiTheme.InkPrimary : UiTheme.InkOnWood;
-            if (tabShopImage != null) tabShopImage.sprite = tabIndex == 1 ? woodBtnSelectedSp : woodBtnNormalSp;
-            if (tabShopLabel != null) tabShopLabel.color = tabIndex == 1 ? UiTheme.InkPrimary : UiTheme.InkOnWood;
+            UiSkin.Apply(tabQuestsImage, tabIndex == 0 ? woodBtnSelectedSp : woodBtnNormalSp);
+            if (tabQuestsLabel != null) tabQuestsLabel.color = UiSkin.TextColor(tabQuestsLabel.transform, tabIndex == 0 ? UiTheme.InkPrimary : UiTheme.InkOnWood);
+            UiSkin.Apply(tabShopImage, tabIndex == 1 ? woodBtnSelectedSp : woodBtnNormalSp);
+            if (tabShopLabel != null) tabShopLabel.color = UiSkin.TextColor(tabShopLabel.transform, tabIndex == 1 ? UiTheme.InkPrimary : UiTheme.InkOnWood);
         }
 
         public void Close()
@@ -533,21 +533,21 @@ namespace HocKyDauTien.Game.Quests
                 if (canStart)
                 {
                     card.actionBtn.interactable = true;
-                    if (card.actionBtnImg != null && greenBtnSp != null) card.actionBtnImg.sprite = greenBtnSp;
+                    if (card.actionBtnImg != null && greenBtnSp != null) UiSkin.Apply(card.actionBtnImg, greenBtnSp);
                     card.actionBtnTxt.color = UiTheme.InkOnDark;
                     card.actionBtnTxt.text = "Làm ngay";
                 }
                 else if (cd > 0.05f)
                 {
                     card.actionBtn.interactable = false;
-                    if (card.actionBtnImg != null && woodBtnNormalSp != null) card.actionBtnImg.sprite = woodBtnNormalSp;
+                    if (card.actionBtnImg != null && woodBtnNormalSp != null) UiSkin.Apply(card.actionBtnImg, woodBtnNormalSp);
                     card.actionBtnTxt.color = new Color(0.95f, 0.85f, 0.72f, 0.85f);
                     card.actionBtnTxt.text = $"Chờ {RepeatableQuestManager.FormatCooldown(cd)}";
                 }
                 else
                 {
                     card.actionBtn.interactable = false;
-                    if (card.actionBtnImg != null && woodBtnNormalSp != null) card.actionBtnImg.sprite = woodBtnNormalSp;
+                    if (card.actionBtnImg != null && woodBtnNormalSp != null) UiSkin.Apply(card.actionBtnImg, woodBtnNormalSp);
                     card.actionBtnTxt.color = new Color(1f, 0.72f, 0.65f, 0.95f);
                     bool curfewBlocked = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
                     bool missingIdCard = card.boundQuestId == GameIds.RQ_01 && !stats.HasStudentCard;
@@ -579,7 +579,7 @@ namespace HocKyDauTien.Game.Quests
                 bool affordable = stats.Coins >= card.boundSpec.priceCoins;
                 card.buyBtn.interactable = affordable;
                 if (card.buyBtnImg != null)
-                    card.buyBtnImg.sprite = affordable ? greenBtnSp : woodBtnNormalSp;
+                    UiSkin.Apply(card.buyBtnImg, affordable ? greenBtnSp : woodBtnNormalSp);
                 card.buyBtnTxt.color = affordable ? UiTheme.InkOnDark : new Color(0.92f, 0.82f, 0.72f, 0.75f);
             }
         }
@@ -636,7 +636,7 @@ namespace HocKyDauTien.Game.Quests
             if (data.rewardSanity > 0f) tokens.Add($"+{Mathf.RoundToInt(data.rewardSanity)} Tinh thần");
             if (data.rewardFriendlyPoints > 0) tokens.Add($"+{data.rewardFriendlyPoints} Thân thiện");
             if (data.unlocksFastTravelDorm) tokens.Add("Mở Fast-Travel");
-            if (data.staminaCost > 0f) tokens.Add($"<color=#944819>(-{Mathf.RoundToInt(data.staminaCost)} Thể lực)</color>");
+            if (data.staminaCost > 0f) tokens.Add($"<color=#FF9B8C>(-{Mathf.RoundToInt(data.staminaCost)} Thể lực)</color>");
             return string.Join(" · ", tokens);
         }
     }

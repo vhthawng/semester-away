@@ -106,9 +106,12 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(runner != null, "Scene_Campus still contains Chapter1Controller for the campus chain");
 
             var b204Lesson = Resources.Load<TextAsset>("Content/Dialogues/ch1_classroom_b204_welcome");
-            Assert(b204Lesson != null
-                && b204Lesson.text.Contains("hud_coins") && b204Lesson.text.Contains("hud_stamina")
-                && b204Lesson.text.Contains("hud_sanity") && b204Lesson.text.Contains("hud_knowledge")
+            var orientation = Resources.Load<TextAsset>("Content/Dialogues/story_vy_orientation");
+            Assert(orientation != null
+                && orientation.text.Contains("hud_coins") && orientation.text.Contains("hud_stamina")
+                && orientation.text.Contains("hud_sanity") && orientation.text.Contains("hud_knowledge"),
+                "Tòa F orientation explains the four HUD indicators");
+            Assert(b204Lesson != null && !b204Lesson.text.Contains("highlightHudKey")
                 && b204Lesson.text.Contains("MEM-01") && b204Lesson.text.Contains("Q-01"),
                 "First lesson at B204 (ch1_classroom_b204_welcome) carries the four HUD spotlight lines plus MEM-01/Q-01");
             var vyIntro = Resources.Load<TextAsset>("Content/Dialogues/npc01_vy_intro");
@@ -131,6 +134,13 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(vyBoth != null && !vyBoth.text.Contains("Chương 2")
                 && junction != null && !junction.text.Contains("Chương 1 → Chương 2"),
                 "Campus dialogues no longer point the player toward a legacy Chapter 2 gate");
+        }
+
+        static AreaPortalInteractable Portal(string id)
+        {
+            foreach (var p in UnityEngine.Object.FindObjectsByType<AreaPortalInteractable>(FindObjectsSortMode.None))
+                if (p.InteractableId == id) return p;
+            return null;
         }
 
         static void Assert(bool cond, string msg)
@@ -296,12 +306,47 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 && InputContextManager.Current == InputContext.Exploration,
                 "Flyover completes to Student Card step: camera returns, banner/minimap point at Tòa Điều Hành desk, input is Exploration");
 
+            var guideRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
+            director.EvaluateNow();
+            Assert(guideRunner.IsRunning && director.IsGuideLinePlaying, "Vy speaks through the dialogue panel at the Student Card step");
+            guideRunner.CancelDialogue();
+            director.EvaluateNow();
+            Assert(!guideRunner.IsRunning && slot.storyFlags.Contains(GameIds.STORY_VY_PREFIX + "CARD"),
+                "A skipped guide line is recorded and not replayed");
+
             stats.GrantStudentCard();
             director.EvaluateNow();
-            Assert(director.CampusStepIndex == 1 && slot.storyFlags.Contains(GameIds.STORY_CARD_STEP)
-                && chapter1.CurrentObjectiveTitle.Contains("TÌM PHÒNG HỌC")
-                && Vector2.Distance(minimap.StoryTargetWorldPos, new Vector2(-30.5f, 0f)) < 0.6f,
-                "Claiming the Student Card advances to the first-lesson step and points the minimap at Tòa B (B204)");
+            Assert(director.CampusStepIndex == (int)FirstDayGuide.Step.Orientation
+                && slot.storyFlags.Contains(GameIds.STORY_CARD_STEP)
+                && chapter1.CurrentObjectiveTitle.Contains("SINH HOẠT CÔNG DÂN")
+                && Vector2.Distance(minimap.StoryTargetWorldPos, new Vector2(34.5f, -0.6f)) < 0.6f,
+                "Claiming the Student Card points at the orientation room in Tòa F");
+            Assert(director.HoldsFirstLesson(slot), "The B204 lesson waits until orientation is attended");
+            guideRunner.CancelDialogue();
+
+            Portal("PORTAL_TO_TOAF").Interact(null);
+            director.EvaluateNow();
+            Assert(chapter1.CurrentZone == Chapter1Zone.CivicHallToaF && titleCard.IsPlaying,
+                "Entering Tòa F loads the hall and shows its title card");
+            titleCard.Skip();
+            director.EvaluateNow();
+            var spotted = new System.Collections.Generic.HashSet<string>();
+            for (int i = 0; i < 40 && guideRunner.IsRunning; i++)
+            {
+                guideRunner.AdvanceOrCompleteTyping();
+                if (survivalHud.IsSpotlightActive) spotted.Add(survivalHud.SpotlightKey);
+            }
+            Assert(!guideRunner.IsRunning && spotted.Contains(GameIds.HUD_COINS) && spotted.Contains(GameIds.HUD_STAMINA)
+                && spotted.Contains(GameIds.HUD_SANITY) && spotted.Contains(GameIds.HUD_KNOWLEDGE)
+                && !survivalHud.IsSpotlightActive && slot.storyFlags.Contains(GameIds.STORY_ORIENTATION),
+                "Orientation spotlights the four HUD indicators and is recorded once");
+
+            director.EvaluateNow();
+            Assert(director.CampusStepIndex == (int)FirstDayGuide.Step.FirstLesson && !director.HoldsFirstLesson(slot)
+                && Vector2.Distance(minimap.StoryTargetWorldPos, new Vector2(-30.5f, -0.6f)) < 0.6f,
+                "After orientation the objective points at Tòa B (B204)");
+            Portal("PORTAL_TOAF_EXIT").Interact(null);
+            Assert(chapter1.CurrentZone == Chapter1Zone.CourtyardArea01, "The hall exit returns to the campus yard");
 
             var npcVy = GameObject.Find("NPC_Vy")?.GetComponent<NpcInteractable>();
             var npcTuan = GameObject.Find("NPC_Tuan")?.GetComponent<NpcInteractable>();
@@ -312,12 +357,57 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             slot.TryUnlockMemory(GameIds.MEM_04);
             slot.CompleteQuest(GameIds.Q_01);
             director.EvaluateNow();
-            Assert(director.CampusStepIndex == 3 && slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON)
+            Assert(director.CampusStepIndex == (int)FirstDayGuide.Step.RegisterCourses
+                && chapter1.CurrentObjectiveTitle.Contains("ĐĂNG KÝ MÔN") && minimap.HasStoryTarget
+                && PhoneJobsAppUI.BuildSuggestion().StartsWith("Nên làm hôm nay"),
+                "After the first lesson the chain asks to register courses and the jobs app suggests it");
+            guideRunner.CancelDialogue();
+
+            slot.SaveRegisteredCourses(new System.Collections.Generic.List<string> { "CRS_CTDL" }, 1);
+            director.EvaluateNow();
+            Assert(director.CampusStepIndex == (int)FirstDayGuide.Step.AttendClass
+                && chapter1.CurrentObjectiveTitle.Contains("ĐI HỌC"),
+                "Registering courses advances to attending the first class");
+
+            var classDoor = CampusBuildingLecturePortal.ForTodaysClass();
+            Assert(classDoor != null && classDoor.HasPendingClass && classDoor.CanInteract
+                && Vector2.Distance(minimap.StoryTargetWorldPos, classDoor.transform.position) < 0.6f
+                && chapter1.CurrentObjectiveDetail.Contains(classDoor.BuildingLabel),
+                "The guide points at the door of the building today's class is in");
+            Assert(CampusBuildingLecturePortal.ClaimsDoor(classDoor.transform.position)
+                != CampusBuildingLecturePortal.ClaimsDoor(new Vector3(-30.5f, -0.6f, 0f)) || classDoor.BuildingLabel == "Tòa B",
+                "Only the building with a class today takes over its doorway");
+
+            Physics2D.SyncTransforms();
+            var walledDoors = new List<string>();
+            foreach (var door in UnityEngine.Object.FindObjectsByType<CampusBuildingLecturePortal>())
+                foreach (var hit in Physics2D.OverlapPointAll(door.transform.position))
+                    if (!hit.isTrigger) walledDoors.Add(door.BuildingLabel);
+            Assert(walledDoors.Count == 0,
+                $"Every classroom door stands outside its building's wall (walled=[{string.Join(", ", walledDoors)}])");
+
+            var lectureSpot = new Vector3(246.4f, 2.55f, 0f);
+            var fromYard = StoryWaypoint.NextDoor(new Vector3(-19f, -0.3f, 0f), lectureSpot);
+            var fromFloor1 = StoryWaypoint.NextDoor(new Vector3(111.8f, 0f, 0f), lectureSpot);
+            var fromFloor2 = StoryWaypoint.NextDoor(new Vector3(151.8f, 0f, 0f), lectureSpot);
+            var fromB204 = StoryWaypoint.NextDoor(new Vector3(245f, -3.2f, 0f), new Vector3(-19f, -0.3f, 0f));
+            Assert(StoryWaypoint.HasTarget
+                && fromYard == Portal("PORTAL_TO_AREA03").transform
+                && fromFloor1 == Portal("STAIRS_UP_F1").transform
+                && fromFloor2 != null && fromFloor2.GetComponent<ClassroomDoorInteractable>() != null
+                && fromB204 == Portal("PORTAL_B204_EXIT").transform,
+                "The guide arrow leads door by door to the lecture hall and back out");
+            guideRunner.CancelDialogue();
+
+            slot.MarkCourseStudied("CRS_CTDL", 1);
+            director.EvaluateNow();
+            Assert(director.CampusStepIndex == (int)FirstDayGuide.Step.Finished
+                && slot.storyFlags.Contains(GameIds.STORY_GUIDE_DONE)
                 && !director.IsObjectiveOverrideActive && !minimap.HasStoryTarget
-                && !chapter1.CurrentObjectiveTitle.Contains("DẪN NHẬP")
                 && chapter1.CurrentObjectiveDetail.Contains("nhiệm vụ lặp lại")
                 && npcTuan.DialogueResourcePath.EndsWith("npc02_tuan_chat"),
-                "Completing the first lesson (Q-01) marks STORY_FIRST_LESSON, clears the override back to the 12-RQ loop, and switches Anh Tuấn to his short repeat chat once MEM-04 is known");
+                "Finishing the chain clears the guide objective and hands over to the repeatable loop");
+            guideRunner.CancelDialogue();
 
             director.ReloadStageForTesting();
             Assert(!titleCard.IsPlaying && !director.HasPendingFlyover
@@ -346,30 +436,10 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(allSpotlights && !survivalHud.IsSpotlightActive,
                 "All five HUD keys can be spotlighted one at a time behind the dark overlay and cleared");
 
-            var dialogueRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
-            bool lessonStarted = dialogueRunner != null
-                && dialogueRunner.StartDialogueFromResource("Content/Dialogues/ch1_classroom_b204_welcome");
-            if (lessonStarted)
-            {
-                dialogueRunner.AdvanceOrCompleteTyping(); // finish lecturer typing
-                dialogueRunner.AdvanceOrCompleteTyping(); // move to Vy's greeting
-                dialogueRunner.AdvanceOrCompleteTyping(); // finish Vy typing
-                dialogueRunner.AdvanceOrCompleteTyping(); // move to the Xu line
-                bool onCoins = survivalHud.IsSpotlightActive
-                    && survivalHud.SpotlightKey == GameIds.HUD_COINS;
-                dialogueRunner.AdvanceOrCompleteTyping();
-                dialogueRunner.AdvanceOrCompleteTyping(); // move to the Thể lực line
-                bool onStamina = survivalHud.IsSpotlightActive
-                    && survivalHud.SpotlightKey == GameIds.HUD_STAMINA;
-                dialogueRunner.CancelDialogue();
-                Assert(onCoins && onStamina && !survivalHud.IsSpotlightActive
-                    && InputContextManager.Current == InputContext.Exploration,
-                    "B204 first-lesson dialogue spotlights only Xu then only Thể lực line by line; skipping clears it and returns Exploration");
-            }
-            else
-            {
-                Assert(false, "B204 welcome dialogue starts from Resources for spotlight verification");
-            }
+            var oldSlot = SaveSlotData.CreateNew(3, new PlayerProfile { playerName = "Cũ" });
+            oldSlot.CompleteQuest(GameIds.Q_01);
+            Assert(FirstDayGuide.Current(oldSlot) == FirstDayGuide.Step.Finished,
+                "A save that passed B204 before orientation existed does not replay the chain");
 
             slot.storyFlags.Add(GameIds.STORY_PHONE_DAY1);
             slot.storyFlags.Add(GameIds.FLAG_CH1_INTRO_SEEN);
@@ -422,6 +492,18 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(survivalHud.RequestHighlight(GameIds.HUD_STAMINA),
                 "Stamina highlight request reaches SurvivalHudUI while the player tests sprinting");
 
+            var guideRunner = UnityEngine.Object.FindAnyObjectByType<DialogueRunner>();
+            director.EvaluateNow();
+            Assert(guideRunner != null && guideRunner.IsRunning && director.IsGuideLinePlaying,
+                "Vy speaks through the dialogue panel on arrival at the dorm");
+            guideRunner.CancelDialogue();
+            Assert(FirstDayGuide.BusBlockReason(slot) != null, "The first ride is blocked before the room key");
+            director.EvaluateNow();
+            var landlady = GameObject.Find("NPC_Landlady");
+            Assert(landlady != null && StoryWaypoint.HasTarget
+                && Vector2.Distance(StoryWaypoint.Resolve(new Vector3(-10f, 0f, 0f)), landlady.transform.position) < 0.1f,
+                "The guide arrow points at the landlady while the key is missing");
+
             ctrl.TransitionToZone(DormStreetZone.DormRoomInterior, savePosition: false);
             director.EvaluateNow();
             Assert(slot.storyFlags.Contains(GameIds.STORY_ROOM_FIRST)
@@ -429,6 +511,11 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 "First entry into P.204 fires the room monologue once without locking movement");
 
             slot.storyFlags.Add(GameIds.FLAG_DORM_UNLOCKED);
+            slot.pendingFoodBoxOutside = true;
+            Assert(FirstDayGuide.BusBlockReason(slot) != null, "The first ride is blocked while the food box is outside");
+            ctrl.PickupStyrofoamBox();
+            ctrl.StoreFoodBoxInFridge();
+            Assert(FirstDayGuide.BusBlockReason(slot) == null, "With the key and the stored box the ride opens");
             director.EvaluateNow();
             Assert(!director.IsObjectiveOverrideActive
                 && !ctrl.CurrentObjectiveTitle.Contains("DẪN NHẬP"),
@@ -456,9 +543,18 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 "Picking up the backpack grants the first-day 50 Xu bonus exactly once and records PROLOGUE_BONUS");
 
             var beaconAfter = GameObject.Find("StoryGuideBeacon")?.GetComponent<WorldQuestBeacon>();
-            Assert((beaconAfter == null || !beaconAfter.gameObject.activeInHierarchy)
-                && (beacon == null || !beacon.gameObject.activeInHierarchy),
-                "Guide beacon hides once the dorm onboarding override ends");
+            ctrl.TransitionToZone(DormStreetZone.DormRoomInterior, savePosition: false);
+            director.EvaluateNow();
+            var walker = UnityEngine.Object.FindAnyObjectByType<HocKyDauTien.Game.Character.PlayerExplorer>();
+            var exitDoor = beaconAfter != null && walker != null ? StoryWaypoint.NextDoor(walker.transform.position, new Vector3(0f, 0f, 0f)) : null;
+            Assert(exitDoor != null && Vector2.Distance(beaconAfter.transform.position, exitDoor.position) < 0.1f,
+                "From inside P.204 the guide beacon leads to the door first");
+            ctrl.TransitionToZone(DormStreetZone.ExteriorStreet, savePosition: false);
+            director.EvaluateNow();
+            var rideStop = UnityEngine.Object.FindAnyObjectByType<BusStop08Interactable>();
+            Assert(beaconAfter != null && rideStop != null
+                && Vector2.Distance(beaconAfter.transform.position, rideStop.transform.position) < 0.1f,
+                "Once the room is sorted the guide beacon moves on to the VinBus stop");
 
             ctrl.OpenBus08Modal();
             var busInfo = GameObject.Find("Bus08ModalOverlay")?.transform.Find("BusCard/Inner/Info")?.GetComponent<TMPro.TextMeshProUGUI>();

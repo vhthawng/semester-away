@@ -36,11 +36,11 @@ namespace HocKyDauTien.Game.Quests
                 bool hasReadyQuest = beacon != null && beacon.HasAnyReadyQuest();
                 bool hasShop = shopItems != null && shopItems.Length > 0;
                 if (hasReadyQuest && hasShop)
-                    return $"{locationTitle} · [!] Có Nhiệm vụ & Quầy đồ ăn (E / Click)";
+                    return $"{locationTitle} · Nhiệm vụ, đồ ăn";
                 if (hasReadyQuest)
-                    return $"{locationTitle} · [!] Có Nhiệm vụ (E / Click)";
+                    return $"{locationTitle} · Nhiệm vụ";
                 if (hasShop)
-                    return $"{locationTitle} · Mua đồ & Xem Nhiệm vụ (E / Click)";
+                    return $"{locationTitle} · Mua đồ";
                 return $"{locationTitle} (E / Click)";
             }
         }

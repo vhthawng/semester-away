@@ -216,7 +216,7 @@ namespace HocKyDauTien.Prototype.Editor
             // Palms & Bushes around Central Pond
             foreach (var p in new[] { new Vector2(21.2f, 4.0f), new Vector2(28.4f, 4.0f), new Vector2(21.2f, -0.8f), new Vector2(28.4f, -0.8f) })
                 Tree("Cau canh", "cay-cau-canh-v1", p, 3.2f, 0.20f);
-            foreach (var p in new[] { new Vector2(22.8f, 5.2f), new Vector2(26.8f, 5.2f), new Vector2(22.8f, -2.0f), new Vector2(26.8f, -2.0f) })
+            foreach (var p in new[] { new Vector2(22.4f, 6.0f), new Vector2(27.2f, 6.0f), new Vector2(22.4f, -2.6f), new Vector2(27.2f, -2.6f) })
                 Place("Bui cay", "bui-cay-tron-v1", p, 0.9f, false).transform.SetParent(plants, true);
 
             // Roadside & Campus Trees (including named Hoa do tay nam for verifier canopy-fade & Y-sort)
@@ -294,21 +294,8 @@ namespace HocKyDauTien.Prototype.Editor
 
         static void BrickWalkway(string name, Vector2 center, float length, bool horizontal = true)
         {
-            Vector2 curbSize = horizontal ? new Vector2(length, 2.35f) : new Vector2(2.35f, length);
-            Vector2 outerSize = horizontal ? new Vector2(length, 2.08f) : new Vector2(2.08f, length);
-            Vector2 innerSize = horizontal ? new Vector2(length, 0.86f) : new Vector2(0.86f, length);
-            Rect(name + "_Curb", center, curbSize, "7A827E", -8998);
-            TiledRect(name + "_Outer", center, outerSize, "tile-gach-32bit", "D2DCE0", -8997);
-            TiledRect(name + "_Inner", center, innerSize, "tile-gach-32bit", "FCEFD8", -8996);
-            int steps = Mathf.Max(2, Mathf.FloorToInt(length / 0.85f));
-            float start = (horizontal ? center.x : center.y) - length * 0.5f + 0.42f;
-            for (int i = 0; i < steps; i++)
-            {
-                float coord = start + i * 0.85f;
-                Vector2 pos = horizontal ? new Vector2(coord, center.y) : new Vector2(center.x, coord);
-                Vector2 sz = horizontal ? new Vector2(0.03f, 2.02f) : new Vector2(2.02f, 0.03f);
-                Rect(name + "_Tile", pos, sz, "9BA39E", -8995);
-            }
+            Vector2 size = horizontal ? new Vector2(length, 2.08f) : new Vector2(2.08f, length);
+            TiledRect(name, center, size, "tile-gach-32bit", "FAF2E2", -8997);
         }
 
         static void BuildPlayer()
@@ -432,6 +419,260 @@ namespace HocKyDauTien.Prototype.Editor
             return root;
         }
 
+        const string GroundArt = "Assets/Game/Art/Ground/";
+        static void VuonDieuCourtyard()
+        {
+            var min = new Vector2(13.5f, -2.3f);
+            var max = new Vector2(20.1f, 5.9f);
+            TiledRect("San vuon dieu", (min + max) * 0.5f, max - min, GroundArt + "brick-red", "FFFFFF", -8997);
+
+            var random = new System.Random(2026);
+            for (int i = 0; i < 16; i++)
+            {
+                var p = new Vector2(min.x + 0.4f + (float)random.NextDouble() * (max.x - min.x - 0.8f),
+                    min.y + 0.4f + (float)random.NextDouble() * (max.y - min.y - 0.8f));
+                GroundSprite("dryleaf" + random.Next(3), p, -8991).flipX = random.Next(2) == 0;
+            }
+        }
+
+        // ---- Hoàn thiện mặt nền: bó vỉa và chi tiết cỏ tính trên toàn bộ mặt lát ----
+
+        struct Surface { public Rect area; public int order; public bool paved; }
+
+        const float CurbHalf = 7f / 48f;      // nửa bề dày bó vỉa
+        const float CornerSize = 29f / 48f;   // cạnh ảnh góc
+
+        /// <summary>
+        /// Dựng lại bó vỉa và chi tiết rải trên cỏ từ các mảng nền đang có. Gọi lại được sau khi
+        /// một builder khác thêm hoặc nới mặt lát. Bó vỉa chỉ nằm ở ranh giữa mặt lát và cỏ.
+        /// </summary>
+        public static void FinishGround(Transform groundRoot)
+        {
+            ground = groundRoot;
+            for (int i = ground.childCount - 1; i >= 0; i--)
+            {
+                string child = ground.GetChild(i).name;
+                if (child.StartsWith("Nen_") && !child.StartsWith("Nen_dryleaf"))
+                    UnityEngine.Object.DestroyImmediate(ground.GetChild(i).gameObject);
+            }
+
+            var surfaces = new List<Surface>();
+            Bounds pond = default;
+            foreach (var renderer in ground.GetComponentsInChildren<MeshRenderer>())
+            {
+                var material = renderer.sharedMaterial;
+                if (material == null || material.mainTexture == null) continue;
+                string art = material.mainTexture.name;
+                bool grass = art == "grass";
+                if (!grass && art != "asphalt" && art != "brick-red" && art != "tile-gach-32bit") continue;
+
+                // Ảnh lát theo toạ độ thế giới để các mảng chồng nhau không lệch hoa văn.
+                material.SetFloat("_WorldTile", art == "tile-gach-32bit" ? 1f : 4f);
+                bool keepTint = renderer.name == "Duong vien ngoai" || renderer.name == "Tham co We Love HCMUS";
+                if (!keepTint)
+                    material.color = art == "tile-gach-32bit" ? Hex("FAF2E2") : art == "asphalt" ? Hex("EFECE6") : Color.white;
+                EditorUtility.SetDirty(material);
+
+                if (renderer.name == "Loi dao quanh ho") { pond = renderer.bounds; continue; }
+                if (renderer.sortingOrder <= -10000) continue; // lớp lót dưới thảm cỏ
+                var bounds = renderer.bounds;
+                surfaces.Add(new Surface
+                {
+                    area = UnityEngine.Rect.MinMaxRect(Snap(bounds.min.x), Snap(bounds.min.y), Snap(bounds.max.x), Snap(bounds.max.y)),
+                    order = renderer.sortingOrder,
+                    paved = !grass
+                });
+            }
+            surfaces.Sort((a, b) => a.order.CompareTo(b.order));
+
+            BuildCurbs(surfaces, pond);
+            ScatterGrassDecals(surfaces, pond);
+            AssetDatabase.SaveAssets();
+        }
+
+        static float Snap(float value) => Mathf.Round(value * 100f) / 100f;
+
+        static void BuildCurbs(List<Surface> surfaces, Bounds pond)
+        {
+            var xs = new SortedSet<float>();
+            var ys = new SortedSet<float>();
+            foreach (var s in surfaces) { xs.Add(s.area.xMin); xs.Add(s.area.xMax); ys.Add(s.area.yMin); ys.Add(s.area.yMax); }
+            var x = new List<float>(xs);
+            var y = new List<float>(ys);
+            // Bỏ các mốc gần trùng do sai số toạ độ, tránh sinh mẩu bó vỉa thừa.
+            for (int i = x.Count - 1; i > 0; i--) if (x[i] - x[i - 1] < 0.05f) x.RemoveAt(i);
+            for (int i = y.Count - 1; i > 0; i--) if (y[i] - y[i - 1] < 0.05f) y.RemoveAt(i);
+            int nx = x.Count - 1, ny = y.Count - 1;
+
+            var cells = new bool[nx, ny];
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < ny; j++)
+                {
+                    var p = new Vector2((x[i] + x[i + 1]) * 0.5f, (y[j] + y[j + 1]) * 0.5f);
+                    foreach (var s in surfaces)
+                        if (s.area.Contains(p)) cells[i, j] = s.paved;
+                }
+            bool Paved(int i, int j) => i >= 0 && j >= 0 && i < nx && j < ny && cells[i, j];
+
+            // Các cạnh ranh giới, gộp những đoạn thẳng hàng liền nhau (chỉ số đỉnh đầu và đỉnh cuối).
+            var horizontal = new List<Vector3Int>(); // (từ i, đến i, j)
+            var vertical = new List<Vector3Int>();   // (từ j, đến j, i)
+            void Collect(List<Vector3Int> into, int lines, int steps, Func<int, int, int> side)
+            {
+                for (int line = 0; line <= lines; line++)
+                {
+                    int start = 0, current = 0;
+                    for (int k = 0; k <= steps; k++)
+                    {
+                        int value = k < steps ? side(k, line) : 0;
+                        if (value == current) continue;
+                        if (current != 0) into.Add(new Vector3Int(start, k, line));
+                        start = k;
+                        current = value;
+                    }
+                }
+            }
+            Collect(horizontal, ny, nx, (i, j) => Paved(i, j) == Paved(i, j - 1) ? 0 : Paved(i, j) ? 1 : -1);
+            Collect(vertical, nx, ny, (j, i) => Paved(i, j) == Paved(i - 1, j) ? 0 : Paved(i, j) ? 1 : -1);
+
+            // Đỉnh góc lồi (một ô lát) đủ rộng hai phía thì đặt ảnh góc bo.
+            var reach = new Dictionary<Vector2Int, float>();
+            foreach (var h in horizontal)
+                foreach (var v in new[] { new Vector2Int(h.x, h.z), new Vector2Int(h.y, h.z) })
+                    reach[v] = x[h.y] - x[h.x];
+            var rounded = new HashSet<Vector2Int>();
+            foreach (var e in vertical)
+                foreach (var v in new[] { new Vector2Int(e.z, e.x), new Vector2Int(e.z, e.y) })
+                {
+                    if (!reach.TryGetValue(v, out float width) || width < 0.9f || y[e.y] - y[e.x] < 0.9f) continue;
+                    int count = 0, sx = 0, sy = 0;
+                    for (int dx = 0; dx < 2; dx++)
+                        for (int dy = 0; dy < 2; dy++)
+                            if (Paved(v.x - 1 + dx, v.y - 1 + dy)) { count++; sx = dx == 1 ? 1 : -1; sy = dy == 1 ? 1 : -1; }
+                    var at = new Vector2(x[v.x], y[v.y]);
+                    if (count != 1 || InPond(pond, at)) continue;
+                    rounded.Add(v);
+                    float inset = CornerSize * 0.5f - CurbHalf;
+                    var corner = GroundSprite("curb-corner", at + new Vector2(sx * inset, sy * inset), -8994);
+                    corner.flipX = sx < 0; // ảnh gốc: mặt lát nằm phía dưới bên phải
+                    corner.flipY = sy > 0;
+                }
+
+            float cut = CornerSize - CurbHalf;
+            foreach (var h in horizontal)
+            {
+                float from = x[h.x] + (rounded.Contains(new Vector2Int(h.x, h.z)) ? cut : -CurbHalf);
+                float to = x[h.y] - (rounded.Contains(new Vector2Int(h.y, h.z)) ? cut : -CurbHalf);
+                foreach (var part in OutsidePond(pond, from, to, y[h.z], true))
+                    CurbEdge("curb-h", new Vector2((part.x + part.y) * 0.5f, y[h.z]), part.y - part.x);
+            }
+            foreach (var e in vertical)
+            {
+                float from = y[e.x] + (rounded.Contains(new Vector2Int(e.z, e.x)) ? cut : CurbHalf);
+                float to = y[e.y] - (rounded.Contains(new Vector2Int(e.z, e.y)) ? cut : CurbHalf);
+                foreach (var part in OutsidePond(pond, from, to, x[e.z], false))
+                    CurbEdge("curb-v", new Vector2(x[e.z], (part.x + part.y) * 0.5f), part.y - part.x);
+            }
+        }
+
+        static bool InPond(Bounds pond, Vector2 p)
+        {
+            if (pond.size.x <= 0f) return false;
+            float dx = (p.x - pond.center.x) / pond.extents.x, dy = (p.y - pond.center.y) / pond.extents.y;
+            return dx * dx + dy * dy < 1f;
+        }
+
+        // Cắt bỏ phần đoạn thẳng nằm trong vành hồ.
+        static IEnumerable<Vector2> OutsidePond(Bounds pond, float from, float to, float fixedAt, bool horizontal)
+        {
+            if (to - from <= 0.05f) yield break;
+            if (pond.size.x > 0f)
+            {
+                float across = horizontal ? (fixedAt - pond.center.y) / pond.extents.y : (fixedAt - pond.center.x) / pond.extents.x;
+                if (Mathf.Abs(across) < 1f)
+                {
+                    float mid = horizontal ? pond.center.x : pond.center.y;
+                    float half = (horizontal ? pond.extents.x : pond.extents.y) * Mathf.Sqrt(1f - across * across);
+                    if (from < mid + half && to > mid - half)
+                    {
+                        if (mid - half - from > 0.05f) yield return new Vector2(from, mid - half);
+                        if (to - mid - half > 0.05f) yield return new Vector2(mid + half, to);
+                        yield break;
+                    }
+                }
+            }
+            yield return new Vector2(from, to);
+        }
+
+        static void CurbEdge(string art, Vector2 center, float length)
+        {
+            var renderer = GroundSprite(art, center, -8995);
+            bool horizontal = art == "curb-h";
+            var piece = renderer.sprite.bounds.size;
+            float unit = horizontal ? piece.x : piece.y;
+            // Lặp nguyên số viên đá rồi co giãn nhẹ cho khớp chiều dài.
+            int count = Mathf.Max(1, Mathf.RoundToInt(length / unit));
+            float stretch = length / (count * unit);
+            renderer.drawMode = SpriteDrawMode.Tiled;
+            renderer.size = horizontal ? new Vector2(count * unit, piece.y) : new Vector2(piece.x, count * unit);
+            renderer.transform.localScale = horizontal ? new Vector3(stretch, 1f, 1f) : new Vector3(1f, stretch, 1f);
+        }
+
+        // Bụi cỏ, cỏ ba lá, hoa và sỏi rải đều trên thảm cỏ toàn khuôn viên.
+        static void ScatterGrassDecals(List<Surface> surfaces, Bounds pond)
+        {
+            var random = new System.Random(2026);
+            string[] art = { "tuft0", "tuft1", "tuft2", "tuft0", "tuft1", "clover0", "clover1", "flower0", "flower1", "pebble0", "pebble1", "pebble2" };
+            const float cell = 1.6f;
+            for (float x = -47.5f; x < 49.5f; x += cell)
+                for (float y = -21.5f; y < 27.5f; y += cell)
+                {
+                    var p = new Vector2(x + (float)random.NextDouble() * cell, y + (float)random.NextDouble() * cell);
+                    string name = art[random.Next(art.Length)];
+                    bool flip = random.Next(2) == 0;
+                    if (random.NextDouble() > 0.85) continue;
+                    var reach = new Rect(p - new Vector2(0.45f, 0.45f), new Vector2(0.9f, 0.9f));
+                    if (surfaces.Exists(s => s.paved && s.area.Overlaps(reach)) ||
+                        pond.Contains(new Vector3(p.x, p.y, pond.center.z))) continue;
+                    GroundSprite(name, p, -9996).flipX = flip;
+                }
+        }
+
+        static SpriteRenderer GroundSprite(string art, Vector2 position, int order)
+        {
+            var obj = new GameObject("Nen_" + art); obj.transform.SetParent(ground, false); obj.transform.position = position;
+            var renderer = obj.AddComponent<SpriteRenderer>();
+            renderer.sprite = ImportGroundArt(art, false);
+            renderer.sortingOrder = order;
+            return renderer;
+        }
+
+        static Sprite ImportGroundArt(string art, bool repeat)
+        {
+            string path = GroundArt + art + ".png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null) throw new InvalidOperationException("Missing ground art: " + path);
+            var wrap = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            if (importer.textureType != TextureImporterType.Sprite || importer.spritePixelsPerUnit != 48 || importer.wrapMode != wrap ||
+                importer.filterMode != FilterMode.Point || importer.textureCompression != TextureImporterCompression.Uncompressed)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 48;
+                importer.wrapMode = wrap;
+                importer.filterMode = FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteMeshType = SpriteMeshType.FullRect; // cần cho chế độ lặp của bó vỉa
+                importer.SetTextureSettings(settings);
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
         static void BuildGround()
         {
             // Seamless 48x48 32-bit Hi-Bit ground textures + curb trims & warm sunlight tinting
@@ -442,33 +683,25 @@ namespace HocKyDauTien.Prototype.Editor
             TiledRect("Co dong", new Vector2(28, 3.0f), new Vector2(42, 28), "tile-co-32bit", "FFFDF5", -9999);
 
             // Walkways & continuous road: Cổng chính -> cuối B4.2 -> rẽ phải vào Bãi giữ xe 2
-            Rect("Vien hien toa giang duong", new Vector2(2.0f, -1.0f), new Vector2(90.4f, 3.55f), "7A827E", -9001);
             TiledRect("Hien toa giang duong", new Vector2(2.0f, -1.0f), new Vector2(90, 3.2f), "tile-gach-32bit", "FAF2E2", -9000);
-            Rect("Vien tham co We Love HCMUS", new Vector2(-30.5f, -2.5f), new Vector2(9.2f, 4.6f), "729452", -8998);
             TiledRect("Tham co We Love HCMUS", new Vector2(-30.5f, -2.5f), new Vector2(8.8f, 4.2f), "tile-co-32bit", "DDF2B8", -8997);
-            Rect("Duong cong den cuoi B4.2", new Vector2(10.6f, 2.4f), new Vector2(4.6f, 45.2f), "A5A39B", -9000);
-            TiledRect("Duong nhua cong - cuoi B4.2", new Vector2(10.6f, 1.5f), new Vector2(3.6f, 44.0f), "tile-betong-32bit", "EFECE6", -8999);
-            Rect("Loi re phai vao bai xe 2", new Vector2(14.5f, 22.8f), new Vector2(10.0f, 4.4f), "A5A39B", -9000);
-            TiledRect("Duong nhua re phai bai xe 2", new Vector2(14.5f, 22.8f), new Vector2(10.0f, 3.6f), "tile-betong-32bit", "EFECE6", -8998);
+            TiledRect("Duong nhua cong - cuoi B4.2", new Vector2(10.6f, 2.05f), new Vector2(3.6f, 45.1f), "tile-betong-32bit", "EFECE6", -8999);
+            TiledRect("Duong nhua re phai bai xe 2", new Vector2(14.15f, 22.8f), new Vector2(10.7f, 3.6f), "tile-betong-32bit", "EFECE6", -8998);
 
             // Corridor E - B4.2, Căn-tin patio & Gym paths (tiled brick pavers + stone curb trims)
-            Rect("Vien hanh lang E - B4.2", new Vector2(4.0f, 8.2f), new Vector2(3.9f, 12.2f), "7A827E", -9001);
             TiledRect("Hanh lang E - B4.2", new Vector2(4.0f, 8.2f), new Vector2(3.6f, 12.0f), "tile-gach-32bit", "FAF2E2", -9000);
-            Rect("Vien san can tin", new Vector2(-7.5f, 10.6f), new Vector2(8.3f, 3.5f), "7A827E", -9001);
             TiledRect("San can tin", new Vector2(-7.5f, 10.6f), new Vector2(8.0f, 3.2f), "tile-gach-32bit", "EFEBE2", -9000);
             TiledRect("Loi can tin", new Vector2(-7.5f, 7.0f), new Vector2(2.6f, 10.0f), "tile-gach-32bit", "FAF2E2", -9000);
-            TiledRect("Loi noi can tin - B4.2", new Vector2(-1.8f, 10.8f), new Vector2(9.0f, 2.2f), "tile-gach-32bit", "FAF2E2", -9000);
+            TiledRect("Loi noi can tin - B4.2", new Vector2(-1.8f, 10.9f), new Vector2(9.0f, 2.6f), "tile-gach-32bit", "FAF2E2", -9000);
             TiledRect("Loi nha the duc", new Vector2(24.8f, 7.6f), new Vector2(3.2f, 14.0f), "tile-gach-32bit", "FAF2E2", -9000);
-            Rect("Vien san nha the duc", new Vector2(24.8f, 11.4f), new Vector2(12.8f, 2.9f), "7A827E", -9001);
             TiledRect("San nha the duc", new Vector2(24.8f, 11.4f), new Vector2(12.5f, 2.6f), "tile-gach-32bit", "FAF2E2", -9000);
             TiledRect("Loi nha dieu hanh", new Vector2(28.5f, -14.5f), new Vector2(4.4f, 14.0f), "tile-gach-32bit", "FAF2E2", -9000);
 
             // Vườn Điều brick study courtyard (LEFT of Central Pond, between main road & Pond)
-            Rect("San vuon dieu_Vien", new Vector2(16.8f, 1.8f), new Vector2(7.0f, 8.6f), "8A7663", -8999);
-            TiledRect("San vuon dieu", new Vector2(16.8f, 1.8f), new Vector2(6.6f, 8.2f), "tile-gach-32bit", "E8C7AC", -8998);
+            VuonDieuCourtyard();
 
             // Central Pond walkway ring (seamless paver texture)
-            Ring("Loi dao quanh ho", new Vector2(24.8f, 1.7f), new Vector2(5.1f, 4.3f), new Vector2(3.5f, 3.0f), "FAF2E2", -8998);
+            Ring("Loi dao quanh ho", new Vector2(24.8f, 1.7f), new Vector2(4.2f, 3.9f), new Vector2(3.5f, 3.0f), "FAF2E2", -8998);
 
             // 3-band Patterned Brick Walkways underneath all Mái vòm
             BrickWalkway("Gach mai vom Tay", new Vector2(-12.8f, -6.5f), 13.4f);
@@ -476,24 +709,19 @@ namespace HocKyDauTien.Prototype.Editor
             BrickWalkway("Gach mai vom B4.2", new Vector2(4.0f, 9.2f), 6.2f);
 
             // Divided boulevard Tòa E -> Bãi giữ xe 1 with central median planters
-            Rect("Vien duong noi E - Bai xe", new Vector2(-16.0f, -10.8f), new Vector2(48.0f, 5.2f), "A5A39B", -9000);
             TiledRect("Duong noi E - Bai xe", new Vector2(-16.0f, -10.8f), new Vector2(48.0f, 4.4f), "tile-betong-32bit", "EFECE6", -8999);
             foreach (float mx in new[] { -33.5f, -24.5f, -15.5f, -6.5f })
             {
-                Rect("Vien bon giua duong", new Vector2(mx, -10.8f), new Vector2(6.4f, 1.25f), "A5A39B", -8997);
                 TiledRect("Bon co giua duong", new Vector2(mx, -10.8f), new Vector2(6.0f, 0.92f), "tile-co-32bit", "FFFFFF", -8996);
             }
 
             // Bai giu xe 1 (SW lot with ONLY 1 South entrance at x=-16)
-            Rect("Vien bai giu xe 1", new Vector2(-22.0f, -15.7f), new Vector2(32.8f, 4.4f), "A5A39B", -9000);
             TiledRect("Bai giu xe 1", new Vector2(-22.0f, -15.7f), new Vector2(32.0f, 3.8f), "tile-betong-32bit", "E5E3DD", -8999);
-            Rect("Vien loi bai xe 1", new Vector2(-16.0f, -18.5f), new Vector2(4.4f, 5.0f), "A5A39B", -9000);
             TiledRect("Loi bai xe 1", new Vector2(-16.0f, -18.5f), new Vector2(3.6f, 5.0f), "tile-betong-32bit", "EFECE6", -8998);
             for (int sx = -36; sx <= -8; sx += 3)
                 Rect("Vach xe 1", new Vector2(sx, -16.6f), new Vector2(0.08f, 1.5f), "D8DCD6", -8997);
 
             // Bai giu xe 2 (North behind Gym, with ONLY 1 West entrance from Cổng -> B4.2 road)
-            Rect("Vien bai giu xe 2", new Vector2(27.5f, 22.7f), new Vector2(18.6f, 6.6f), "A5A39B", -9000);
             TiledRect("Bai giu xe 2", new Vector2(27.5f, 22.7f), new Vector2(18.0f, 6.0f), "tile-betong-32bit", "E5E3DD", -8999);
             for (int sx = 20; sx <= 35; sx += 2)
             {
@@ -502,8 +730,8 @@ namespace HocKyDauTien.Prototype.Editor
             }
 
             // South Entrance Public Road
-            Rect("Vien duong cong", new Vector2(1, -21.0f), new Vector2(96, 3.2f), "A5A39B", -9000);
             TiledRect("Duong cong", new Vector2(1, -21.0f), new Vector2(96, 2.4f), "tile-betong-32bit", "E5E3DD", -8999);
+            FinishGround(ground);
         }
 
         static void BuildBoundary()
@@ -544,11 +772,16 @@ namespace HocKyDauTien.Prototype.Editor
 
         static void TiledRect(string name, Vector2 center, Vector2 size, string tileFile, string tintHex, int order)
         {
+            if (tileFile == "tile-co-32bit") tileFile = GroundArt + "grass";
+            else if (tileFile == "tile-betong-32bit") tileFile = GroundArt + "asphalt";
+            // Ảnh mặt nền mới rộng 192 điểm ảnh, phủ 4 x 4 đơn vị; ảnh cũ phủ 1 x 1.
+            float tileUnits = 1f;
+            if (tileFile.StartsWith(GroundArt)) { ImportGroundArt(tileFile.Substring(GroundArt.Length), true); tileUnits = 4f; }
             var obj = new GameObject(name); obj.transform.SetParent(ground, false); obj.transform.position = center;
             obj.transform.localScale = new Vector3(size.x, size.y, 1);
             obj.AddComponent<MeshFilter>().sharedMesh = quad;
             var renderer = obj.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = TiledMaterial(tileFile, tintHex, size.x, size.y);
+            renderer.sharedMaterial = TiledMaterial(tileFile, tintHex, size.x / tileUnits, size.y / tileUnits);
             renderer.sortingOrder = order;
         }
 
@@ -593,11 +826,11 @@ namespace HocKyDauTien.Prototype.Editor
 
         static Material TiledMaterial(string tileFile, string tintHex, float repeatX, float repeatY)
         {
-            string safeKey = $"{tileFile}_{tintHex}_{repeatX:0.#}x{repeatY:0.#}".Replace('.', '_');
+            string safeKey = $"{System.IO.Path.GetFileName(tileFile)}_{tintHex}_{repeatX:0.#}x{repeatY:0.#}".Replace('.', '_');
             if (Materials.TryGetValue(safeKey, out var result)) return result;
             if (!TileTextures.TryGetValue(tileFile, out var tex))
             {
-                string path = $"{Root}/Art/Tiles/{tileFile}.png";
+                string path = tileFile.StartsWith("Assets/") ? tileFile + ".png" : $"{Root}/Art/Tiles/{tileFile}.png";
                 tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
                 if (tex == null) throw new InvalidOperationException("Missing tile texture: " + path);
                 TileTextures[tileFile] = tex;

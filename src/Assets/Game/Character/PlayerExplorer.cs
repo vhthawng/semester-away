@@ -53,6 +53,7 @@ namespace HocKyDauTien.Game.Character
         public event Action<PlayerStateId, PlayerStateId> OnStateChanged;
 
         public LayeredCharacterVisual Visual => visual;
+        public CharacterAppearanceCatalog Catalog => catalog;
         public Vector2 Movement => movement;
         public bool InputLocked { get => inputLocked; set => inputLocked = value; }
         public bool SurvivalModeEnabled { get => survivalModeEnabled; set => survivalModeEnabled = value; }

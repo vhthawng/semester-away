@@ -13,7 +13,7 @@ namespace HocKyDauTien.Game.DormStreet
         public string InteractableId => "DORM_BALCONY_Q8";
         public Vector3 InteractionAnchor => transform.position;
         public bool CanInteract => gameObject.activeInHierarchy;
-        public string PromptLabel => "Ban công P.204 — Dọn phòng & Đổ rác (Q8: +60 Xu, +30 Tinh thần)";
+        public string PromptLabel => "Dọn ban công";
 
         public void Configure(DormStreetController ctrl) => controller = ctrl;
 

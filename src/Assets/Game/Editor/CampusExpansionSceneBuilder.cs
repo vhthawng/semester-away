@@ -315,17 +315,7 @@ namespace HocKyDauTien.Game.Editor
             libCol.isTrigger = true;
             libCol.size = new Vector2(4.8f, 2.2f);
 
-            // 4. Building B & B204: RQ-03 Lecture QTE (inside B204) & RQ-05 Room Search (inside Tòa B-C hall)
-            var b204Go = SpawnQuestHub(
-                "Quest_RQ03_LectureQte", "HUB_CAMPUS_B204",
-                "Giảng Đường B204", "Nghe giảng trên lớp để tăng Kiến thức và chống cơn buồn ngủ",
-                new[] { GameIds.RQ_03 }, Array.Empty<LocationShopItemSpec>(),
-                null, new Vector3(246.4f, 2.55f, 0f), 1.0f,
-                "Bục giảng B204", labelFont, hubModal, beaconDiscSp, root, addCollider: false);
-            var b204Col = b204Go.AddComponent<BoxCollider2D>();
-            b204Col.isTrigger = true;
-            b204Col.size = new Vector2(2.4f, 1.8f);
-
+            // 4. B204 chỉ dành cho cốt truyện. Buổi học theo lịch (RQ-03) bắt đầu ở cửa từng tòa.
             // Outdoor building entrances for Tòa A, B, C, D, E, F, G so students walk to the exact scheduled building
             SpawnBuildingLectureEntrance("Quest_Building_ToaA", "PORTAL_TOA_A",
                 "Tòa A", "Toa A", new Vector3(-42.0f, -0.3f, 0f), labelFont, root);
@@ -336,7 +326,7 @@ namespace HocKyDauTien.Game.Editor
             SpawnBuildingLectureEntrance("Quest_Building_ToaD", "PORTAL_TOA_D",
                 "Tòa D", "Toa D", new Vector3(-7.5f, -0.3f, 0f), labelFont, root);
             SpawnBuildingLectureEntrance("Quest_Building_ToaE", "PORTAL_TOA_E",
-                "Tòa E", "Toa E", new Vector3(4.0f, 1.5f, 0f), labelFont, root);
+                "Tòa E", "Toa E", new Vector3(4.0f, -0.3f, 0f), labelFont, root);
             SpawnBuildingLectureEntrance("Quest_Building_ToaF", "PORTAL_TOA_F",
                 "Tòa F", "Toa F", new Vector3(29.8f, -0.3f, 0f), labelFont, root);
             SpawnBuildingLectureEntrance("Quest_Building_ToaG", "PORTAL_TOA_G",
@@ -474,7 +464,6 @@ namespace HocKyDauTien.Game.Editor
                 }
             }
 
-            ExtendRoadStrip("Vien duong noi E - Bai xe", new Vector2(-13.55f, -10.8f), new Vector2(52.9f, 5.2f), false);
             ExtendRoadStrip("Duong noi E - Bai xe", new Vector2(-13.8f, -10.8f), new Vector2(52.4f, 4.4f), true);
 
             // 3. Pave extra brick plaza across the western academic courtyard (Tòa A - B - C - D) down to Duong noi E - Bai xe
@@ -490,11 +479,12 @@ namespace HocKyDauTien.Game.Editor
                 triangles = new[] { 0, 2, 1, 0, 3, 2 }
             }, "Assets/Game/Generated/CampusExpansionQuad.asset");
 
-            Chapter1SceneBuilder.PlaceSolidQuad(groundParent, "CampusExp_WestBrickCurb", new Vector2(-24.5f, -5.6f), new Vector2(45.2f, 6.4f),
-                new Color(0.48f, 0.51f, 0.49f, 1f), -9003, quad);
-            Chapter1SceneBuilder.PlaceTiled(groundParent, "CampusExp_WestBrickPlaza", new Vector2(-24.5f, -5.6f), new Vector2(44.6f, 5.8f),
+            Chapter1SceneBuilder.PlaceTiled(groundParent, "CampusExp_WestBrickPlaza", new Vector2(-24.5f, -5.6f), new Vector2(44.6f, 6.0f),
                 "Assets/CampusPrototype/Art/Tiles/tile-gach-32bit.png", new Vector2(44.6f, 5.8f), new Color(0.95f, 0.90f, 0.80f, 1f),
                 -9002, quad, tiledShader);
+
+            // Bó vỉa và chi tiết cỏ tính lại theo mặt lát đã nới.
+            if (groundParent != null) HocKyDauTien.Prototype.Editor.CampusSceneBuilder.FinishGround(groundParent);
 
             // 4. Align covered walkway canopies so their curved legs sit nearly flush with the brick paths underneath
             var maiVomB42 = GameObject.Find("Mai vom B4.2");
@@ -1020,39 +1010,9 @@ namespace HocKyDauTien.Game.Editor
             UiFactory.StretchFill(dim.rectTransform);
             root = dim.gameObject;
 
-            var box = UiFactory.CreatePanel("BusBox", dim.transform, Color.white, modalFrameSp, true, 1.15f);
-            box.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            box.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            box.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            box.rectTransform.sizeDelta = new Vector2(640f, 360f);
-
-            var banner = UiFactory.CreateText("Banner", box.transform, "TRẠM XE BUÝT TUYẾN 08",
-                displayBold, 22f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            banner.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            banner.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            banner.rectTransform.pivot = new Vector2(0.5f, 1f);
-            banner.rectTransform.anchoredPosition = new Vector2(0f, -34f);
-            banner.rectTransform.sizeDelta = new Vector2(420f, 34f);
-
-            var inner = UiFactory.CreatePanel("Inner", box.transform, Color.white, sectionBoxSp, false, 1.3f);
-            UiFactory.StretchFill(inner.rectTransform, 44f, 40f, 44f, 96f);
-            var vlg = inner.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(22, 22, 18, 18);
-            vlg.spacing = 12f;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandHeight = false;
-
-            infoTxt = UiFactory.CreateText("BusInfo", inner.transform, "", bodyFont, 15f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
-            infoTxt.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
-
-            boardBtn = UiFactory.CreateCozyButton("BtnBoardBus", inner.transform, "Lên VinBus 08 về Xóm trọ",
-                displayBold, greenBtnSp, UiTheme.InkOnDark, out boardLbl, 16f, 1.5f, true);
-            boardBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 46f;
-
-            closeBtn = UiFactory.CreateCozyButton("BtnCloseBus", inner.transform, "Ở lại trường (Esc)",
-                displayBold, woodBtnSp, UiTheme.InkOnWood, out _, 15.5f, 1.5f, true);
-            closeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            var inner = CozyFrameBuilder.Modal(dim.transform, "BusBox", "Trạm VinBus 08", 560f, displayBold, bodyFont, out infoTxt);
+            boardBtn = CozyFrameBuilder.Choice(inner, "BtnBoardBus", "Về xóm trọ", displayBold, true, out boardLbl);
+            closeBtn = CozyFrameBuilder.Close(inner, "BtnCloseBus", displayBold);
 
             root.SetActive(false);
         }

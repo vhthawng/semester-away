@@ -1,3 +1,4 @@
+using HocKyDauTien.Game.Chapter1;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
@@ -18,7 +19,68 @@ namespace HocKyDauTien.Game.Quests
 
         public string InteractableId => portalId;
         public Vector3 InteractionAnchor => transform.position;
-        public bool CanInteract => gameObject.activeInHierarchy;
+        // A story door on the same spot keeps the doorway unless a class is waiting here today.
+        public bool CanInteract => gameObject.activeInHierarchy && (!SharesStoryDoor || HasPendingClass);
+
+        public string BuildingLabel => buildingLabel;
+
+        public bool HasPendingClass
+        {
+            get
+            {
+                var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+                int day = Today(slot);
+                var spec = CourseCatalog.GetTodayScheduledCourse(slot, day);
+                return spec != null && CourseCatalog.NormalizeBuildingName(spec.buildingName) == buildingLabel
+                    && slot.CanStudyCourse(spec.courseId, day);
+            }
+        }
+
+        bool SharesStoryDoor
+        {
+            get
+            {
+                if (!sharesStoryDoor.HasValue)
+                {
+                    sharesStoryDoor = false;
+                    foreach (var door in FindObjectsByType<AreaPortalInteractable>(FindObjectsInactive.Include))
+                        if (Vector2.Distance(door.transform.position, transform.position) < DoorRadius) sharesStoryDoor = true;
+                }
+                return sharesStoryDoor.Value;
+            }
+        }
+
+        bool? sharesStoryDoor;
+        const float DoorRadius = 1f;
+
+        /// <summary>True when a class waiting today takes over the doorway at this position.</summary>
+        public static bool ClaimsDoor(Vector3 position)
+        {
+            foreach (var portal in FindObjectsByType<CampusBuildingLecturePortal>())
+                if (Vector2.Distance(portal.transform.position, position) < DoorRadius && portal.HasPendingClass) return true;
+            return false;
+        }
+
+        /// <summary>Door of the building today's class is in (the sample class when nothing is registered).</summary>
+        public static CampusBuildingLecturePortal ForTodaysClass()
+        {
+            var spec = TodaysClass();
+            if (spec == null) return null;
+            string building = CourseCatalog.NormalizeBuildingName(spec.buildingName);
+            foreach (var portal in FindObjectsByType<CampusBuildingLecturePortal>())
+                if (portal.buildingLabel == building) return portal;
+            return null;
+        }
+
+        public static CourseSpec TodaysClass()
+        {
+            var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+            return CourseCatalog.GetTodayScheduledCourse(slot, Today(slot)) ?? CourseCatalog.AllCourses[0];
+        }
+
+        static int Today(SaveSlotData slot) => DayCycleManager.Instance != null
+            ? DayCycleManager.Instance.DayIndex
+            : (slot != null ? Mathf.Max(1, slot.dayIndex) : 1);
 
         public string PromptLabel
         {

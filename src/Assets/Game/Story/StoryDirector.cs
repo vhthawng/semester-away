@@ -51,7 +51,6 @@ namespace HocKyDauTien.Game.Story
         [Header("Dorm Street")]
         [SerializeField] DormStreetController dormStreet;
         [SerializeField] PhoneOverlayUI phoneOverlay;
-        [SerializeField] Vector3 dormLuggagePos = new Vector3(-18.6f, -0.45f, 0f);
 
         [Header("Campus")]
         [SerializeField] Chapter1Controller chapter1;
@@ -69,6 +68,8 @@ namespace HocKyDauTien.Game.Story
         [SerializeField] Vector3 campusCanteenPos = new Vector3(-7.5f, 7.5f, 0f);
         [SerializeField] Vector3 campusToaCPos = new Vector3(-19.0f, 0.5f, 0f);
         [SerializeField] Vector3 campusToaBPos = new Vector3(-30.5f, 0f, 0f);
+        [SerializeField] Vector3 campusCivicDoorPos = new Vector3(34.5f, -0.6f, 0f);
+        [SerializeField] Vector3 campusB204Pos = new Vector3(245f, -3.2f, 0f);
         [SerializeField] Vector3 campusCardDeskPos = new Vector3(28.5f, -18.4f, 0f);
         [SerializeField] Vector3 campusVyPos = new Vector3(13f, -12.6f, 0f);
         [SerializeField] Vector3 campusTuanPos = new Vector3(-7.5f, 9.6f, 0f);
@@ -80,6 +81,11 @@ namespace HocKyDauTien.Game.Story
         bool flyoverStarted;
         int campusStep = -1;
         bool staminaHintPlayed;
+        DialogueRunner hookedRunner;
+        string pendingGuideFlag;
+        string pendingGuideDialogueId;
+        float guideDelay;
+        bool orientationCardShown;
         Coroutine monologueRoutine;
 
         public Stage CurrentStage => stage;
@@ -87,6 +93,13 @@ namespace HocKyDauTien.Game.Story
         public bool HasPendingFlyover => flyoverPending;
         public bool IsFlyoverStarted => flyoverStarted;
         public bool IsObjectiveOverrideActive => StoryObjectiveOverride.HasOverride;
+        public bool IsGuideLinePlaying => !string.IsNullOrEmpty(pendingGuideFlag);
+
+        /// <summary>A new-flow save must attend orientation in Tòa F before the B204 lesson.</summary>
+        public bool HoldsFirstLesson(SaveSlotData slot)
+            => stage == Stage.Campus && slot != null
+               && slot.storyFlags.Contains(GameIds.STORY_CAMPUS_FLYOVER)
+               && !slot.storyFlags.Contains(GameIds.STORY_ORIENTATION);
 
         /// <summary>
         /// Play Mode verifier hook: cancels any in-flight overlay and replays the stage
@@ -104,8 +117,12 @@ namespace HocKyDauTien.Game.Story
             flyoverPending = false;
             flyoverStarted = false;
             staminaHintPlayed = false;
+            pendingGuideFlag = null;
+            orientationCardShown = false;
+            guideDelay = 0f;
             booted = true;
             StoryObjectiveOverride.Clear(ObjectiveOwner);
+            StoryWaypoint.Clear();
             if (chapter1 != null) chapter1.ExternalCameraControl = false;
             RunStage();
         }
@@ -113,6 +130,7 @@ namespace HocKyDauTien.Game.Story
         /// <summary>Play Mode verifier hook: runs one frame-equivalent story tick.</summary>
         public void EvaluateNow()
         {
+            guideDelay = 0f;
             switch (stage)
             {
                 case Stage.DormStreet:
@@ -122,6 +140,7 @@ namespace HocKyDauTien.Game.Story
                     TickCampus();
                     break;
             }
+            FollowWaypoint();
         }
 
         public void ConfigureShared(PlayerExplorer explorer, Camera cam, TitleCardUI card,
@@ -170,6 +189,7 @@ namespace HocKyDauTien.Game.Story
 
         void OnDestroy()
         {
+            StoryWaypoint.Clear();
             StoryObjectiveOverride.Clear(ObjectiveOwner);
             if (chapter1 != null) chapter1.ExternalCameraControl = false;
         }
@@ -195,6 +215,7 @@ namespace HocKyDauTien.Game.Story
                     TickCampus();
                     break;
             }
+            FollowWaypoint();
         }
 
         void RunStage()
@@ -291,17 +312,6 @@ namespace HocKyDauTien.Game.Story
             MarkSeen(slot, GameIds.STORY_PHONE_DAY1);
             phoneOverlay?.RefreshUnreadBadgeFromSlot();
             ApplyDormObjective(slot);
-
-            if (monologueRoutine != null) StopCoroutine(monologueRoutine);
-            monologueRoutine = StartCoroutine(DormArrivalMonologue());
-        }
-
-        IEnumerator DormArrivalMonologue()
-        {
-            yield return new WaitForSecondsRealtime(0.5f);
-            ShowMonologue("Con hẻm nhỏ dẫn vào xóm trọ lạ hoắc. Đây là Thủ Đức rồi...", 3.6f);
-            yield return new WaitForSecondsRealtime(3.8f);
-            ShowMonologue("Balo và thùng xốp vẫn nằm cạnh chân. Nhặt lên đi, rồi giữ Shift chạy thử một đoạn cho quen.", 4.6f);
         }
 
         void ApplyDormObjective(SaveSlotData slot)
@@ -315,9 +325,44 @@ namespace HocKyDauTien.Game.Story
 
             StoryObjectiveOverride.Set(ObjectiveOwner,
                 "DẪN NHẬP · NGÀY ĐẦU Ở XÓM TRỌ",
-                "• Nhặt Balo và Thùng xốp ngay cạnh chân (E / Click).\n• Giữ Shift chạy thử, rồi gặp Cô Chủ Trọ nhận chìa khóa P.204.");
+                "• Nhặt Balo và Thùng xốp ngay cạnh chân (E / Click).\n• Giữ Shift chạy thử, rồi theo mũi tên gặp Cô Chủ Trọ nhận chìa khóa.");
+            UpdateDormTarget(slot);
+        }
 
-            SetBeacon(dormLuggagePos, true);
+        /// <summary>Points at the next thing Vy asked for before (or on the way back to) campus.</summary>
+        void UpdateDormTarget(SaveSlotData slot)
+        {
+            if (!slot.storyFlags.Contains(GameIds.STORY_DORM_ARRIVAL)) return;
+
+            var step = FirstDayGuide.Current(slot);
+            bool headingToClass = step == FirstDayGuide.Step.RegisterCourses || step == FirstDayGuide.Step.AttendClass;
+            bool firstRide = !slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON);
+
+            Transform target = null;
+            if (firstRide && !slot.storyFlags.Contains(GameIds.FLAG_DORM_UNLOCKED))
+                target = FindLandlady();
+            else if (firstRide && slot.pendingFoodBoxOutside)
+                target = dormStreet != null && dormStreet.IsCarryingStyrofoamBox
+                    ? FindTransform<DormFridgeInteractable>()
+                    : FindTransform<PickupStyrofoamBoxInteractable>();
+            else if (firstRide || headingToClass)
+                target = FindTransform<BusStop08Interactable>();
+
+            if (target != null) SetStoryTarget(target.position);
+            else ClearStoryTarget();
+        }
+
+        static Transform FindTransform<T>() where T : Component
+        {
+            var found = FindAnyObjectByType<T>();
+            return found != null ? found.transform : null;
+        }
+
+        static Transform FindLandlady()
+        {
+            foreach (var npc in FindObjectsByType<NpcInteractable>(FindObjectsSortMode.None))
+                if (npc.InteractableId == "NPC-LANDLADY") return npc.transform;
+            return null;
         }
 
         void TickDormStreet()
@@ -325,20 +370,22 @@ namespace HocKyDauTien.Game.Story
             var slot = GameSession.Instance.CurrentSlot;
             if (slot == null) return;
 
+            if (slot.storyFlags.Contains(GameIds.STORY_DORM_ARRIVAL) && FirstDayGuide.BusBlockReason(slot) != null)
+                TryPlayGuideLine(slot, "dorm");
+
             if (StoryObjectiveOverride.HasOverride && slot.storyFlags.Contains(GameIds.FLAG_DORM_UNLOCKED))
             {
                 ClearObjectiveOverride();
                 dormStreet?.RefreshObjectiveBanner();
-                SetBeacon(Vector3.zero, false);
             }
+            UpdateDormTarget(slot);
 
             if (!slot.storyFlags.Contains(GameIds.STORY_ROOM_FIRST)
                 && dormStreet != null
                 && dormStreet.CurrentZone == DormStreetZone.DormRoomInterior)
             {
                 MarkSeen(slot, GameIds.STORY_ROOM_FIRST);
-                ShowMonologue("Phòng P.204 nhỏ mà ấm. Cất thùng đồ ăn vô tủ lạnh mini rồi sắp balo cho ngày mai thôi.", 4.8f);
-                SetBeacon(Vector3.zero, false);
+                ShowMonologue("Căn phòng nhỏ mà ấm. Cất đồ mẹ gửi vào tủ lạnh trước đã.", 4.8f);
             }
 
             if (!staminaHintPlayed
@@ -371,6 +418,7 @@ namespace HocKyDauTien.Game.Story
             bool hasOldProgress = slot.completedQuests.Contains(GameIds.Q_01)
                                   || slot.completedQuests.Contains(GameIds.Q_02)
                                   || slot.storyFlags.Contains(GameIds.FLAG_KNOWS_ROOM_B204);
+            if (slot.storyFlags.Contains(GameIds.STORY_ORIENTATION)) return false;
             if (!hasOldProgress) return false;
 
             // New-flow saves also complete Q-01/Q-02; only treat them as legacy when no STORY_* marker exists.
@@ -405,7 +453,7 @@ namespace HocKyDauTien.Game.Story
 
             if (IsFirstLessonDone(slot))
             {
-                FinishCampusOnboarding();
+                ContinueAfterFirstLesson(slot);
                 return;
             }
 
@@ -463,13 +511,7 @@ namespace HocKyDauTien.Game.Story
             StartCampusSteps(GameSession.Instance.CurrentSlot);
         }
 
-        int ResolveCampusStep(SaveSlotData slot)
-        {
-            bool hasCard = PlayerStatsManager.Instance != null && PlayerStatsManager.Instance.HasStudentCard;
-            if (!hasCard && !slot.storyFlags.Contains(GameIds.STORY_CARD_STEP))
-                return 0;
-            return 1;
-        }
+        int ResolveCampusStep(SaveSlotData slot) => (int)FirstDayGuide.Current(slot);
 
         void StartCampusSteps(SaveSlotData slot)
         {
@@ -477,7 +519,7 @@ namespace HocKyDauTien.Game.Story
 
             if (IsFirstLessonDone(slot))
             {
-                FinishCampusOnboarding();
+                ContinueAfterFirstLesson(slot);
                 return;
             }
 
@@ -487,24 +529,69 @@ namespace HocKyDauTien.Game.Story
             ApplyCampusStep(slot);
         }
 
+        void ContinueAfterFirstLesson(SaveSlotData slot)
+        {
+            flyoverPending = false;
+            if (chapter1 != null) chapter1.ExternalCameraControl = false;
+            MarkSeen(slot, GameIds.STORY_FIRST_LESSON);
+            MarkSeen(slot, GameIds.STORY_CARD_STEP);
+
+            campusStep = ResolveCampusStep(slot);
+            if (campusStep == (int)FirstDayGuide.Step.Finished) FinishCampusOnboarding();
+            else ApplyCampusStep(slot);
+        }
+
         void ApplyCampusStep(SaveSlotData slot)
         {
-            switch (campusStep)
+            switch ((FirstDayGuide.Step)campusStep)
             {
-                case 0:
+                case FirstDayGuide.Step.StudentCard:
                     StoryObjectiveOverride.Set(ObjectiveOwner,
-                        "DẪN NHẬP · NHẬN THẺ SINH VIÊN",
-                        "• Tòa Điều Hành nằm bên phải cổng trường (theo biển '!' vàng) — bấm E nhận Thẻ SV nhựa KHTN.\n• Có thẻ rồi mới vào Tòa B tìm phòng B204.");
+                        "NGÀY ĐẦU · NHẬN THẺ SINH VIÊN",
+                        "• Tòa Điều Hành nằm bên phải cổng trường (theo biển '!' vàng) — bấm E nhận Thẻ SV nhựa KHTN.");
                     SetStoryTarget(campusCardDeskPos);
                     GameEventManager.RaiseHudHighlightRequested(GameIds.HUD_STUDENT_CARD, 2.2f);
                     break;
-                case 1:
+                case FirstDayGuide.Step.Orientation:
                     StoryObjectiveOverride.Set(ObjectiveOwner,
-                        "DẪN NHẬP · TÌM PHÒNG HỌC & BUỔI HỌC ĐẦU TIÊN",
-                        "• Tới Tòa B (sau biểu tượng We Love HCMUS) → vào cổng, lên Tầng 2 tìm đúng Phòng B204.\n• Vào lớp B204 dự buổi học đầu tiên — Vy sẽ chỉ bốn chỉ số trên HUD.");
-                    SetStoryTarget(campusToaBPos);
+                        "NGÀY ĐẦU · SINH HOẠT CÔNG DÂN",
+                        "• Tới Tòa F (phía đông, bên kia Hồ trung tâm) → bấm E ở cửa để vào phòng sinh hoạt.");
+                    SetStoryTarget(campusCivicDoorPos);
+                    break;
+                case FirstDayGuide.Step.FirstLesson:
+                    StoryObjectiveOverride.Set(ObjectiveOwner,
+                        "NGÀY ĐẦU · BUỔI HỌC ĐẦU TIÊN",
+                        "• Tới Tòa B (sau biểu tượng We Love HCMUS) → vào cổng, lên Tầng 2 vào đúng Phòng B204.");
+                    SetStoryTarget(campusB204Pos);
+                    break;
+                case FirstDayGuide.Step.RegisterCourses:
+                    StoryObjectiveOverride.Set(ObjectiveOwner,
+                        "NGÀY ĐẦU · ĐĂNG KÝ MÔN",
+                        "• Theo mũi tên tới Thư viện (Tòa C).\n• Bấm E → chọn 'Đăng ký Tín chỉ' → 'Làm ngay'.");
+                    SetQuestTarget(GameIds.RQ_04);
+                    break;
+                case FirstDayGuide.Step.AttendClass:
+                    StoryObjectiveOverride.Set(ObjectiveOwner,
+                        "NGÀY ĐẦU · ĐI HỌC MÔN ĐẦU TIÊN",
+                        AttendClassDetail());
+                    SetQuestTarget(GameIds.RQ_03);
                     break;
             }
+            chapter1?.RefreshObjectiveHud();
+        }
+
+        static string AttendClassDetail()
+        {
+            var course = CampusBuildingLecturePortal.TodaysClass();
+            string building = CourseCatalog.NormalizeBuildingName(course.buildingName);
+            return $"• Theo mũi tên tới {building} → bấm E ở cửa.\n• Vào phòng {CourseCatalog.GetRoomCode(course)} học môn {course.courseName}.";
+        }
+
+        void SetQuestTarget(string questId)
+        {
+            var destination = QuestGuidance.FindTargetFor(questId);
+            if (destination != null) SetStoryTarget(destination.position);
+            else ClearStoryTarget();
         }
 
         void TickCampus()
@@ -513,23 +600,100 @@ namespace HocKyDauTien.Game.Story
             if (slot == null) return;
 
             RefreshCompanionDialoguePaths(slot);
-            if (campusStep < 0) return;
+            if (campusStep < 0 || flyoverPending) return;
 
-            switch (campusStep)
+            var next = ResolveCampusStep(slot);
+            if (next != campusStep)
             {
-                case 0:
-                    if (PlayerStatsManager.Instance != null && PlayerStatsManager.Instance.HasStudentCard)
-                    {
-                        MarkSeen(slot, GameIds.STORY_CARD_STEP);
-                        campusStep = 1;
-                        ApplyCampusStep(slot);
-                    }
+                if (campusStep == (int)FirstDayGuide.Step.StudentCard) MarkSeen(slot, GameIds.STORY_CARD_STEP);
+                campusStep = next;
+                if (next == (int)FirstDayGuide.Step.Finished) FinishCampusOnboarding();
+                else ApplyCampusStep(slot);
+            }
+
+            TickCampusGuide(slot);
+        }
+
+        void TickCampusGuide(SaveSlotData slot)
+        {
+            var zone = chapter1 != null ? chapter1.CurrentZone : Chapter1Zone.CourtyardArea01;
+            bool outdoors = zone == Chapter1Zone.CourtyardArea01;
+            switch ((FirstDayGuide.Step)campusStep)
+            {
+                case FirstDayGuide.Step.StudentCard:
+                    if (outdoors) TryPlayGuideLine(slot, "card");
                     break;
-                case 1:
-                    if (IsFirstLessonDone(slot))
-                        FinishCampusOnboarding();
+                case FirstDayGuide.Step.Orientation:
+                    if (outdoors) TryPlayGuideLine(slot, "toaf");
+                    else if (zone == Chapter1Zone.CivicHallToaF) PlayOrientation(slot);
+                    break;
+                case FirstDayGuide.Step.RegisterCourses:
+                    TryPlayGuideLine(slot, "register");
+                    break;
+                case FirstDayGuide.Step.AttendClass:
+                    TryPlayGuideLine(slot, "class");
+                    break;
+                case FirstDayGuide.Step.Finished:
+                    if (slot.storyFlags.Contains(GameIds.STORY_GUIDE_DONE)
+                        && slot.storyFlags.Contains(GameIds.STORY_ORIENTATION))
+                        TryPlayGuideLine(slot, "free");
                     break;
             }
+        }
+
+        void PlayOrientation(SaveSlotData slot)
+        {
+            if (!orientationCardShown)
+            {
+                orientationCardShown = true;
+                ShowCard("Sinh hoạt công dân", "Tòa F · Tuần lễ đầu khóa", 2.6f, null);
+                return;
+            }
+            StartGuideDialogue("orientation", GameIds.STORY_ORIENTATION);
+        }
+
+        // ==================== VY (NHÂN VẬT DẪN CHUYỆN) ====================
+
+        void TryPlayGuideLine(SaveSlotData slot, string key)
+        {
+            string flag = GameIds.STORY_VY_PREFIX + key.ToUpperInvariant();
+            if (slot.storyFlags.Contains(flag)) return;
+            StartGuideDialogue(key, flag);
+        }
+
+        /// <summary>Opens a guide dialogue once the screen is free. Closing or skipping it records the flag.</summary>
+        void StartGuideDialogue(string key, string flag)
+        {
+            if (IsGuideLinePlaying) return;
+            if (InputContextManager.Current != InputContext.Exploration || (titleCard != null && titleCard.IsPlaying)) return;
+            guideDelay -= Time.unscaledDeltaTime;
+            if (guideDelay > 0f) return;
+
+            var runner = HookRunner();
+            if (runner == null) return;
+            pendingGuideFlag = flag;
+            pendingGuideDialogueId = "DIA_VY_GUIDE_" + key.ToUpperInvariant();
+            if (!runner.StartDialogueFromResource("Content/Dialogues/story_vy_" + key))
+                pendingGuideFlag = null;
+        }
+
+        DialogueRunner HookRunner()
+        {
+            if (hookedRunner != null) return hookedRunner;
+            hookedRunner = dialogueRunner != null ? dialogueRunner : FindAnyObjectByType<DialogueRunner>();
+            if (hookedRunner == null) return null;
+            hookedRunner.OnDialogueCompleted += HandleGuideClosed;
+            hookedRunner.OnDialogueCancelled += HandleGuideClosed;
+            return hookedRunner;
+        }
+
+        void HandleGuideClosed(string dialogueId)
+        {
+            if (!IsGuideLinePlaying || dialogueId != pendingGuideDialogueId) return;
+            var slot = GameSession.Instance.CurrentSlot;
+            if (slot != null) MarkSeen(slot, pendingGuideFlag);
+            pendingGuideFlag = null;
+            guideDelay = 0.4f;
         }
 
         void RefreshCompanionDialoguePaths(SaveSlotData slot)
@@ -550,12 +714,13 @@ namespace HocKyDauTien.Game.Story
                 MarkSeen(slot, GameIds.STORY_CARD_STEP);
             }
 
-            campusStep = 3;
+            campusStep = (int)FirstDayGuide.Step.Finished;
+            if (slot != null && slot.storyFlags.Contains(GameIds.STORY_ORIENTATION))
+                MarkSeen(slot, GameIds.STORY_GUIDE_DONE);
             ClearObjectiveOverride();
             chapter1?.RefreshObjectiveHud();
             campusExpansion?.RefreshObjectiveText();
-            SetBeacon(Vector3.zero, false);
-            minimap?.ClearStoryTarget();
+            ClearStoryTarget();
             RefreshCompanionDialoguePaths(slot);
         }
 
@@ -579,8 +744,27 @@ namespace HocKyDauTien.Game.Story
 
         void SetStoryTarget(Vector3 worldPos)
         {
-            minimap?.SetStoryTarget(worldPos);
-            SetBeacon(worldPos, true);
+            StoryWaypoint.Set(worldPos);
+            if (minimap != null)
+            {
+                // The minimap only draws the campus grounds, so mark the outdoor entrance for indoor targets.
+                var entrance = StoryWaypoint.NextDoor(campusGatePos, worldPos);
+                minimap.SetStoryTarget(entrance != null ? entrance.position : worldPos);
+            }
+            FollowWaypoint();
+        }
+
+        void ClearStoryTarget()
+        {
+            StoryWaypoint.Clear();
+            minimap?.ClearStoryTarget();
+            SetBeacon(Vector3.zero, false);
+        }
+
+        void FollowWaypoint()
+        {
+            if (!StoryWaypoint.HasTarget || player == null) return;
+            SetBeacon(StoryWaypoint.Resolve(player.transform.position), true);
         }
 
         void SetBeacon(Vector3 worldPos, bool visible)

@@ -4,6 +4,7 @@ Shader "Hidden/HocKyDauTien/CampusTiledGround"
     {
         _MainTex ("Texture", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
+        _WorldTile ("World tile size (0 = mesh UV)", Float) = 0
     }
     SubShader
     {
@@ -35,12 +36,15 @@ Shader "Hidden/HocKyDauTien/CampusTiledGround"
             sampler2D _MainTex;
             float4 _MainTex_ST;
             fixed4 _Color;
+            float _WorldTile;
 
             v2f vert(appdata v)
             {
                 v2f o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
-                o.uv = TRANSFORM_TEX(v.uv, _MainTex);
+                o.uv = _WorldTile > 0
+                    ? mul(unity_ObjectToWorld, v.vertex).xy / _WorldTile
+                    : TRANSFORM_TEX(v.uv, _MainTex);
                 return o;
             }
 

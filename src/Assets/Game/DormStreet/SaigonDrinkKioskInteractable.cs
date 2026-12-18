@@ -12,7 +12,7 @@ namespace HocKyDauTien.Game.DormStreet
         public string InteractableId => "DORM_SAIGON_DRINK_KIOSK";
         public Vector3 InteractionAnchor => transform.position;
         public bool CanInteract => true;
-        public string PromptLabel => "Quán nước sinh viên (Mua đồ uống & Trà đá Q10)";
+        public string PromptLabel => "Quán nước";
 
         public void Configure(DormStreetController ctrl) => controller = ctrl;
 

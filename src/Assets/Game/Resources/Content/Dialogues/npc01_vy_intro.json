@@ -14,7 +14,7 @@
       "id": "ask_feeling",
       "speakerId": "NPC-01",
       "speakerName": "Vy (Bạn cùng lớp)",
-      "text": "Ngày đầu lên Thủ Đức rộng quá trời, cậu thấy sao rồi?",
+      "text": "Ngày đầu ở đây, cậu thấy sao rồi?",
       "nextNodeId": "",
       "choices": [
         {
@@ -34,7 +34,7 @@
           }
         },
         {
-          "text": "Cũng hơi hồi hộp, mới rời {hometown} lên đây nên mình vẫn còn hơi nhớ nhà.",
+          "text": "Cũng hơi hồi hộp, mới xa nhà nên mình vẫn còn hơi nhớ.",
           "nextNodeId": "reply_home",
           "effect": {
             "setFlag": "HOME_TALK"
@@ -46,7 +46,7 @@
       "id": "reply_care",
       "speakerId": "NPC-01",
       "speakerName": "Vy (Bạn cùng lớp)",
-      "text": "Hì, đúng rồi! Có bạn đi chung đỡ bỡ ngỡ hẳn. Nhớ phòng B204 tầng 2 nha {playerName}, có gì tụi mình giữ chỗ cho nhau!",
+      "text": "Hì, có bạn đi chung đỡ bỡ ngỡ hẳn. Lớp mình ở <b>phòng B204, tầng 2</b>, có gì tụi mình giữ chỗ cho nhau!",
       "nextNodeId": "",
       "choices": [],
       "onFinishEffect": {
@@ -58,7 +58,7 @@
       "id": "reply_curious",
       "speakerId": "NPC-01",
       "speakerName": "Vy (Bạn cùng lớp)",
-      "text": "Căng tin ở gần sân sau đó, anh Tuấn bên FIT hay ngồi khu đó lắm! Trước mắt tụi mình cứ tìm lên phòng B204 tầng 2 đã nha.",
+      "text": "Từ từ rồi mình cùng khám phá nha! Trước mắt cứ tìm lên <b>phòng B204, tầng 2</b> đã.",
       "nextNodeId": "",
       "choices": [],
       "onFinishEffect": {
@@ -70,7 +70,7 @@
       "id": "reply_home",
       "speakerId": "NPC-01",
       "speakerName": "Vy (Bạn cùng lớp)",
-      "text": "Mình hiểu mà, xa {hometown} ngày đầu ai cũng vậy hết. Có mình ở đây rồi, lên phòng B204 tầng 2 học xong tụi mình đi dạo quanh sân cho khuây khỏa nha!",
+      "text": "Mình hiểu mà, xa nhà ngày đầu ai cũng vậy. Có mình ở đây rồi, học xong tụi mình đi dạo cho khuây khỏa nha!",
       "nextNodeId": "",
       "choices": [],
       "onFinishEffect": {

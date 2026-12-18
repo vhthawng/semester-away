@@ -143,15 +143,15 @@ namespace HocKyDauTien.Game.Quests
                 return;
             }
 
-            var beacon = FindBeaconFor(GuidedQuestId);
-            if (beacon == null) return;
+            var destination = FindTargetFor(GuidedQuestId);
+            if (destination == null) return;
 
-            CurrentTarget = beacon.transform;
+            CurrentTarget = destination;
             TargetIsFinal = true;
 
-            if (p != null && IsInterior(from) != IsInterior(CurrentTarget.position))
+            if (p != null)
             {
-                var door = FindNearestDoor(from, IsInterior(from));
+                var door = StoryWaypoint.NextDoor(from, CurrentTarget.position);
                 if (door != null)
                 {
                     CurrentTarget = door;
@@ -161,6 +161,18 @@ namespace HocKyDauTien.Game.Quests
         }
 
         public static bool IsInterior(Vector3 worldPos) => worldPos.x > InteriorMinX;
+
+        /// <summary>Where a quest starts on the loaded scene. The lecture moves with today's schedule.</summary>
+        public static Transform FindTargetFor(string questId)
+        {
+            if (questId == GameIds.RQ_03)
+            {
+                var door = CampusBuildingLecturePortal.ForTodaysClass();
+                if (door != null) return door.transform;
+            }
+            var beacon = FindBeaconFor(questId);
+            return beacon != null ? beacon.transform : null;
+        }
 
         public static WorldQuestBeacon FindBeaconFor(string questId)
         {
@@ -183,18 +195,6 @@ namespace HocKyDauTien.Game.Quests
                 Consider(stop.transform, from, ref best, ref bestDist);
             foreach (var stop in FindObjectsByType<BusStop08Interactable>(FindObjectsSortMode.None))
                 Consider(stop.transform, from, ref best, ref bestDist);
-            return best;
-        }
-
-        static Transform FindNearestDoor(Vector3 from, bool interiorSide)
-        {
-            Transform best = null;
-            float bestDist = float.MaxValue;
-            foreach (var door in FindObjectsByType<DormDoorPortalInteractable>(FindObjectsSortMode.None))
-            {
-                if (IsInterior(door.transform.position) != interiorSide) continue;
-                Consider(door.transform, from, ref best, ref bestDist);
-            }
             return best;
         }
 

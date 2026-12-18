@@ -288,13 +288,12 @@ namespace HocKyDauTien.Game.Editor
                 float cx = (i - 1) * 64f;
                 var chunk = new GameObject($"HighwayChunk_{i}").transform;
                 chunk.SetParent(chunksRoot, false);
-                chunk.position = new Vector3(cx, 0f, 0f);
 
                 // Lush countryside grass north & south of Quốc lộ 1A
                 Chapter1SceneBuilder.PlaceTiled(chunk, $"Hometown_GrassN_{i}", new Vector2(0f, 4.6f), new Vector2(64f, 12.2f),
-                    "Assets/CampusPrototype/Art/Tiles/tile-co-32bit.png", new Vector2(64f, 12.2f), Color.white, -9000, quad, tiledShader);
+                    "Assets/Game/Art/Ground/grass.png", new Vector2(16f, 3.05f), Color.white, -9000, quad, tiledShader);
                 Chapter1SceneBuilder.PlaceTiled(chunk, $"Hometown_GrassS_{i}", new Vector2(0f, -13.0f), new Vector2(64f, 6.6f),
-                    "Assets/CampusPrototype/Art/Tiles/tile-co-32bit.png", new Vector2(64f, 6.6f), Color.white, -9000, quad, tiledShader);
+                    "Assets/Game/Art/Ground/grass.png", new Vector2(16f, 1.65f), Color.white, -9000, quad, tiledShader);
 
                 // Roadside gravel shoulders + wide asphalt Quốc lộ 1A (top edge strictly at y = -2.0 matching Station Apron!)
                 Chapter1SceneBuilder.PlaceSolidQuad(chunk, $"Hometown_CurbN_{i}", new Vector2(0f, -2.0f), new Vector2(64f, 0.30f),
@@ -317,7 +316,7 @@ namespace HocKyDauTien.Game.Editor
                 {
                     float tx = treeXs[t];
                     string sp = treeSprites[(i + t) % treeSprites.Length];
-                    float width = sp.Contains("bui-cay") ? 1.8f : 3.2f;
+                    float width = sp.Contains("bui-cay") ? 1.5f : sp.Contains("than-cao") ? 2.1f : 4.2f;
                     // North roadside tree (skip station yard around world x in [-11..+12] only on chunk 1)
                     if (!(i == 1 && tx > -12f && tx < 13f))
                         SpawnSpriteByWidth(chunk, $"TreeN_{i}_{t}", sp, new Vector3(tx, 3.2f + (t % 2) * 1.4f, 0f), width, false, Vector2.zero, Vector2.zero);
@@ -326,6 +325,8 @@ namespace HocKyDauTien.Game.Editor
                     SpawnSpriteByWidth(chunk, $"TreeS_{i}_{t}", sp, new Vector3(tx - 1.5f, -10.8f - (t % 2) * 0.9f, 0f), width, false, Vector2.zero, Vector2.zero);
                 }
 
+                // Dựng xong mới dời đoạn đường: các hàm đặt vật thể dùng toạ độ thế giới.
+                chunk.position = new Vector3(cx, 0f, 0f);
                 list.Add(chunk);
             }
 
@@ -383,7 +384,7 @@ namespace HocKyDauTien.Game.Editor
             if (hasCollider)
             {
                 var col = coachGo.AddComponent<BoxCollider2D>();
-                col.size = new Vector2(4.3f, 0.85f);
+                col.size = new Vector2(4.7f, 0.85f);
                 col.offset = new Vector2(0f, 0.48f);
             }
 
@@ -392,7 +393,7 @@ namespace HocKyDauTien.Game.Editor
                 var chassisSh = new GameObject("CoachChassisShadow");
                 chassisSh.transform.SetParent(coachGo.transform, false);
                 chassisSh.transform.localPosition = new Vector3(0f, 0.08f, 0f);
-                chassisSh.transform.localScale = new Vector3(4.85f, 0.85f, 1f);
+                chassisSh.transform.localScale = new Vector3(5.15f, 0.85f, 1f);
                 var shSr = chassisSh.AddComponent<SpriteRenderer>();
                 shSr.sprite = ovalSprite;
                 shSr.color = new Color(0.03f, 0.04f, 0.06f, 0.58f);
@@ -412,7 +413,7 @@ namespace HocKyDauTien.Game.Editor
             {
                 var rwGo = new GameObject("Wheel_Rear");
                 rwGo.transform.SetParent(coachGo.transform, false);
-                rwGo.transform.localPosition = new Vector3(-1.240f, 0.354f, 0f);
+                rwGo.transform.localPosition = new Vector3(-1.335f, 0.337f, 0f);
                 rearWhSr = rwGo.AddComponent<SpriteRenderer>();
                 rearWhSr.sprite = wheelSp;
                 rearWhSr.sortingOrder = baseOrder + 2;
@@ -420,7 +421,7 @@ namespace HocKyDauTien.Game.Editor
 
                 var fwGo = new GameObject("Wheel_Front");
                 fwGo.transform.SetParent(coachGo.transform, false);
-                fwGo.transform.localPosition = new Vector3(0.906f, 0.354f, 0f);
+                fwGo.transform.localPosition = new Vector3(1.448f, 0.337f, 0f);
                 frontWhSr = fwGo.AddComponent<SpriteRenderer>();
                 frontWhSr.sprite = wheelSp;
                 frontWhSr.sortingOrder = baseOrder + 2;
@@ -433,7 +434,7 @@ namespace HocKyDauTien.Game.Editor
             {
                 openDoorGo = new GameObject("OpenDoorOverlay");
                 openDoorGo.transform.SetParent(chassisGo.transform, false);
-                openDoorGo.transform.localPosition = new Vector3(-0.396f, 0.292f, 0f);
+                openDoorGo.transform.localPosition = new Vector3(0.656f, 0.292f, 0f);
                 doorSr = openDoorGo.AddComponent<SpriteRenderer>();
                 doorSr.sprite = doorOpenSp;
                 doorSr.sortingOrder = baseOrder + 3;
@@ -445,12 +446,12 @@ namespace HocKyDauTien.Game.Editor
             {
                 headGo = new GameObject("HeadlightGlow");
                 headGo.transform.SetParent(chassisGo.transform, false);
-                headGo.transform.localPosition = new Vector3(2.85f, 0.36f, 0f);
+                headGo.transform.localPosition = new Vector3(2.32f, 0.36f, 0f);
                 headGo.transform.localScale = new Vector3(2.0f, 0.72f, 1f);
                 var headSr = headGo.AddComponent<SpriteRenderer>();
                 headSr.sprite = ovalSprite;
                 headSr.color = new Color(1.0f, 0.96f, 0.72f, 0.36f);
-                headSr.sortingOrder = -8550;
+                headSr.sortingOrder = baseOrder + 1;
             }
 
             GameObject boardGo = null;
@@ -458,7 +459,7 @@ namespace HocKyDauTien.Game.Editor
             {
                 boardGo = new GameObject("BoardingGlow");
                 boardGo.transform.SetParent(chassisGo.transform, false);
-                boardGo.transform.localPosition = new Vector3(-0.12f, 1.42f, 0f);
+                boardGo.transform.localPosition = new Vector3(0.656f, 1.42f, 0f);
                 boardGo.transform.localScale = new Vector3(0.88f, 0.30f, 1f);
                 var boardSr = boardGo.AddComponent<SpriteRenderer>();
                 boardSr.sprite = ovalSprite;
@@ -597,12 +598,12 @@ namespace HocKyDauTien.Game.Editor
             // Warm golden headlight cone ahead of the red sleeper coach
             var coneGo = new GameObject("Coastal_HeadlightCone");
             coneGo.transform.SetParent(stageRoot.transform, false);
-            coneGo.transform.localPosition = new Vector3(1.65f, -3.92f, 0f);
+            coneGo.transform.localPosition = new Vector3(6.0f, -4.90f, 0f);
             coneGo.transform.localScale = new Vector3(1.75f, 1.45f, 1f);
             headlightConeSr = coneGo.AddComponent<SpriteRenderer>();
             headlightConeSr.sprite = headlightConeSp;
             headlightConeSr.color = new Color(1f, 0.96f, 0.80f, 0.25f);
-            headlightConeSr.sortingOrder = 490;
+            headlightConeSr.sortingOrder = 505;
 
             // Subtle twilight blue-indigo atmospheric tint across the coastal stage as night falls
             var duskGo = new GameObject("Coastal_DuskTintOverlay");
@@ -641,6 +642,9 @@ namespace HocKyDauTien.Game.Editor
             coachThoughtTmp = txtGo.AddComponent<TextMeshPro>();
             if (thoughtFont != null) coachThoughtTmp.font = thoughtFont;
             coachThoughtTmp.fontSize = 2.55f;
+            coachThoughtTmp.enableAutoSizing = true;
+            coachThoughtTmp.fontSizeMin = 1.7f;
+            coachThoughtTmp.fontSizeMax = 2.55f;
             coachThoughtTmp.fontStyle = FontStyles.Italic;
             coachThoughtTmp.alignment = TextAlignmentOptions.Center;
             coachThoughtTmp.color = new Color(0.20f, 0.12f, 0.07f, 0f);
@@ -694,15 +698,7 @@ namespace HocKyDauTien.Game.Editor
             UiFactory.StretchFill(stationHint.rectTransform, 14f, 4f, 14f, 4f);
 
             // Interaction prompt banner
-            var promptPanel = UiFactory.CreatePanel("InteractPrompt", canvasRoot, Color.white, greenBtnSp, false, 1.4f);
-            promptPanel.rectTransform.anchorMin = promptPanel.rectTransform.anchorMax = promptPanel.rectTransform.pivot = new Vector2(0.5f, 0f);
-            promptPanel.rectTransform.anchoredPosition = new Vector2(0f, 68f);
-            promptPanel.rectTransform.sizeDelta = new Vector2(540f, 42f);
-            promptBannerText = UiFactory.CreateText("PromptText", promptPanel.transform, "",
-                bodyBold, 14.5f, UiTheme.InkOnDark, TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(promptBannerText.rectTransform, 16f, 4f, 16f, 4f);
-            promptBannerRoot = promptPanel.gameObject;
-            promptBannerRoot.SetActive(false);
+            promptBannerRoot = CozyFrameBuilder.Prompt(canvasRoot, "InteractPrompt", bodyBold, 68f, out promptBannerText);
 
             // Toast notification banner
             var toastPanel = UiFactory.CreatePanel("ToastBanner", canvasRoot, Color.white, sectionBoxSp, false, 1.25f);
@@ -718,12 +714,13 @@ namespace HocKyDauTien.Game.Editor
             // Mom Farewell Dialogue Modal (Cozy Wood)
             var dim = UiFactory.CreatePanel("MomDialogueModal", canvasRoot, new Color(0.06f, 0.05f, 0.04f, 0.56f), null, true);
             UiFactory.StretchFill(dim.rectTransform);
-            var box = UiFactory.CreatePanel("DialogueBox", dim.transform, Color.white, modalFrameSp, false, 1.2f);
+            var thinSp = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.ThinPanelPath);
+            var box = UiFactory.CreatePanel("DialogueBox", dim.transform, Color.white, thinSp, false, 1.7f);
             box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(0.5f, 0f);
             box.rectTransform.anchoredPosition = new Vector2(0f, 34f);
             box.rectTransform.sizeDelta = new Vector2(780f, 235f);
 
-            var portraitFrame = UiFactory.CreatePanel("PortraitFrame", box.transform, Color.white, sectionBoxSp, false, 1.3f);
+            var portraitFrame = UiFactory.CreatePanel("PortraitFrame", box.transform, Color.white, thinSp, false, 2.2f);
             portraitFrame.rectTransform.anchorMin = portraitFrame.rectTransform.anchorMax = portraitFrame.rectTransform.pivot = new Vector2(0f, 0.5f);
             portraitFrame.rectTransform.anchoredPosition = new Vector2(36f, 0f);
             portraitFrame.rectTransform.sizeDelta = new Vector2(138f, 150f);
@@ -739,11 +736,11 @@ namespace HocKyDauTien.Game.Editor
             dlgSpeaker.rectTransform.anchoredPosition = new Vector2(194f, -24f);
             dlgSpeaker.rectTransform.sizeDelta = new Vector2(360f, 30f);
 
-            var innerDlg = UiFactory.CreatePanel("BodyBox", box.transform, Color.white, sectionBoxSp, false, 1.3f);
+            var innerDlg = UiFactory.CreatePanel("BodyBox", box.transform, Color.clear);
             innerDlg.rectTransform.anchorMin = new Vector2(0f, 0f); innerDlg.rectTransform.anchorMax = new Vector2(1f, 1f);
             innerDlg.rectTransform.offsetMin = new Vector2(192f, 64f);
             innerDlg.rectTransform.offsetMax = new Vector2(-36f, -58f);
-            dlgBody = UiFactory.CreateText("BodyText", innerDlg.transform, "", bodyFont, 15.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
+            dlgBody = UiFactory.CreateText("BodyText", innerDlg.transform, "", bodyFont, 16.5f, UiTheme.TextLight, TextAlignmentOptions.TopLeft);
             UiFactory.StretchFill(dlgBody.rectTransform, 14f, 10f, 14f, 10f);
 
             dlgNextBtn = UiFactory.CreateCozyButton("BtnNextDialogue", box.transform, "Tiếp tục (E / Space)",

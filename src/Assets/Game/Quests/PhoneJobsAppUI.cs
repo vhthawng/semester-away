@@ -1,3 +1,4 @@
+using HocKyDauTien.Game.Core;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -376,6 +377,14 @@ namespace HocKyDauTien.Game.Quests
         /// <summary>Low Sanity (or Overthinking) suggests a Sanity quest; low Stamina a Stamina quest.</summary>
         public static string BuildSuggestion()
         {
+            var guideSlot = GameSession.HasInstance ? GameSession.Instance.CurrentSlot : null;
+            string guideId = Story.FirstDayGuide.SuggestedQuestId(guideSlot);
+            if (guideId != null)
+            {
+                var guided = RepeatableQuestCatalog.GetQuest(guideId);
+                return "Nên làm hôm nay: " + (guided != null ? guided.displayName : guideId);
+            }
+
             var stats = PlayerStatsManager.Instance;
             if (stats == null || !stats.HasActiveSlot) return "";
 
@@ -425,10 +434,10 @@ namespace HocKyDauTien.Game.Quests
                 sb.Append("<b>Thưởng</b>   ").Append(FormatRewards(data)).Append('\n');
                 if (data.staminaCost > 0f)
                     sb.Append("<b>Tốn</b>   ").Append(Mathf.RoundToInt(data.staminaCost)).Append(" Thể lực\n");
-                sb.Append("<b>Hồi chiêu</b>   ").Append(FormatMinutes(data.cooldownSeconds)).Append('\n');
+                sb.Append("<b>Hồi chiêu</b>   ").Append(FormatCooldownRule(data)).Append('\n');
                 sb.Append("<b>Trạng thái</b>   ").Append(shortText);
                 if (status == JobStatus.Locked && !string.IsNullOrEmpty(fullReason))
-                    sb.Append("\n<size=88%><color=#B83227>").Append(fullReason).Append("</color></size>");
+                    sb.Append("\n<size=88%><color=#FF9B8C>").Append(fullReason).Append("</color></size>");
                 sb.Append("\n\n<b>Cách chơi</b>\n").Append(string.IsNullOrEmpty(data.description) ? "—" : data.description);
                 detailBody.text = sb.ToString();
             }
@@ -449,6 +458,14 @@ namespace HocKyDauTien.Game.Quests
             if (d.rewardFriendlyPoints != 0) parts.Add($"+{d.rewardFriendlyPoints} Thân thiện");
             if (d.unlocksFastTravelDorm) parts.Add("Mở xe về trọ nhanh");
             return parts.Count > 0 ? string.Join(" · ", parts) : "—";
+        }
+
+        /// <summary>RQ-03 and RQ-04 recover by in-game days, not by seconds.</summary>
+        static string FormatCooldownRule(RepeatableQuestDataSO data)
+        {
+            if (data.questId == GameIds.RQ_03) return "1 ngày / môn";
+            if (data.questId == GameIds.RQ_04) return SaveSlotData.CourseRegistrationCooldownDays + " ngày";
+            return FormatMinutes(data.cooldownSeconds);
         }
 
         static string FormatMinutes(float seconds)

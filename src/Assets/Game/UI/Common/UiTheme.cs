@@ -25,6 +25,11 @@ namespace HocKyDauTien.Game.UI
         public static readonly Color DisabledTint = new Color(0.74f, 0.70f, 0.65f, 0.85f);
         public static readonly Color DisabledInk = Hex("#8A7D70");
 
+        // Khung đơn giản: viền gỗ mỏng, ruột xám mờ, chữ sáng.
+        public static readonly Color TextLight = Hex("#FFF3DC");
+        public static readonly Color TextMuted = Hex("#D9C5A3");
+        public static readonly Color TextError = Hex("#FF9B8C");
+
         // Font Asset Paths
         public const string DisplayFontPath = "Assets/Game/UI/Common/Fonts/CozyDisplayFont.asset";
         public const string DisplayBoldPath = "Assets/Game/UI/Common/Fonts/CozyDisplayBold.asset";
@@ -36,6 +41,10 @@ namespace HocKyDauTien.Game.UI
         const string CozyRoot = "Assets/Game/UI/Common/Sprites/CozyWood/";
         public const string CampusBackdropPath = CozyRoot + "CampusOverviewBackdrop.png";
         public const string WoodModalFramePath = CozyRoot + "WoodModalFrame.png";
+        public const string ThinPanelPath = "Assets/Game/Resources/UI/ThinWoodPanel.png";
+        public const string TitleBackgroundPath = "Assets/Game/Art/MainMenu/title-bg.png";
+        public const string TitleRiderPath = "Assets/Game/Art/MainMenu/title-rider.png";
+        public const string VillageBackdropPath = "Assets/Game/Art/MainMenu/campus-village-bg.png";
         public const string ArchedShowcasePath = CozyRoot + "ArchedShowcaseFrame.png";
         public const string SectionGroupBoxPath = CozyRoot + "SectionGroupBox.png";
         public const string WoodInputFramePath = CozyRoot + "WoodInputFrame.png";

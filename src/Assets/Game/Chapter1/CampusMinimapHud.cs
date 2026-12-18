@@ -326,14 +326,15 @@ namespace HocKyDauTien.Game.Chapter1
             }
             else
             {
-                // Indoors the outdoor diagram stays on Tòa B and the caption names the floor.
-                worldPos = new Vector2(-30.5f, 0.0f);
+                // Indoors the outdoor diagram stays on the building and the caption names the room.
+                worldPos = zone == Chapter1Zone.CivicHallToaF ? new Vector2(34.5f, 0.0f) : new Vector2(-30.5f, 0.0f);
                 building = zone switch
                 {
                     Chapter1Zone.CorridorFloor1 => "Tòa B · Tầng 1",
                     Chapter1Zone.CorridorFloor2 => "Tòa B · Tầng 2",
                     Chapter1Zone.CorridorFloor3 => "Tòa B · Tầng 3",
                     Chapter1Zone.ClassroomB204Area03 => "Tòa B · Giảng đường B204",
+                    Chapter1Zone.CivicHallToaF => "Tòa F · Sinh hoạt công dân",
                     _ => "Tòa B"
                 };
             }
@@ -433,7 +434,7 @@ namespace HocKyDauTien.Game.Chapter1
         {
             GameIds.RQ_01 => "Thư viện · Tòa C",
             GameIds.RQ_02 => "Hồ Sinh Thái Trung Tâm",
-            GameIds.RQ_03 => "Giảng Đường B204",
+            GameIds.RQ_03 => "Lớp học theo lịch",
             GameIds.RQ_04 => "Thư viện · Tòa C",
             GameIds.RQ_05 => "Dãy Tòa B – C",
             GameIds.RQ_06 => "Căn-tin Đại Học KHTN",

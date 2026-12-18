@@ -12,7 +12,7 @@ namespace HocKyDauTien.Game.DormStreet
         public string InteractableId => "DORM_BUS_STOP_08";
         public Vector3 InteractionAnchor => transform.position;
         public bool CanInteract => true;
-        public string PromptLabel => "Trạm Xe Buýt Điện VinBus 08 (Đi KHTN / Q7)";
+        public string PromptLabel => "Trạm VinBus 08";
 
         public void Configure(DormStreetController ctrl) => controller = ctrl;
 

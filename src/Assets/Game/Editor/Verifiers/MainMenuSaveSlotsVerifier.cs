@@ -95,6 +95,35 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                     Assert(menu != null, "MainMenuController found in MainMenu scene");
                     if (menu == null) { Finish(); return; }
 
+                    Assert(menu.IsTitleVisible, "The title screen greets the player before the save slots");
+                    menu.ClickStart();
+                    Assert(!menu.IsTitleVisible, "BẮT ĐẦU reveals the three save slots");
+
+                    var audio = HocKyDauTien.Game.Audio.AudioDirector.Instance;
+                    Assert(audio != null && audio.CurrentTrack == HocKyDauTien.Game.Audio.AudioDirector.Theme
+                        && HocKyDauTien.Game.Audio.AudioDirector.TrackForScene(GameIds.SCENE_HOMETOWN_STATION) == HocKyDauTien.Game.Audio.AudioDirector.Silence
+                        && HocKyDauTien.Game.Audio.AudioDirector.TrackForScene(GameIds.SCENE_CAMPUS) == HocKyDauTien.Game.Audio.AudioDirector.Daily
+                        && HocKyDauTien.Game.Audio.AudioDirector.TrackForScene(GameIds.SCENE_DORM_STREET) == HocKyDauTien.Game.Audio.AudioDirector.Daily,
+                        "The menu plays the theme; the station and daily-life scenes have their own tracks");
+                    bool sfxReady = true;
+                    foreach (var name in new[] { "ui_click", "quest_done", "memory", "footstep_1", "footstep_2", "footstep_3", "footstep_4" })
+                        sfxReady &= Resources.Load<AudioClip>("Audio/Sfx/" + name) != null;
+                    Assert(sfxReady, "Footstep and interface sounds are imported");
+
+                    // Saves made under the old game name are copied once, never moved.
+                    string legacy = Path.Combine(Application.temporaryCachePath, "legacy-saves-test");
+                    string fresh = Path.Combine(Application.temporaryCachePath, "renamed-saves-test");
+                    if (Directory.Exists(legacy)) Directory.Delete(legacy, true);
+                    if (Directory.Exists(fresh)) Directory.Delete(fresh, true);
+                    Directory.CreateDirectory(legacy);
+                    File.WriteAllText(Path.Combine(legacy, "slot_2.json"), "{}", Encoding.UTF8);
+                    Assert(SaveSlotManager.CopyLegacySaves(legacy, fresh) == 1
+                        && File.Exists(Path.Combine(fresh, "slot_2.json")) && File.Exists(Path.Combine(legacy, "slot_2.json"))
+                        && SaveSlotManager.CopyLegacySaves(legacy, fresh) == 0,
+                        "Old-name saves are copied to the new folder once and the originals stay");
+                    Directory.Delete(legacy, true);
+                    Directory.Delete(fresh, true);
+
                     menu.RefreshSlots();
                     Assert(menu.Summaries[0].status == SaveSlotStatus.Empty && menu.Summaries[1].status == SaveSlotStatus.Empty && menu.Summaries[2].status == SaveSlotStatus.Empty,
                         "All 3 slots start Empty on clean save folder");

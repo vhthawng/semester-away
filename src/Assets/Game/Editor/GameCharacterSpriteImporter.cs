@@ -85,6 +85,35 @@ namespace HocKyDauTien.Game.Editor
                 return;
             }
 
+            // Tranh màn tiêu đề (nét hoạt hình) và nền tạo nhân vật: co giãn mượt.
+            if (assetPath.StartsWith("Assets/Game/Art/MainMenu/"))
+            {
+                ConfigureSprite(importer, 100f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
+                importer.filterMode = FilterMode.Bilinear;
+                importer.maxTextureSize = 2048;
+                return;
+            }
+
+            if (assetPath.EndsWith("Resources/UI/ThinWoodPanel.png"))
+            {
+                ConfigureSprite(importer, 100f, SpriteAlignment.Center, Vector2.zero, new Vector4(46f, 46f, 46f, 46f));
+                importer.filterMode = FilterMode.Bilinear;
+                return;
+            }
+
+            if (assetPath == "Assets/Game/Resources/UI/guide-arrow.png")
+            {
+                ConfigureSprite(importer, 100f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
+                importer.filterMode = FilterMode.Bilinear;
+                return;
+            }
+
+            if (assetPath.StartsWith("Assets/Game/Resources/Foliage/"))
+            {
+                ConfigureSprite(importer, 48f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
+                return;
+            }
+
             if (assetPath.StartsWith("Assets/Game/UI/Common/Sprites/CozyWood/"))
             {
                 Vector4 border = Vector4.zero;
@@ -100,6 +129,18 @@ namespace HocKyDauTien.Game.Editor
 
                 ConfigureSprite(importer, 33.3333f, SpriteAlignment.Center, Vector2.zero, border);
             }
+        }
+
+        // Nhạc nền dài được đọc dần từ đĩa thay vì nạp cả bài vào bộ nhớ.
+        void OnPreprocessAudio()
+        {
+            if (!assetPath.StartsWith("Assets/Game/Resources/Audio/Music/")) return;
+            var audio = (AudioImporter)assetImporter;
+            var settings = audio.defaultSampleSettings;
+            settings.loadType = AudioClipLoadType.Streaming;
+            settings.compressionFormat = AudioCompressionFormat.Vorbis;
+            settings.quality = 0.7f;
+            audio.defaultSampleSettings = settings;
         }
 
         static void ConfigureSprite(TextureImporter importer, float ppu, SpriteAlignment alignment, Vector2 customPivot, Vector4 border)

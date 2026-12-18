@@ -193,8 +193,12 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             // Pause & Static Campus Map check
             pauseMap.OpenPause();
             pauseMap.OpenMapFromPause();
-            pauseMap.CloseMapBackToPause();
-            Assert(pauseMap.IsPauseOpen && !pauseMap.IsMapOpen, "Closing Campus Map returns cleanly to Pause Menu");
+            var minimap = UnityEngine.Object.FindAnyObjectByType<CampusMinimapHud>();
+            Assert(minimap != null && minimap.IsFullMapOpen && !pauseMap.IsMapOpen && !pauseMap.IsPauseOpen,
+                "Pause menu 'Bản đồ trường' opens the same interactive map as the minimap");
+            minimap.CloseFullMap();
+            Assert(!minimap.IsFullMapOpen && InputContextManager.Current == InputContext.Exploration,
+                "Closing the campus map returns to exploration");
             pauseMap.CloseAll();
         }
 
@@ -243,9 +247,8 @@ namespace HocKyDauTien.Game.Editor.Verifiers
 
             var spotted = new HashSet<string>();
             AdvanceDialogueToEnd(spotted);
-            Assert(spotted.Contains(GameIds.HUD_COINS) && spotted.Contains(GameIds.HUD_STAMINA)
-                && spotted.Contains(GameIds.HUD_SANITY) && spotted.Contains(GameIds.HUD_KNOWLEDGE),
-                "First lesson at B204 walks through all four HUD indicators with spotlight");
+            Assert(!spotted.Contains(GameIds.HUD_COINS) && !spotted.Contains(GameIds.HUD_KNOWLEDGE),
+                "First lesson at B204 no longer repeats the HUD tutorial (moved to orientation)");
 
             var slot = GameSession.Instance.CurrentSlot;
             Assert(slot.wonMinigames.Contains(GameIds.MG_03) && slot.completedQuests.Contains(GameIds.Q_01)

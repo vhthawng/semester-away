@@ -932,7 +932,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (selectionSummaryLineText != null)
             {
                 selectionSummaryLineText.text =
-                    $"Thời gian đăng ký còn: <color=#C62828><b>{mm:00}:{ss:00}</b></color> · Đã đăng ký: <b>{registeredTargetOrder.Count}/{RequiredTargets} môn</b>";
+                    $"Thời gian đăng ký còn: <color=#FF9B8C><b>{mm:00}:{ss:00}</b></color> · Đã đăng ký: <b>{registeredTargetOrder.Count}/{RequiredTargets} môn</b>";
             }
 
             if (targetCoursesLineText != null)
@@ -947,8 +947,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                     if (!first) sb.Append(", ");
                     first = false;
                     sb.Append(r.registered
-                        ? $"<color=#1B7A37><b>[OK] {r.spec.courseName}</b></color>"
-                        : $"<color=#9E430E><b>{r.spec.courseName}</b></color>");
+                        ? $"<color=#B9F5A0><b>[OK] {r.spec.courseName}</b></color>"
+                        : $"<color=#FFC27A><b>{r.spec.courseName}</b></color>");
                 }
                 targetCoursesLineText.text = sb.ToString();
             }

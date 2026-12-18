@@ -14,7 +14,7 @@
       "id": "guide_canteen",
       "speakerId": "NPC-02",
       "speakerName": "Anh Tuấn (Khóa trên · FIT)",
-      "text": "Mới từ {hometown} vào chắc còn lạ đường. Căn tin nằm ngay dãy nhà phía sau sân đó, bánh mì với cơm tấm nóng hổi, ăn xong hồi Thể lực liền.",
+      "text": "Mới vào chắc còn lạ đường. Căn tin nằm ngay dãy nhà phía sau sân đó, bánh mì với cơm tấm nóng hổi, ăn xong hồi Thể lực liền.",
       "nextNodeId": "guide_map",
       "choices": []
     },

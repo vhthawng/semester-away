@@ -49,6 +49,7 @@ namespace HocKyDauTien.Game.Journal
 
         public void Show(MemoryDefinition memory)
         {
+            Audio.AudioDirector.PlaySfx("memory");
             if (memory == null || root == null) return;
             if (thumbImage != null)
             {

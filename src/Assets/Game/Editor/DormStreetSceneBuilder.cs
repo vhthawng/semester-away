@@ -293,7 +293,7 @@ namespace HocKyDauTien.Game.Editor
 
             // Background greenery / upper lawn
             Chapter1SceneBuilder.PlaceTiled(root, "Dorm_GrassTop", new Vector2(0f, 5.2f), new Vector2(64f, 11.5f),
-                "Assets/CampusPrototype/Art/Tiles/tile-co-32bit.png", new Vector2(64f, 11.5f), Color.white, -9000, quad, tiledShader);
+                "Assets/Game/Art/Ground/grass.png", new Vector2(16f, 2.875f), Color.white, -9000, quad, tiledShader);
             // HCMC Terrazzo sidewalk + curb
             Chapter1SceneBuilder.PlaceSolidQuad(root, "Dorm_SidewalkCurbNorth", new Vector2(0f, 1.45f), new Vector2(64f, 0.25f),
                 new Color(0.56f, 0.52f, 0.46f, 1f), -8900, quad);
@@ -594,37 +594,10 @@ namespace HocKyDauTien.Game.Editor
         {
             var dim = UiFactory.CreatePanel("SleepModalOverlay", canvasRoot, new Color(0.06f, 0.05f, 0.04f, 0.62f), null, true);
             UiFactory.StretchFill(dim.rectTransform);
-            var card = UiFactory.CreatePanel("SleepCard", dim.transform, Color.white, modalFrameSp, false, 1.3f);
-            card.rectTransform.anchorMin = card.rectTransform.anchorMax = card.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            card.rectTransform.sizeDelta = new Vector2(640f, 380f);
-
-            var title = UiFactory.CreateText("Title", card.transform, "GIƯỜNG NGỦ P.204 — NGHỈ NGƠI & LƯU GAME",
-                displayBold, 20f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            title.rectTransform.anchorMin = new Vector2(0f, 1f); title.rectTransform.anchorMax = new Vector2(1f, 1f);
-            title.rectTransform.pivot = new Vector2(0.5f, 1f); title.rectTransform.anchoredPosition = new Vector2(0f, -24f);
-            title.rectTransform.sizeDelta = new Vector2(-48f, 34f);
-
-            var inner = UiFactory.CreatePanel("Inner", card.transform, Color.white, sectionBoxSp, false, 1.3f);
-            UiFactory.StretchFill(inner.rectTransform, 42f, 36f, 42f, 76f);
-            var vlg = inner.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(22, 22, 16, 16);
-            vlg.spacing = 10f;
-            vlg.childControlWidth = true; vlg.childControlHeight = true; vlg.childForceExpandHeight = false;
-
-            infoText = UiFactory.CreateText("Info", inner.transform, "", bodyFont, 15f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
-            infoText.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
-
-            napBtn = UiFactory.CreateCozyButton("BtnNapShift", inner.transform, "Chợp mắt sang Ca sau (+50 Thể lực, +15 Tinh thần)",
-                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 15f, 1.4f, true);
-            napBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
-
-            morningBtn = UiFactory.CreateCozyButton("BtnSleepMorning", inner.transform, "Ngủ qua đêm tới Sáng 06:00 (100% Thể lực, +40 Tinh thần)",
-                bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 15f, 1.4f, true);
-            morningBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 46f;
-
-            closeBtn = UiFactory.CreateCozyButton("BtnCloseSleep", inner.transform, "Để sau (Esc)",
-                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 14.5f, 1.4f, true);
-            closeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 38f;
+            var inner = CozyFrameBuilder.Modal(dim.transform, "SleepCard", "Nghỉ ngơi", 560f, displayBold, bodyFont, out infoText);
+            napBtn = CozyFrameBuilder.Choice(inner, "BtnNapShift", "Chợp mắt · +50 Thể lực, +15 Tinh thần", bodyBold, false, out _);
+            morningBtn = CozyFrameBuilder.Choice(inner, "BtnSleepMorning", "Ngủ tới sáng · Hồi đầy, +40 Tinh thần", bodyBold, true, out _);
+            closeBtn = CozyFrameBuilder.Close(inner, "BtnCloseSleep", bodyBold);
 
             modalRoot = dim.gameObject;
             modalRoot.SetActive(false);
@@ -637,37 +610,10 @@ namespace HocKyDauTien.Game.Editor
         {
             var dim = UiFactory.CreatePanel("Bus08ModalOverlay", canvasRoot, new Color(0.06f, 0.05f, 0.04f, 0.62f), null, true);
             UiFactory.StretchFill(dim.rectTransform);
-            var card = UiFactory.CreatePanel("BusCard", dim.transform, Color.white, modalFrameSp, false, 1.3f);
-            card.rectTransform.anchorMin = card.rectTransform.anchorMax = card.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            card.rectTransform.sizeDelta = new Vector2(660f, 385f);
-
-            var title = UiFactory.CreateText("Title", card.transform, "TRẠM XE BUÝT ĐIỆN VINBUS 08",
-                displayBold, 21f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            title.rectTransform.anchorMin = new Vector2(0f, 1f); title.rectTransform.anchorMax = new Vector2(1f, 1f);
-            title.rectTransform.pivot = new Vector2(0.5f, 1f); title.rectTransform.anchoredPosition = new Vector2(0f, -24f);
-            title.rectTransform.sizeDelta = new Vector2(-48f, 34f);
-
-            var inner = UiFactory.CreatePanel("Inner", card.transform, Color.white, sectionBoxSp, false, 1.3f);
-            UiFactory.StretchFill(inner.rectTransform, 42f, 36f, 42f, 76f);
-            var vlg = inner.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(22, 22, 16, 16);
-            vlg.spacing = 10f;
-            vlg.childControlWidth = true; vlg.childControlHeight = true; vlg.childForceExpandHeight = false;
-
-            infoText = UiFactory.CreateText("Info", inner.transform, "", bodyFont, 15f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
-            infoText.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
-
-            campusBtn = UiFactory.CreateCozyButton("BtnRideCampus", inner.transform, "Lên VinBus 08 sang KHTN CS2",
-                bodyBold, greenBtnSp, UiTheme.InkOnDark, out campusLbl, 15.5f, 1.4f, true);
-            campusBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 46f;
-
-            q7Btn = UiFactory.CreateCozyButton("BtnStartQ7", inner.transform, "Minigame Q7: Đón xe buýt giờ chót (+90 Xu · Mở Fast-Travel)",
-                bodyBold, woodSelSp, UiTheme.InkPrimary, out _, 15f, 1.4f, true);
-            q7Btn.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
-
-            closeBtn = UiFactory.CreateCozyButton("BtnCloseBus", inner.transform, "Đóng (Esc)",
-                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 14.5f, 1.4f, true);
-            closeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 38f;
+            var inner = CozyFrameBuilder.Modal(dim.transform, "BusCard", "Trạm VinBus 08", 560f, displayBold, bodyFont, out infoText);
+            campusBtn = CozyFrameBuilder.Choice(inner, "BtnRideCampus", "Sang trường KHTN", bodyBold, true, out campusLbl);
+            q7Btn = CozyFrameBuilder.Choice(inner, "BtnStartQ7", "Đón chuyến chót · +90 Xu", bodyBold, false, out _);
+            closeBtn = CozyFrameBuilder.Close(inner, "BtnCloseBus", bodyBold);
 
             modalRoot = dim.gameObject;
             modalRoot.SetActive(false);
@@ -1098,41 +1044,12 @@ namespace HocKyDauTien.Game.Editor
         {
             var dim = UiFactory.CreatePanel(rootName, canvasRoot, new Color(0.06f, 0.05f, 0.04f, 0.62f), null, true);
             UiFactory.StretchFill(dim.rectTransform);
-            var card = UiFactory.CreatePanel("Card", dim.transform, Color.white, modalFrameSp, false, 1.3f);
-            card.rectTransform.anchorMin = card.rectTransform.anchorMax = card.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            card.rectTransform.sizeDelta = new Vector2(660f, string.IsNullOrEmpty(secondaryLabel) ? 350f : 395f);
-
-            var title = UiFactory.CreateText("Title", card.transform, heading,
-                displayBold, 20f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            title.rectTransform.anchorMin = new Vector2(0f, 1f); title.rectTransform.anchorMax = new Vector2(1f, 1f);
-            title.rectTransform.pivot = new Vector2(0.5f, 1f); title.rectTransform.anchoredPosition = new Vector2(0f, -24f);
-            title.rectTransform.sizeDelta = new Vector2(-48f, 34f);
-
-            var inner = UiFactory.CreatePanel("Inner", card.transform, Color.white, sectionBoxSp, false, 1.3f);
-            UiFactory.StretchFill(inner.rectTransform, 42f, 34f, 42f, 76f);
-            var vlg = inner.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(22, 22, 16, 16);
-            vlg.spacing = 10f;
-            vlg.childControlWidth = true; vlg.childControlHeight = true; vlg.childForceExpandHeight = false;
-
-            infoText = UiFactory.CreateText("Info", inner.transform, "", bodyFont, 14.5f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
-            infoText.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
-
-            primaryBtn = UiFactory.CreateCozyButton(primaryObjName, inner.transform, primaryLabel,
-                bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 14.5f, 1.4f, true);
-            primaryBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
-
+            var inner = CozyFrameBuilder.Modal(dim.transform, "Card", heading, 560f, displayBold, bodyFont, out infoText);
+            primaryBtn = CozyFrameBuilder.Choice(inner, primaryObjName, primaryLabel, bodyBold, true, out _);
             secondaryBtn = null;
             if (!string.IsNullOrEmpty(secondaryLabel) && !string.IsNullOrEmpty(secondaryObjName))
-            {
-                secondaryBtn = UiFactory.CreateCozyButton(secondaryObjName, inner.transform, secondaryLabel,
-                    bodyBold, secondarySprite ?? woodBtnSp, secondarySprite != null ? UiTheme.InkPrimary : UiTheme.InkOnWood, out _, 14.5f, 1.4f, true);
-                secondaryBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
-            }
-
-            closeBtn = UiFactory.CreateCozyButton(closeObjName, inner.transform, "Đóng (Esc)",
-                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 14.5f, 1.4f, true);
-            closeBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 38f;
+                secondaryBtn = CozyFrameBuilder.Choice(inner, secondaryObjName, secondaryLabel, bodyBold, false, out _);
+            closeBtn = CozyFrameBuilder.Close(inner, closeObjName, bodyBold);
 
             modalRoot = dim.gameObject;
             modalRoot.SetActive(false);

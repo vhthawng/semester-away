@@ -4,6 +4,7 @@ using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.Exploration;
+using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.Quests;
 using HocKyDauTien.Game.Save;
 using TMPro;
@@ -148,6 +149,11 @@ namespace HocKyDauTien.Game.Hometown
         bool transitioningOut;
         int dialogueIndex;
         string[] dialogueLines = Array.Empty<string>();
+        string[] momLines = Array.Empty<string>();
+        bool playerSpeaking;
+        bool saidFarewell;
+        int dialogueOpenedFrame;
+        UiLayeredCharacterAvatar playerPortrait;
         string[] rideStoryBeats = Array.Empty<string>();
         float rideRemainingSec = RideDurationSeconds;
         float rideElapsedSec;
@@ -326,8 +332,8 @@ namespace HocKyDauTien.Game.Hometown
             if (petrolimexSignText != null)
                 petrolimexSignText.text = $"CÂY XĂNG PETROLIMEX\n{hometownLabel.ToUpperInvariant()}";
 
-            BuildMomDialogueLines(slot.profile.hometown, slot.profile.playerName);
-            BuildCoastalStoryBeats(slot.profile.hometown);
+            BuildMomDialogueLines();
+            BuildCoastalStoryBeats();
 
             if (coastalStageRoot != null) coastalStageRoot.SetActive(false);
             if (dialogueModalRoot != null) dialogueModalRoot.SetActive(false);
@@ -346,6 +352,12 @@ namespace HocKyDauTien.Game.Hometown
         void Update()
         {
             float dt = Time.deltaTime;
+            // The coach plays its own music; keep the background track quiet meanwhile.
+            if (musicSource != null && musicSource.isPlaying)
+            {
+                Audio.AudioDirector.HoldForExternalMusic();
+                if (!isFadingToDorm) musicSource.volume = 0.72f * Audio.AudioDirector.MusicVolume;
+            }
             humPhase += dt * 10f;
             if (toastTimer > 0f)
             {
@@ -360,7 +372,7 @@ namespace HocKyDauTien.Game.Hometown
                 float a = Mathf.Clamp01(fadeTimer / TransitionFadeDuration);
                 SetFadeAlpha(a);
                 if (musicSource != null && musicSource.isPlaying)
-                    musicSource.volume = Mathf.Lerp(0.72f, 0f, a);
+                    musicSource.volume = Mathf.Lerp(0.72f, 0f, a) * Audio.AudioDirector.MusicVolume;
                 if (a >= 1f)
                     ArriveAtMienDong();
                 return;
@@ -404,6 +416,8 @@ namespace HocKyDauTien.Game.Hometown
             if (isDialogueOpen)
             {
                 ApplyParkedCoachVisuals(dt);
+                // Phím vừa mở hộp thoại không được tính là bấm qua câu đầu.
+                if (Time.frameCount == dialogueOpenedFrame) return;
                 if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
                     AdvanceDialogue();
                 return;
@@ -446,17 +460,50 @@ namespace HocKyDauTien.Game.Hometown
         public void OpenMomDialogue()
         {
             if (!IsInStationPhase || isDialogueOpen) return;
+            OpenDialogue($"Mẹ ({hometownLabel})", momLines, false);
+        }
 
+        // Nhân vật chào Mẹ khi đã nghe dặn xong và đã ôm thùng xốp, việc nào xong sau thì nói lúc đó.
+        void SayFarewell()
+        {
+            if (saidFarewell || !hasTalkedToMom || !hasPickedUpBox) return;
+            saidFarewell = true;
+            string name = GameSession.Instance.CurrentSlot?.profile.playerName;
+            OpenDialogue(string.IsNullOrWhiteSpace(name) ? "Mình" : name, new[] { "\"Con đi nha mẹ!!\"" }, true);
+        }
+
+        void OpenDialogue(string speaker, string[] lines, bool fromPlayer)
+        {
             isDialogueOpen = true;
+            playerSpeaking = fromPlayer;
+            dialogueLines = lines;
             dialogueIndex = 0;
+            dialogueOpenedFrame = Time.frameCount;
             InputContextManager.SetContext(InputContext.Dialogue);
 
             if (dialogueSpeakerText != null)
-                dialogueSpeakerText.text = $"Mẹ ({hometownLabel})";
+                dialogueSpeakerText.text = speaker;
+            ShowPortrait(fromPlayer);
             if (dialogueModalRoot != null)
                 dialogueModalRoot.SetActive(true);
 
             UpdateDialoguePageUi();
+        }
+
+        void ShowPortrait(bool fromPlayer)
+        {
+            if (dialoguePortraitImg == null) return;
+            dialoguePortraitImg.enabled = !fromPlayer;
+            if (fromPlayer && playerPortrait == null && player != null)
+            {
+                playerPortrait = UiLayeredCharacterAvatar.Create(dialoguePortraitImg.transform.parent, "PlayerPortrait", new Vector2(118f, 130f));
+                var rect = (RectTransform)playerPortrait.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+                rect.anchoredPosition = new Vector2(0f, 10f);
+                playerPortrait.ApplyPlayerOrDefaultProfile(player.Catalog);
+                playerPortrait.SetFacing(0, false);
+            }
+            if (playerPortrait != null) playerPortrait.gameObject.SetActive(fromPlayer);
         }
 
         public void AdvanceDialogue()
@@ -470,14 +517,16 @@ namespace HocKyDauTien.Game.Hometown
                 if (dialogueModalRoot != null) dialogueModalRoot.SetActive(false);
                 InputContextManager.ResetToExploration();
 
-                if (!hasTalkedToMom)
+                if (playerSpeaking)
+                    ShowToast("Giờ bước vào Cửa lên xe (ô xanh phát sáng) bấm [E] / Click để đi TP.HCM!");
+                else if (!hasTalkedToMom)
                 {
                     hasTalkedToMom = true;
                     RefreshStationObjectivesAndBeacons();
                     if (!hasPickedUpBox)
                         ShowToast("Mẹ đã dặn dò xong! Hãy bấm [E] / Click khiêng thùng xốp đặc sản lên rồi ra Cửa lên xe nhé.");
                     else
-                        ShowToast("Đã có thùng xốp rồi! Hãy bước vào ô xanh Cửa lên xe và bấm [E] / Click để khởi hành!");
+                        SayFarewell();
                 }
                 return;
             }
@@ -504,7 +553,7 @@ namespace HocKyDauTien.Game.Hometown
             if (!hasTalkedToMom)
                 ShowToast("Đã khiêng thùng xốp đặc sản! Nhớ nói chuyện tạm biệt Mẹ trước khi lên xe nhé.");
             else
-                ShowToast("Đã khiêng thùng xốp đặc sản! Giờ bước vào Cửa lên xe (ô xanh phát sáng) bấm [E] / Click để đi TP.HCM!");
+                SayFarewell();
         }
 
         public void TryBoardCoach()
@@ -753,7 +802,7 @@ namespace HocKyDauTien.Game.Hometown
                     float coachX = coastalCameraPos.x - 2.1f + Mathf.Sin(progress * Mathf.PI) * 0.9f;
                     departureCoachRig.root.position = new Vector3(coachX, -4.62f, 0f);
                     if (coastalHeadlightConeSr != null)
-                        coastalHeadlightConeSr.transform.position = new Vector3(coachX + 3.25f, -3.92f, 0f);
+                        coastalHeadlightConeSr.transform.position = new Vector3(coachX + 6.0f, -4.90f, 0f);
                     if (coachThoughtBubbleRoot != null)
                     {
                         float floatBob = Mathf.Sin(rideElapsedSec * 2.4f) * 0.06f;
@@ -930,9 +979,13 @@ namespace HocKyDauTien.Game.Hometown
         static void UpdateRigSortingOrder(CoachRigRefs rig, int baseOrder)
         {
             if (rig.bodyRenderer != null) rig.bodyRenderer.sortingOrder = baseOrder;
+            if (rig.headlightGlow != null && rig.headlightGlow.TryGetComponent(out SpriteRenderer headSr)) headSr.sortingOrder = baseOrder + 1;
             if (rig.rearWheelRenderer != null) rig.rearWheelRenderer.sortingOrder = baseOrder + 2;
             if (rig.frontWheelRenderer != null) rig.frontWheelRenderer.sortingOrder = baseOrder + 2;
             if (rig.doorRenderer != null) rig.doorRenderer.sortingOrder = baseOrder + 3;
+            if (rig.boardingGlow != null && rig.boardingGlow.TryGetComponent(out SpriteRenderer boardSr)) boardSr.sortingOrder = baseOrder + 4;
+            if (rig.turnSignalGlow != null && rig.turnSignalGlow.TryGetComponent(out SpriteRenderer sigSr)) sigSr.sortingOrder = baseOrder + 5;
+            if (rig.brakeLightGlow != null && rig.brakeLightGlow.TryGetComponent(out SpriteRenderer brkSr)) brkSr.sortingOrder = baseOrder + 5;
         }
 
         void WrapHighwayChunksAround(float centerX)
@@ -976,7 +1029,7 @@ namespace HocKyDauTien.Game.Hometown
             }
 
             if (!promptBannerRoot.activeSelf) promptBannerRoot.SetActive(true);
-            promptBannerText.text = cur.PromptLabel;
+            promptBannerText.text = InteractionDetector.DisplayLabel(cur.PromptLabel);
         }
 
         void RefreshStationObjectivesAndBeacons()
@@ -1016,42 +1069,24 @@ namespace HocKyDauTien.Game.Hometown
             }
         }
 
-        void BuildMomDialogueLines(HometownId hometown, string studentName)
+        void BuildMomDialogueLines()
         {
-            string name = string.IsNullOrWhiteSpace(studentName) ? "con" : studentName;
-            if (hometown == HometownId.BinhDinh)
+            momLines = new[]
             {
-                dialogueLines = new[]
-                {
-                    $"\"{name} ơi, xe khách sắp lăn bánh rồi. Mẹ dặn lại lần nữa cho yên tâm nè.\"",
-                    "\"Thùng xốp này mẹ gói kỹ bánh ít lá gai, chả lụa Quy Nhơn với mấy hộp đồ ăn để dành lên trọ ăn đỡ tốn kém.\"",
-                    "\"Vô Sài Gòn ráng giữ sức khỏe, đừng bỏ bữa nghe con! Lên xe đi kẻo bác tài chờ.\""
-                };
-            }
-            else
-            {
-                dialogueLines = new[]
-                {
-                    $"\"{name} ơi, tới giờ xe chạy rồi. Để mẹ kiểm lại đồ cho con thêm chắc nha.\"",
-                    "\"Thùng xốp này mẹ bỏ sẵn kẹo gương, mạch nha với cá bống sông Trà ăn dần ở phòng trọ.\"",
-                    "\"Lên đại học nhớ ăn uống đàng hoàng, có gì cứ gọi điện về cho mẹ! Lên xe đi con.\""
-                };
-            }
+                "\"Gần tới giờ xe chạy rồi đó con! Coi chuẩn bị rồi lên xe.\"",
+                "\"Mẹ có gói ít đồ nhà trong thùng xốp, tới nơi nhớ lấy cất tủ lạnh, rồi coi ăn uống cho đầy đủ.\"",
+                "\"Coi rồi lên xe đi, tới nơi nhớ điện cho mẹ. Vô đó ráng học, ăn uống, ngủ nghỉ rồi Tết về.\""
+            };
         }
 
-        void BuildCoastalStoryBeats(HometownId hometown)
+        void BuildCoastalStoryBeats()
         {
-            string homeName = GameIds.HometownDisplayName(hometown);
-            string specialty = hometown == HometownId.BinhDinh
-                ? "thùng xốp bánh ít lá gai, chả lụa mẹ thức sớm gói ghém..."
-                : "thùng xốp kẹo gương, cá bống sông Trà mẹ thức sớm gói ghém...";
-
             rideStoryBeats = new[]
             {
-                $"Rời {homeName}, chiếc xe khách lao vào cung đường ven biển QL1A quen thuộc...",
-                $"Nắng chiều nhuộm vàng mặt biển. Dưới gầm xe vẫn còn nguyên {specialty}",
-                "Trong balo là giấy báo trúng tuyển KHTN, chút tiền trọ tháng đầu và bao nỗi lo tân sinh viên.",
-                "Hoàng hôn tắt dần trên mặt nước... Học kỳ đầu tiên ở Sài Gòn sắp bắt đầu rồi!"
+                "Rời bến xe, chiếc xe khách lao vào con đường ven biển quen thuộc của miền Trung...",
+                "Cả chuyến xe đã ngủ say, chỉ còn tiếng máy nổ đều đều...",
+                "Trong balo là giấy báo trúng tuyển KHTN, còn dưới gầm xe là thùng xốp mẹ thức từ 4 giờ sáng gói ghém...",
+                "Trời dần sập tối. Chuyến xe xuyên đêm đưa mình thẳng về TP.HCM... Học kỳ đầu tiên sắp bắt đầu rồi."
             };
         }
 
@@ -1061,7 +1096,7 @@ namespace HocKyDauTien.Game.Hometown
                 dialogueBodyText.text = dialogueLines[dialogueIndex];
             if (dialogueNextLabel != null)
                 dialogueNextLabel.text = dialogueIndex >= dialogueLines.Length - 1
-                    ? "Ôm tạm biệt Mẹ (Xong)"
+                    ? playerSpeaking ? "Xong (E / Space)" : "Ôm tạm biệt Mẹ (Xong)"
                     : "Tiếp tục (E / Space)";
         }
 
@@ -1076,7 +1111,7 @@ namespace HocKyDauTien.Game.Hometown
             musicSource.clip = coachMusicClip;
             musicSource.loop = true;
             musicSource.playOnAwake = false;
-            musicSource.volume = 0.72f;
+            musicSource.volume = 0.72f * Audio.AudioDirector.MusicVolume;
         }
 
         void PlayCoachMusic()
@@ -1085,7 +1120,7 @@ namespace HocKyDauTien.Game.Hometown
                 coachMusicClip = Resources.Load<AudioClip>("Audio/Hometown/coach_bolero");
             if (musicSource == null || coachMusicClip == null) return;
             musicSource.clip = coachMusicClip;
-            musicSource.volume = 0.72f;
+            musicSource.volume = 0.72f * Audio.AudioDirector.MusicVolume;
             musicSource.mute = isMuted;
             musicSource.Play();
         }

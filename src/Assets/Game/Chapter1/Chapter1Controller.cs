@@ -1,6 +1,9 @@
+using HocKyDauTien.Game.Core;
+using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
+using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.Dialogue;
 using HocKyDauTien.Game.Exploration;
 using HocKyDauTien.Game.Story;
@@ -37,6 +40,7 @@ namespace HocKyDauTien.Game.Chapter1
         [SerializeField] Vector3 floor2SpawnPos = new Vector3(151.8f, 0.0f, 0f);
         [SerializeField] Vector3 floor3SpawnPos = new Vector3(191.8f, 0.0f, 0f);
         [SerializeField] Vector3 classroomSpawnPos = new Vector3(245f, -3.2f, 0f);
+        [SerializeField] Vector3 civicHallSpawnPos = new Vector3(290f, -3.2f, 0f);
 
         Chapter1Zone currentZone = Chapter1Zone.CourtyardArea01;
         bool b204DialoguePending;
@@ -136,6 +140,7 @@ namespace HocKyDauTien.Game.Chapter1
             else if (spawn == "corridor_floor2") TeleportImmediate(Chapter1Zone.CorridorFloor2, floor2SpawnPos, false);
             else if (spawn == "corridor_floor3") TeleportImmediate(Chapter1Zone.CorridorFloor3, floor3SpawnPos, false);
             else if (spawn == "b204_inside") TeleportImmediate(Chapter1Zone.ClassroomB204Area03, classroomSpawnPos, false);
+            else if (spawn == "toaf_inside") TeleportImmediate(Chapter1Zone.CivicHallToaF, civicHallSpawnPos, false);
             else TeleportImmediate(Chapter1Zone.CourtyardArea01, courtyardSpawnPos, false);
         }
 
@@ -153,13 +158,15 @@ namespace HocKyDauTien.Game.Chapter1
             var slot = GameSession.Instance.CurrentSlot;
             if (slot != null && persistSafeSpawn)
             {
-                slot.currentAreaId = zone == Chapter1Zone.CourtyardArea01 ? GameIds.AREA_01 : GameIds.AREA_03;
+                slot.currentAreaId = zone == Chapter1Zone.CourtyardArea01 ? GameIds.AREA_01
+                    : zone == Chapter1Zone.CivicHallToaF ? GameIds.AREA_02 : GameIds.AREA_03;
                 slot.safeSpawnId = zone switch
                 {
                     Chapter1Zone.CorridorFloor1 => "corridor_floor1",
                     Chapter1Zone.CorridorFloor2 => "corridor_floor2",
                     Chapter1Zone.CorridorFloor3 => "corridor_floor3",
                     Chapter1Zone.ClassroomB204Area03 => "b204_inside",
+                    Chapter1Zone.CivicHallToaF => "toaf_inside",
                     _ => "courtyard_entrance"
                 };
                 GameSession.Instance.SaveCurrentSlot();
@@ -175,7 +182,7 @@ namespace HocKyDauTien.Game.Chapter1
 
             if (mainCamera != null)
             {
-                if (zone == Chapter1Zone.ClassroomB204Area03)
+                if (zone == Chapter1Zone.ClassroomB204Area03 || zone == Chapter1Zone.CivicHallToaF)
                 {
                     mainCamera.backgroundColor = new Color(0.16f, 0.14f, 0.12f, 1f); // Cozy dark interior framing
                     mainCamera.orthographicSize = 6.2f;
@@ -209,7 +216,13 @@ namespace HocKyDauTien.Game.Chapter1
             var slot = GameSession.Instance.CurrentSlot;
             bool alreadyCompleted = slot != null && (slot.completedQuests.Contains(GameIds.Q_01)
                 || slot.storyFlags.Contains(GameIds.STORY_FIRST_LESSON));
-            if (!alreadyCompleted && dialogueRunner != null)
+            var story = FindAnyObjectByType<Story.StoryDirector>();
+            if (!alreadyCompleted && story != null && story.HoldsFirstLesson(slot))
+            {
+                GameEventManager.RaiseSystemToast("Dự sinh hoạt công dân ở tòa F trước đã.", ToastSeverity.Info);
+                RefreshChalkTrace();
+            }
+            else if (!alreadyCompleted && dialogueRunner != null)
             {
                 b204DialoguePending = true;
                 dialogueRunner.StartDialogueFromResource("Content/Dialogues/ch1_classroom_b204_welcome");
@@ -347,6 +360,11 @@ namespace HocKyDauTien.Game.Chapter1
             else if (currentZone == Chapter1Zone.ClassroomB204Area03)
             {
                 cx = Mathf.Clamp(target.x, 241.5f, 248.5f);
+                cy = Mathf.Clamp(target.y, -0.6f, 1.0f);
+            }
+            else if (currentZone == Chapter1Zone.CivicHallToaF)
+            {
+                cx = Mathf.Clamp(target.x, 286.5f, 293.5f);
                 cy = Mathf.Clamp(target.y, -0.6f, 1.0f);
             }
             else

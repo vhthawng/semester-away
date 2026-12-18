@@ -1,0 +1,74 @@
+{
+  "dialogueId": "DIA_VY_GUIDE_ORIENTATION",
+  "startNodeId": "n0",
+  "nodes": [
+    {
+      "id": "n0",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "Chào mừng {playerName}! Một chặng đường mới bắt đầu, có nhiều thứ bạn sẽ tự mình lo lấy. Cứ từ từ, không sao cả.",
+      "nextNodeId": "n1",
+      "choices": []
+    },
+    {
+      "id": "n1",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "Để mình chỉ bạn cách chăm sóc bản thân. Nhìn góc trái màn hình nhé.",
+      "nextNodeId": "n2",
+      "choices": []
+    },
+    {
+      "id": "n2",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "<b>Xu</b> là tiền trong ví, để lo những chi tiêu hằng ngày.",
+      "nextNodeId": "n3",
+      "choices": [],
+      "onFinishEffect": {
+        "highlightHudKey": "hud_coins"
+      }
+    },
+    {
+      "id": "n3",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "<b>Thể lực</b>. Giữ <b>Shift</b> để chạy, nhưng mệt quá thì bước chân sẽ chậm lại.",
+      "nextNodeId": "n4",
+      "choices": [],
+      "onFinishEffect": {
+        "highlightHudKey": "hud_stamina"
+      }
+    },
+    {
+      "id": "n4",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "<b>Tinh thần</b>. Nhớ ăn uống, nghỉ ngơi. Đừng để mình kiệt sức nha.",
+      "nextNodeId": "n5",
+      "choices": [],
+      "onFinishEffect": {
+        "highlightHudKey": "hud_sanity"
+      }
+    },
+    {
+      "id": "n5",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "<b>Kiến thức</b>. Mỗi buổi học là thêm một chút, tích dần rồi sẽ tới đích.",
+      "nextNodeId": "n6",
+      "choices": [],
+      "onFinishEffect": {
+        "highlightHudKey": "hud_knowledge"
+      }
+    },
+    {
+      "id": "n6",
+      "speakerId": "NPC-01",
+      "speakerName": "Vy",
+      "text": "Buổi học đầu tiên đang chờ ở <b>phòng B204, Tòa B</b>. Mình đi thôi!",
+      "nextNodeId": "",
+      "choices": []
+    }
+  ]
+}

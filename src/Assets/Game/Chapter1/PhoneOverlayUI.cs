@@ -341,10 +341,10 @@ namespace HocKyDauTien.Game.Chapter1
                     if (todaySpec != null)
                     {
                         string statusStr = canStudyToday
-                            ? $"<color=#9E5216>Chưa học · Đến {todaySpec.buildingName}, vào phòng {todayRoom}</color>"
-                            : "<color=#256B38>Đã hoàn thành buổi học hôm nay</color>";
-                        sb.AppendLine($"<b>• HÔM NAY (Môn {todayIdx + 1}/{count}):</b> <color=#1C3B69><b>{todaySpec.courseCode} — {todaySpec.courseName}</b></color>");
-                        sb.AppendLine($"• <b>Phòng học:</b> <color=#1C3B69><b>{todayRoom} — {todaySpec.buildingName}</b></color>");
+                            ? $"<color=#FFC27A>Chưa học · Đến {todaySpec.buildingName}, vào phòng {todayRoom}</color>"
+                            : "<color=#B9F5A0>Đã hoàn thành buổi học hôm nay</color>";
+                        sb.AppendLine($"<b>• HÔM NAY (Môn {todayIdx + 1}/{count}):</b> <color=#A9D2FF><b>{todaySpec.courseCode} — {todaySpec.courseName}</b></color>");
+                        sb.AppendLine($"• <b>Phòng học:</b> <color=#A9D2FF><b>{todayRoom} — {todaySpec.buildingName}</b></color>");
                         sb.AppendLine($"• <b>Trạng thái:</b> {statusStr}");
                         sb.AppendLine();
                     }
@@ -358,8 +358,8 @@ namespace HocKyDauTien.Game.Chapter1
                         bool isToday = i == todayIdx;
                         bool studiedToday = !slot.CanStudyCourse(c.courseId, currentDay);
                         string tag = isToday
-                            ? (studiedToday ? "<color=#256B38>[HÔM NAY ✓]</color>" : "<color=#B35A14>[HÔM NAY]</color>")
-                            : (studiedToday ? "<color=#256B38>[Đã học]</color>" : "<color=#5A6878>[Theo lịch]</color>");
+                            ? (studiedToday ? "<color=#B9F5A0>[HÔM NAY ✓]</color>" : "<color=#FFC27A>[HÔM NAY]</color>")
+                            : (studiedToday ? "<color=#B9F5A0>[Đã học]</color>" : "<color=#C9D3E0>[Theo lịch]</color>");
                         sb.AppendLine($"{i + 1}. <b>{c.courseName}</b> · {c.buildingName} (<b>{r}</b>) {tag}");
                     }
 
@@ -371,7 +371,7 @@ namespace HocKyDauTien.Game.Chapter1
                         "<b>CỔNG THÔNG TIN SINH VIÊN KHTN CƠ SỞ 2</b>\n" +
                         $"Sinh viên: <b>{name}</b>\n\n" +
                         "• <b>Môn học:</b> Giải tích 1A (Tiết đầu buổi sáng)\n" +
-                        "• <b>Phòng học:</b> <color=#1C3B69><b>B204 — Tầng 2, Tòa B</b></color>\n" +
+                        "• <b>Phòng học:</b> <color=#A9D2FF><b>B204 — Tầng 2, Tòa B</b></color>\n" +
                         "• <b>Cách đi:</b> Từ Cổng đi thẳng tới ngã tư, rẽ trái dọc dãy Giảng đường A–E tới <b>Tòa B</b> (ngay sau biểu tượng We Love HCMUS), leo cầu thang lên <b>Tầng 2</b>.";
                 }
             }
