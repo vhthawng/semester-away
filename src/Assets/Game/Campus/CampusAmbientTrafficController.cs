@@ -400,8 +400,12 @@ namespace HocKyDauTien.Game.Campus
             tmp.fontSize = 1.48f;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = new Color(0.24f, 0.16f, 0.10f, 1f);
-            tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.rectTransform.sizeDelta = new Vector2(2.45f, 0.44f);
+            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMin = 1.05f;
+            tmp.fontSizeMax = 1.48f;
+            tmp.rectTransform.sizeDelta = new Vector2(2.60f, 0.56f);
             tmp.sortingOrder = 5402;
 
             go.SetActive(false);
@@ -414,6 +418,48 @@ namespace HocKyDauTien.Game.Campus
                 timer = initialWait,
                 showing = false
             };
+        }
+
+        static void FitThinkingBubbleToText(ThinkingBubbleRig rig)
+        {
+            if (rig == null || rig.textMesh == null || rig.root == null) return;
+            var tmp = rig.textMesh;
+            tmp.enableAutoSizing = false;
+            tmp.fontSize = 1.48f;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.ForceMeshUpdate();
+            float singleLineW = tmp.preferredWidth;
+
+            const float minW = 2.0f;
+            const float maxSingleW = 3.15f;
+            const float padX = 0.52f;
+            const float padY = 0.24f;
+
+            float targetW;
+            float targetH;
+            if (singleLineW <= maxSingleW)
+            {
+                targetW = Mathf.Max(minW, singleLineW + padX);
+                targetH = 0.48f + padY;
+            }
+            else
+            {
+                tmp.textWrappingMode = TextWrappingModes.Normal;
+                targetW = maxSingleW + padX;
+                tmp.rectTransform.sizeDelta = new Vector2(maxSingleW, 1.4f);
+                tmp.ForceMeshUpdate();
+                targetH = Mathf.Max(0.72f, tmp.preferredHeight + padY);
+            }
+
+            tmp.rectTransform.sizeDelta = new Vector2(targetW - 0.30f, targetH);
+
+            if (rig.bgSr != null && rig.bgSr.sprite != null)
+            {
+                Vector2 spriteSize = rig.bgSr.sprite.bounds.size;
+                float sx = spriteSize.x > 0.01f ? Mathf.Max(0.84f, (targetW / spriteSize.x) * 0.92f) : 0.84f;
+                float sy = spriteSize.y > 0.01f ? Mathf.Max(0.84f, (targetH / 0.56f) * 0.84f) : 0.84f;
+                rig.root.transform.localScale = new Vector3(sx, Mathf.Min(sy, 1.28f), 1f);
+            }
         }
 
         void TickThinkingBubble(ThinkingBubbleRig rig, bool canShow, int npcBaseOrder, float dt, bool isRiding = false)
@@ -437,7 +483,11 @@ namespace HocKyDauTien.Game.Campus
                     int idx = UnityEngine.Random.Range(0, pool.Length);
                     if (idx == rig.lastPhraseIdx) idx = (idx + 1) % pool.Length;
                     rig.lastPhraseIdx = idx;
-                    if (rig.textMesh != null) rig.textMesh.text = pool[idx];
+                    if (rig.textMesh != null)
+                    {
+                        rig.textMesh.text = pool[idx];
+                        FitThinkingBubbleToText(rig);
+                    }
                     rig.timer = UnityEngine.Random.Range(3.2f, 4.8f);
                 }
                 else

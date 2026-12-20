@@ -168,6 +168,32 @@ namespace HocKyDauTien.Game.Contracts
         public const string OUTFIT_BIO_POLO = "outfit_bio_polo";
         public const string OUTFIT_JACKET = "outfit_blue_jacket";
 
+        // Gacha banners (Phase 3)
+        public const string GACHA_BANNER_OUTFIT = "GACHA_BANNER_OUTFIT";
+        public const string GACHA_BANNER_AI = "GACHA_BANNER_AI";
+        public const string GACHA_BANNER_SUPPORT = "GACHA_BANNER_SUPPORT";
+
+        // Gacha & Equipment item IDs (Phase 3)
+        public const string ITEM_CARD_PLASTIC = "ITEM_CARD_PLASTIC";
+        public const string ITEM_CARD_SILVER = "ITEM_CARD_SILVER";
+        public const string ITEM_CARD_GOLD = "ITEM_CARD_GOLD";
+
+        public const string ITEM_OUTFIT_MU = "ITEM_OUTFIT_MU";
+        public const string ITEM_OUTFIT_T1 = "ITEM_OUTFIT_T1";
+        public const string ITEM_OUTFIT_CR7 = "ITEM_OUTFIT_CR7";
+        public const string ITEM_OUTFIT_M10 = "ITEM_OUTFIT_M10";
+
+        public const string ITEM_AI_FREE = "ITEM_AI_FREE";
+        public const string ITEM_AI_PRO = "ITEM_AI_PRO";
+        public const string ITEM_AI_MAX = "ITEM_AI_MAX";
+
+        public const string ITEM_KEY_BASEMENT = "ITEM_KEY_BASEMENT";
+        public const string ITEM_KEY_ROOFTOP = "ITEM_KEY_ROOFTOP";
+        public const string ITEM_FLASHLIGHT = "ITEM_FLASHLIGHT";
+        public const string ITEM_SMOKE_BOMB = "ITEM_SMOKE_BOMB";
+        public const string ITEM_CARTON_BOX = "ITEM_CARTON_BOX";
+        public const string ITEM_EARPIECE_BT = "ITEM_EARPIECE_BT";
+
         public static string HometownDisplayName(HometownId hometown) =>
             hometown == HometownId.BinhDinh ? "Bình Định" : "Quảng Ngãi";
 

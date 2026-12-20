@@ -28,7 +28,7 @@ namespace HocKyDauTien.Game.Contracts
     public sealed class SaveSlotData
     {
         public const int MinSupportedSchemaVersion = 1;
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
         public const int MaxRelationshipLevel = 2;
 
         public const int DefaultStartingCoins = 0;
@@ -98,6 +98,14 @@ namespace HocKyDauTien.Game.Contracts
         public bool endingConfirmed;
         public bool endingSeen;
 
+        // Gacha, Equipment Inventory & Giftcodes (Phase 3 / Schema v3)
+        public List<InventoryItemEntry> ownedItems = new List<InventoryItemEntry>();
+        public string equippedOutfitId = "";
+        public string equippedCardId = "";
+        public string equippedAiToolId = "";
+        public List<BannerPityEntry> gachaPityCounters = new List<BannerPityEntry>();
+        public List<string> redeemedGiftCodes = new List<string>();
+
         public DayShiftId CurrentShift
         {
             get
@@ -140,6 +148,7 @@ namespace HocKyDauTien.Game.Contracts
                 registeredCourseIds = new List<string>(),
                 courseStudyHistory = new List<CourseStudyEntry>()
             };
+            data.EnsureStarterEquipment();
             return data;
         }
 
@@ -187,8 +196,33 @@ namespace HocKyDauTien.Game.Contracts
                 storyFlags = new List<string>(storyFlags),
                 selectedEndingMemories = new List<string>(selectedEndingMemories),
                 endingConfirmed = endingConfirmed,
-                endingSeen = endingSeen
+                endingSeen = endingSeen,
+                ownedItems = new List<InventoryItemEntry>(),
+                equippedOutfitId = equippedOutfitId ?? "",
+                equippedCardId = equippedCardId ?? "",
+                equippedAiToolId = equippedAiToolId ?? "",
+                gachaPityCounters = new List<BannerPityEntry>(),
+                redeemedGiftCodes = redeemedGiftCodes != null ? new List<string>(redeemedGiftCodes) : new List<string>()
             };
+            if (ownedItems != null)
+            {
+                foreach (var it in ownedItems)
+                    copy.ownedItems.Add(new InventoryItemEntry { itemId = it.itemId, quantity = it.quantity });
+            }
+            if (gachaPityCounters != null)
+            {
+                foreach (var p in gachaPityCounters)
+                {
+                    copy.gachaPityCounters.Add(new BannerPityEntry
+                    {
+                        bannerId = p.bannerId,
+                        totalPulls = p.totalPulls,
+                        pullsSinceRare = p.pullsSinceRare,
+                        pullsSinceEpic = p.pullsSinceEpic,
+                        pullsSinceLegendary = p.pullsSinceLegendary
+                    });
+                }
+            }
             if (questCooldowns != null)
             {
                 foreach (var c in questCooldowns)
@@ -251,7 +285,67 @@ namespace HocKyDauTien.Game.Contracts
             if (fridgeFoodServings < 0) fridgeFoodServings = 0;
             if (lastFoodBoxDeliveryDay < 1) lastFoodBoxDeliveryDay = 1;
 
+            if (ownedItems == null) ownedItems = new List<InventoryItemEntry>();
+            if (gachaPityCounters == null) gachaPityCounters = new List<BannerPityEntry>();
+            if (redeemedGiftCodes == null) redeemedGiftCodes = new List<string>();
+            EnsureStarterEquipment();
+
             schemaVersion = CurrentSchemaVersion;
+        }
+
+        public void EnsureStarterEquipment()
+        {
+            if (ownedItems == null) ownedItems = new List<InventoryItemEntry>();
+
+            string starterOutfit = profile != null && !string.IsNullOrEmpty(profile.outfitId)
+                ? profile.outfitId
+                : GameIds.OUTFIT_KHTN;
+
+            if (!HasOwnedItem(starterOutfit))
+                AddOwnedItem(starterOutfit, 1);
+            if (string.IsNullOrEmpty(equippedOutfitId))
+                equippedOutfitId = starterOutfit;
+
+            if (!HasOwnedItem(GameIds.ITEM_CARD_PLASTIC))
+                AddOwnedItem(GameIds.ITEM_CARD_PLASTIC, 1);
+            if (string.IsNullOrEmpty(equippedCardId))
+                equippedCardId = GameIds.ITEM_CARD_PLASTIC;
+        }
+
+        public bool HasOwnedItem(string itemId) => GetItemQuantity(itemId) > 0;
+
+        public int GetItemQuantity(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId) || ownedItems == null) return 0;
+            var entry = ownedItems.Find(i => i.itemId == itemId);
+            return entry != null ? Math.Max(0, entry.quantity) : 0;
+        }
+
+        public void AddOwnedItem(string itemId, int amount = 1)
+        {
+            if (string.IsNullOrEmpty(itemId) || amount <= 0) return;
+            if (ownedItems == null) ownedItems = new List<InventoryItemEntry>();
+            var entry = ownedItems.Find(i => i.itemId == itemId);
+            if (entry != null) entry.quantity += amount;
+            else ownedItems.Add(new InventoryItemEntry { itemId = itemId, quantity = amount });
+        }
+
+        public BannerPityEntry GetOrCreatePity(string bannerId)
+        {
+            if (gachaPityCounters == null) gachaPityCounters = new List<BannerPityEntry>();
+            var entry = gachaPityCounters.Find(p => p.bannerId == bannerId);
+            if (entry == null)
+            {
+                entry = new BannerPityEntry { bannerId = bannerId };
+                gachaPityCounters.Add(entry);
+            }
+            return entry;
+        }
+
+        public bool HasRedeemedGiftCode(string normalizedCode)
+        {
+            if (string.IsNullOrEmpty(normalizedCode) || redeemedGiftCodes == null) return false;
+            return redeemedGiftCodes.Exists(c => string.Equals(c, normalizedCode, StringComparison.OrdinalIgnoreCase));
         }
 
         public float GetQuestCooldown(string questId)

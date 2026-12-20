@@ -616,5 +616,229 @@ MonoBehaviour:
       - {fileID: 21300000, guid: 04ea495f5087a9d4daa3b57f1cf89d87, type: 3}
       - {fileID: 21300000, guid: b63cae11678bad9458304dc1ede5ae7b, type: 3}
       - {fileID: 21300000, guid: 04ea495f5087a9d4daa3b57f1cf89d87, type: 3}
+  - id: ITEM_OUTFIT_MU
+    displayName: "\xC1o MU \u2014 Qu\u1EF7 \u0110\u1ECF"
+    subtitle: "Epic \xB7 Gacha"
+    icon: {fileID: 21300000, guid: efb22458d9e8026318aaf6dfaddc3a1c, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: a3c825d3688144b31ba6b1150f26e727, type: 3}
+      - {fileID: 21300000, guid: 9d304ebdb00bf70c7900fba4292875bc, type: 3}
+      - {fileID: 21300000, guid: aeaa650330bb49d0e9bbf9fbdadfba8c, type: 3}
+      - {fileID: 21300000, guid: 8af1f2d4da9fbc5e18fe8c7a04829103, type: 3}
+      up:
+      - {fileID: 21300000, guid: d0519a6e61a5ea21e9575aa7bea6cbe1, type: 3}
+      - {fileID: 21300000, guid: c451310b2b79d00d8a501518bdcc74c7, type: 3}
+      - {fileID: 21300000, guid: a6f06d45542bad8e3b29ba1e9cbb8c3a, type: 3}
+      - {fileID: 21300000, guid: 58d51874aa784fa7d88b377c91543812, type: 3}
+      side:
+      - {fileID: 21300000, guid: c2b67debab6e9439b815882cb1d1a9ad, type: 3}
+      - {fileID: 21300000, guid: f63811fd102d1b305bfd5338d487d498, type: 3}
+      - {fileID: 21300000, guid: 0f8941ad96878b75c9fcf5a7a0f52389, type: 3}
+      - {fileID: 21300000, guid: 4e78f96ee60d0727396d3d6fccd031cf, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: 5d4e0d5a59fd525bba8b4848df653df0, type: 3}
+      - {fileID: 21300000, guid: e9de70d2cd64546bf91f5a718e924528, type: 3}
+      - {fileID: 21300000, guid: 12f4d209e5882cc009fa5d43b8bdde71, type: 3}
+      - {fileID: 21300000, guid: 01ac34dee9f2bd5fa97bbec6f0803a51, type: 3}
+      up:
+      - {fileID: 21300000, guid: 7667878dd27bf525f93d7a355d09f851, type: 3}
+      - {fileID: 21300000, guid: d471f5e047f2611a2ab204cc7830025a, type: 3}
+      - {fileID: 21300000, guid: 11d83335c856e434cb94c9e835f550b2, type: 3}
+      - {fileID: 21300000, guid: 7240194ec3f73c4d1b91a78baa63489b, type: 3}
+      side:
+      - {fileID: 21300000, guid: 4caada8f0461a41e5bd0a83d5b7ef11a, type: 3}
+      - {fileID: 21300000, guid: 8d28174300a683587be3a56064356285, type: 3}
+      - {fileID: 21300000, guid: 8dd79f0eda367d6a68859a176998f7b1, type: 3}
+      - {fileID: 21300000, guid: c9023403237e49d2ea7e2c6191fe611f, type: 3}
+    ridingLightSkin:
+      down:
+      - {fileID: 21300000, guid: 4b3aef50734324fb9b0761f533804b6a, type: 3}
+      - {fileID: 21300000, guid: 25cf7a65d399ae8f1ada594101ac6621, type: 3}
+      up:
+      - {fileID: 21300000, guid: 34cd0d4bd43d9bc3b9c374f5459696d2, type: 3}
+      - {fileID: 21300000, guid: e7a996f156108bdedad5b7b8f96ae3de, type: 3}
+      side:
+      - {fileID: 21300000, guid: 261ea4b774cb5c7dbbff08e61be829a4, type: 3}
+      - {fileID: 21300000, guid: 0773ff66c68922c94b5d235f5ea2b0b2, type: 3}
+    ridingTanSkin:
+      down:
+      - {fileID: 21300000, guid: 1e35346e86738cacc8e1eabf6c29046f, type: 3}
+      - {fileID: 21300000, guid: 4bb006a07ee089186a83b4a0b4d4f68f, type: 3}
+      up:
+      - {fileID: 21300000, guid: 34c79de9e6ecf23beb9250e669a8fe00, type: 3}
+      - {fileID: 21300000, guid: ca5d1855ccd301899adbd1fd6a72ad3a, type: 3}
+      side:
+      - {fileID: 21300000, guid: 954c852f3c306f3b3959d20e8899aa26, type: 3}
+      - {fileID: 21300000, guid: 883e4e65c8a1f0553be9009d28a305fe, type: 3}
+  - id: ITEM_OUTFIT_T1
+    displayName: "\xC1o T1 \u2014 Esport"
+    subtitle: "Legendary \xB7 Gacha"
+    icon: {fileID: 21300000, guid: 186ebfafd0a90b884b5be9b43aea70a5, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 0c4d3c9bf17e5f2c790bfde635774cb0, type: 3}
+      - {fileID: 21300000, guid: f37c60cafb006a1c4994c6255a2da3a7, type: 3}
+      - {fileID: 21300000, guid: 2eddf90e6ba9dc112b75bd1265608dd8, type: 3}
+      - {fileID: 21300000, guid: 2caa6b3982a83dee7823a451e4c6de85, type: 3}
+      up:
+      - {fileID: 21300000, guid: 195cfa476fc75167997a3b4273a0a7ce, type: 3}
+      - {fileID: 21300000, guid: 469d3f6e08bfcdb3d881ee2855199feb, type: 3}
+      - {fileID: 21300000, guid: 71749b6cbb4a56a1a8dfdb8e17aacba9, type: 3}
+      - {fileID: 21300000, guid: ec7c1369fc9e641a0850416a1dcd489d, type: 3}
+      side:
+      - {fileID: 21300000, guid: 912d547b23feef40bbc49663f679a6bc, type: 3}
+      - {fileID: 21300000, guid: 10146225803b251ad8b362dd9ae18624, type: 3}
+      - {fileID: 21300000, guid: ca17622231c48d61697eecaf0b33158f, type: 3}
+      - {fileID: 21300000, guid: 7069be9edf7e78d3c814cf0b0182141c, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: 1063d94f83c8f5ccca59fe3394fc13ad, type: 3}
+      - {fileID: 21300000, guid: 037c107c4adaf07fc940208b2dfdd1ce, type: 3}
+      - {fileID: 21300000, guid: 62dbce522b6540faaa58e8706c92f650, type: 3}
+      - {fileID: 21300000, guid: 0c1aa25411ed618cca1b6cbbbce9b97c, type: 3}
+      up:
+      - {fileID: 21300000, guid: eaca56abe3bb2e4ec8aa73d82826aa4d, type: 3}
+      - {fileID: 21300000, guid: 564ad33477cd7f2bfa166a28b8dbf950, type: 3}
+      - {fileID: 21300000, guid: 1df2f2ba7aa4737a7b8e9261cdc72aee, type: 3}
+      - {fileID: 21300000, guid: e77912c3f208e5123aebd687e6964d58, type: 3}
+      side:
+      - {fileID: 21300000, guid: 32997cc88280091f7982daa59305563d, type: 3}
+      - {fileID: 21300000, guid: 7f5cbd36ce05b7214a923a121715eb8d, type: 3}
+      - {fileID: 21300000, guid: ce3c7f56e8303cdab93f71591dd080fb, type: 3}
+      - {fileID: 21300000, guid: f715b346501f151df9942fbf5f5bb640, type: 3}
+    ridingLightSkin:
+      down:
+      - {fileID: 21300000, guid: b2d3b2e7c0a7bdc0a9ba54840c139fb7, type: 3}
+      - {fileID: 21300000, guid: 1f99c1c546380cb8db0fcbeebdba97c5, type: 3}
+      up:
+      - {fileID: 21300000, guid: b8fb53decf5b390f4a6b789843c6fc72, type: 3}
+      - {fileID: 21300000, guid: 1a6464760e3271a0096819ebab3f362e, type: 3}
+      side:
+      - {fileID: 21300000, guid: 4b26214e1f6064b6cb824726a9072c3f, type: 3}
+      - {fileID: 21300000, guid: 49ba2b48d74489fdab0ac6c1d854accf, type: 3}
+    ridingTanSkin:
+      down:
+      - {fileID: 21300000, guid: 9530fa7dbe9a739a0b024f7238f828c3, type: 3}
+      - {fileID: 21300000, guid: 186f89398ed64f7868a258102e343592, type: 3}
+      up:
+      - {fileID: 21300000, guid: fa6800949b7757bb2a9e44681c7db9bf, type: 3}
+      - {fileID: 21300000, guid: 3e303e6b9326b36a5a08597098a75922, type: 3}
+      side:
+      - {fileID: 21300000, guid: 7b49b2d77dd249959bfef6175aef092c, type: 3}
+      - {fileID: 21300000, guid: c644f33e9473d3b10b5052517e4b5005, type: 3}
+  - id: ITEM_OUTFIT_CR7
+    displayName: "\xC1o Ronaldo CR7"
+    subtitle: "Legendary \xB7 Gacha"
+    icon: {fileID: 21300000, guid: 8b38c44c304b52819b286d278acc2243, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 222ca1f40d448d1f68d6b1597049f8df, type: 3}
+      - {fileID: 21300000, guid: 6425d1461d460d750b449e91664c7489, type: 3}
+      - {fileID: 21300000, guid: a4a36461fb22462c78039f19a62bb373, type: 3}
+      - {fileID: 21300000, guid: daa488019d3ea13f5ba8d3baa95df714, type: 3}
+      up:
+      - {fileID: 21300000, guid: 1e405877cb6d007fb9fa7be1b5640855, type: 3}
+      - {fileID: 21300000, guid: 602ed7a03c0693bf887c5585700e0bf0, type: 3}
+      - {fileID: 21300000, guid: 52e583ae9d4073ad093faac2a9e9294a, type: 3}
+      - {fileID: 21300000, guid: b55337c80c9f00ee3a3af459ed99915a, type: 3}
+      side:
+      - {fileID: 21300000, guid: 20b7e775a3ae87677b3f0ec7395bb403, type: 3}
+      - {fileID: 21300000, guid: 3fe79449a7f71d52cbd47de585c8d533, type: 3}
+      - {fileID: 21300000, guid: 622dc3ce47a48b242b152e6aa7632097, type: 3}
+      - {fileID: 21300000, guid: e9675a374797ec3feb9c51740069ccf2, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: 46330f5cae6c8080fa3546af16a7e649, type: 3}
+      - {fileID: 21300000, guid: b901140dfe3a03e9da665164cf1af41a, type: 3}
+      - {fileID: 21300000, guid: 688b2597893466267b56faf8fb573335, type: 3}
+      - {fileID: 21300000, guid: 7d1694fb52f836fe3afc71b13bfd143d, type: 3}
+      up:
+      - {fileID: 21300000, guid: 50d53c6d3b76527a69feab64f6684958, type: 3}
+      - {fileID: 21300000, guid: da8c3794fc627e5cab5a2b45df6f4357, type: 3}
+      - {fileID: 21300000, guid: 65e65d2ad95f8fe5d8614af9ad895fd4, type: 3}
+      - {fileID: 21300000, guid: ce8eb5447e9a69dd6aedb326339a9e38, type: 3}
+      side:
+      - {fileID: 21300000, guid: 9a69cf1f2833274e7b03e92f120ab47c, type: 3}
+      - {fileID: 21300000, guid: fbf2712dc58fc87a29b7094a90d804e3, type: 3}
+      - {fileID: 21300000, guid: 9a73145554b6fc5958ad0a2bd9122b88, type: 3}
+      - {fileID: 21300000, guid: d53b214d9df796a33aafdae82ec9a079, type: 3}
+    ridingLightSkin:
+      down:
+      - {fileID: 21300000, guid: a3220f316bf00d73b9549f07b9d959fc, type: 3}
+      - {fileID: 21300000, guid: 1a796ed541e8cfaed8fd7905109ed833, type: 3}
+      up:
+      - {fileID: 21300000, guid: e29a35308f4891574a8e4de40fe47012, type: 3}
+      - {fileID: 21300000, guid: 729838fbb64e406078dbc7fe61e1714f, type: 3}
+      side:
+      - {fileID: 21300000, guid: e4b2fba53228d345e965abab9656326e, type: 3}
+      - {fileID: 21300000, guid: 8b7c5654da971fdfbacc5959d9bf0686, type: 3}
+    ridingTanSkin:
+      down:
+      - {fileID: 21300000, guid: 5db52f729a2eb14de9746d170d2b7bca, type: 3}
+      - {fileID: 21300000, guid: 0687e29164fdb221aa48601d86d8630c, type: 3}
+      up:
+      - {fileID: 21300000, guid: 5c4e9452d1d8135ddac5e5585021f92f, type: 3}
+      - {fileID: 21300000, guid: f5faa9894308a91ce951456bb26315cb, type: 3}
+      side:
+      - {fileID: 21300000, guid: 67001baa98b2c26e2b0cae30ae053c77, type: 3}
+      - {fileID: 21300000, guid: 4dc5355549544a2d2a4ea178ba0b33ae, type: 3}
+  - id: ITEM_OUTFIT_M10
+    displayName: "\xC1o Messi M10"
+    subtitle: "Legendary \xB7 Gacha"
+    icon: {fileID: 21300000, guid: ad8bfab6016b9c0e19d02865e7ab95a5, type: 3}
+    lightSkin:
+      down:
+      - {fileID: 21300000, guid: 75d78994f99edaf38916c8c68047f664, type: 3}
+      - {fileID: 21300000, guid: 75bc79ccb42262c96b41da39f3dff5ea, type: 3}
+      - {fileID: 21300000, guid: 0d650ecdd7309717087ac8a8be50b6bd, type: 3}
+      - {fileID: 21300000, guid: 08e93e50aa7183cba87176350d400a0d, type: 3}
+      up:
+      - {fileID: 21300000, guid: 28fb07ddb0c183341a2231cb4b0242f9, type: 3}
+      - {fileID: 21300000, guid: d7010f7ccc49ba44296be81671b111fd, type: 3}
+      - {fileID: 21300000, guid: 07b85289c4160308eb96a1499411483c, type: 3}
+      - {fileID: 21300000, guid: 24c7e4776e947747f8f816333fedc80d, type: 3}
+      side:
+      - {fileID: 21300000, guid: ac9486bb656ee1a9889bd65335521c8d, type: 3}
+      - {fileID: 21300000, guid: 8910e112bbf7f5c418c24a41b787e95c, type: 3}
+      - {fileID: 21300000, guid: 193bd541604b843aa8049b6964fa2d0a, type: 3}
+      - {fileID: 21300000, guid: 6f14ae9594624efbfaa9303e651be96d, type: 3}
+    tanSkin:
+      down:
+      - {fileID: 21300000, guid: 13bfbc768fc3f6feeb8788f4e8c45b03, type: 3}
+      - {fileID: 21300000, guid: adb2f980dce518e9baa82c2918579880, type: 3}
+      - {fileID: 21300000, guid: 1be49b9fd701a5d6fae5d4beafb1b28a, type: 3}
+      - {fileID: 21300000, guid: 88404db977630b628aaaf87a8218b875, type: 3}
+      up:
+      - {fileID: 21300000, guid: b58411456230cac3299553c30c8f8af3, type: 3}
+      - {fileID: 21300000, guid: efc3521efc6accdbda587ab21e611b35, type: 3}
+      - {fileID: 21300000, guid: 5a21bbb93c5299340ba44045f8859df8, type: 3}
+      - {fileID: 21300000, guid: bed54bcc38ec98648af5ca032d464f57, type: 3}
+      side:
+      - {fileID: 21300000, guid: 2bda8f111b46a93048b8088b653f0c55, type: 3}
+      - {fileID: 21300000, guid: 16151818c021ee15e9f6e8deabb668fb, type: 3}
+      - {fileID: 21300000, guid: 27f27043c85285516ae403b81cf37670, type: 3}
+      - {fileID: 21300000, guid: 0ecf61a0b6cc6bed5aceaf7dc685d59e, type: 3}
+    ridingLightSkin:
+      down:
+      - {fileID: 21300000, guid: ad79ea9c20c4755b5a2c3eedd6bd5be0, type: 3}
+      - {fileID: 21300000, guid: 62d8813bb10f02cb099f41c7ccb2adcd, type: 3}
+      up:
+      - {fileID: 21300000, guid: 2997a95b90185bdcabc81dd8368d34e5, type: 3}
+      - {fileID: 21300000, guid: 0dc63783e1f1fa95d88fe185de3bed81, type: 3}
+      side:
+      - {fileID: 21300000, guid: cccfcdba48167c015b2c4cbca841d46c, type: 3}
+      - {fileID: 21300000, guid: 31aab3a81913bd1a5b891ec47ec36a2e, type: 3}
+    ridingTanSkin:
+      down:
+      - {fileID: 21300000, guid: 51f304c646fb4ebca9496e11fc5df6a1, type: 3}
+      - {fileID: 21300000, guid: 009fab77c077b499bb6682cbc9d1d88d, type: 3}
+      up:
+      - {fileID: 21300000, guid: d01cacfaff7e16de9b3b16844e6bbed6, type: 3}
+      - {fileID: 21300000, guid: df0d0d497838c66788e01d33002cdb30, type: 3}
+      side:
+      - {fileID: 21300000, guid: 47d8f5874666e6abca4da854c304b55f, type: 3}
+      - {fileID: 21300000, guid: ec74be171d25f78b68cd14ba27334348, type: 3}
   binhDinhIcon: {fileID: 21300000, guid: 6c0b73e3f0f85984390cf0502293113d, type: 3}
   quangNgaiIcon: {fileID: 21300000, guid: c17a13e0d49fd2a40aec42ba4e9aa074, type: 3}

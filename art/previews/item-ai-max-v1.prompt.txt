@@ -1,0 +1,11 @@
+Tool: User-provided sheet (Gemini_Generated_Image_70c702b7deff854e.png)
+Status: ĐÃ CÓ ẢNH NGUỒN (nằm ở ô dưới bên phải — "AI ULTRA (CLAUDE ULTRA)", cần cắt & tách nền nếu dùng trực tiếp).
+Output dự kiến: art/previews/item-ai-max-v1.png
+
+Ghi chú đồng bộ theo ảnh mới của người dùng:
+- AI Free (Common): Claude (AI FREE) — laptop bạc màn sáng.
+- AI Plus / Pro (Epic): Gemini Ultra (AI PLUS) — laptop tím xanh.
+- AI Ultra / Max (Legendary): Claude Ultra (AI ULTRA) — laptop viền vàng rực.
+
+Prompt (dùng nếu muốn sinh lại lẻ nền trắng #FFFFFF):
+Clean 2D cel-shaded game UI icon on a SOLID PURE WHITE (#FFFFFF) background, NO shadows on the background, NO text watermarks, crisp dark warm-brown outlines, cozy warm 32-bit Hi-Bit game art style. Front-facing open sleek dark charcoal laptop with glowing warm gold outer rim, dark purple-to-amber gradient screen displaying a golden starburst icon and "CLAUDE ULTRA / AI ULTRA" UI badge layout, floating golden four-point sparkles around the laptop, centered with generous white margin.

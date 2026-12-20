@@ -1,0 +1,5 @@
+Tool: Chưa sinh (bị HTTP 429 trên Nano Banana) — prompt sẵn để copy đi gen
+Output: art/previews/item-smoke-bomb-v1.png
+
+Prompt:
+Clean 2D cel-shaded game UI icon on a SOLID PURE WHITE (#FFFFFF) background, NO drop shadows on the background, NO watermark, crisp dark warm-brown outlines, cozy warm 32-bit Hi-Bit game art style. Handcrafted DIY smoke bomb (playful non-violent stealth-game prop): small round cardboard-and-tin canister wrapped in dusty olive tape with a tiny pull-ring fuse at the top, small stylized wisp of soft gray-cream smoke curling out of the nozzle, centered with generous white margin.

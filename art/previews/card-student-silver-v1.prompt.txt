@@ -1,0 +1,6 @@
+Tool: Chưa sinh (bị HTTP 429 trên Nano Banana) — prompt sẵn để copy đi gen
+Reference: art/previews/hud-icon-studentcard-v1.png
+Output: art/previews/card-student-silver-v1.png
+
+Prompt:
+Clean 2D cel-shaded game UI icon on a SOLID PURE WHITE (#FFFFFF) background, NO drop shadows on the background, NO watermark, crisp dark slate outlines, cozy warm 32-bit Hi-Bit game art style. Horizontal university student ID card with a metallic silver top lanyard clip, cool brushed silver-blue header band and subtle diagonal glossy shimmer across the card face, simple silhouette avatar box on the left, neat placeholder info lines and barcode on the right, thin silver metallic frame, centered with generous white margin.

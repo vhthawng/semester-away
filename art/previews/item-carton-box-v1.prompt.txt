@@ -1,0 +1,5 @@
+Tool: Chưa sinh (bị HTTP 429 trên Nano Banana) — prompt sẵn để copy đi gen
+Output: art/previews/item-carton-box-v1.png
+
+Prompt:
+Clean 2D cel-shaded game UI icon on a SOLID PURE WHITE (#FFFFFF) background, NO drop shadows on the background, NO watermark, crisp dark warm-brown outlines, cozy warm 32-bit Hi-Bit game art style. Charming disguise cardboard box: slightly oversized corrugated kraft-brown cardboard box in 3/4 view with top flaps folded slightly ajar, a cute sneaky peek-hole eye slot cut across the front, clear packing tape strip, warm cel-shaded cardboard folds, centered with generous white margin.

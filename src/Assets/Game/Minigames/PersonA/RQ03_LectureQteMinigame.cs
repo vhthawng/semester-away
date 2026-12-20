@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
+using HocKyDauTien.Game.Core.Gacha;
 using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.Quests;
@@ -94,10 +95,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         const float ClassroomRootHeight = 495f;
         const float ClassmateTalkRadius = 124f;
 
-        // Session timer & fixed 3-exercise loop
-        const float SessionDuration = 45f;
-        const int ExercisesPerSession = 3;
+        // Session timer & 10-exercise loop (50+ question bank per subject, +1 Knowledge per correct answer)
+        const float SessionDuration = 120f;
+        const int ExercisesPerSession = 10;
         bool sessionStarted;
+        bool aiUsedThisSession;
         float sessionTimeRemaining;
         CourseExercise[] sessionExercises = System.Array.Empty<CourseExercise>();
         int currentExerciseIndex;
@@ -106,6 +108,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         bool pendingBoardAdvance;
         bool boardAdvanceToFinish;
         float boardAdvanceAt;
+        Button aiSolveButton;
+        TextMeshProUGUI aiSolveLabel;
 
         // Phase 3: 1st-person chalkboard writing view
         GameObject firstPersonBoardPanel;
@@ -484,14 +488,48 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 "GÓC NHÌN THỨ 1 — VIẾT BẢNG",
                 displayBold, 17f, new Color(1f, 0.90f, 0.45f, 1f), TextAlignmentOptions.Left, FontStyles.Bold);
             boardSubjectTitleText.rectTransform.anchorMin = new Vector2(0.05f, 0.87f);
-            boardSubjectTitleText.rectTransform.anchorMax = new Vector2(0.95f, 0.96f);
+            boardSubjectTitleText.rectTransform.anchorMax = new Vector2(0.84f, 0.96f);
             boardSubjectTitleText.rectTransform.offsetMin = Vector2.zero;
             boardSubjectTitleText.rectTransform.offsetMax = Vector2.zero;
+
+            // Gemini Star Logo + "AI" label button (borderless, no background box)
+            var aiBtnGo = new GameObject("BtnUseGeminiAI", typeof(RectTransform));
+            aiBtnGo.transform.SetParent(firstPersonBoardPanel.transform, false);
+            var aiRt = aiBtnGo.GetComponent<RectTransform>();
+            aiRt.anchorMin = new Vector2(0.87f, 0.83f);
+            aiRt.anchorMax = new Vector2(0.95f, 0.96f);
+            aiRt.offsetMin = Vector2.zero;
+            aiRt.offsetMax = Vector2.zero;
+            var aiBg = aiBtnGo.AddComponent<Image>();
+            aiBg.color = new Color(0f, 0f, 0f, 0f); // transparent hit area — NO box, NO border!
+
+            var starGo = new GameObject("GeminiLogo", typeof(RectTransform));
+            starGo.transform.SetParent(aiBtnGo.transform, false);
+            var starImg = starGo.AddComponent<Image>();
+            starImg.preserveAspect = true;
+#if UNITY_EDITOR
+            starImg.sprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Gacha/Showcase/icon-gemini-star.png");
+#endif
+            var sRt = starImg.rectTransform;
+            sRt.anchorMin = new Vector2(0.22f, 0.34f);
+            sRt.anchorMax = new Vector2(0.78f, 0.92f);
+            sRt.offsetMin = Vector2.zero;
+            sRt.offsetMax = Vector2.zero;
+
+            aiSolveLabel = UiFactory.CreateText("AiLabel", aiBtnGo.transform, "AI",
+                bodyBold, 12f, new Color(0.78f, 0.90f, 1f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
+            aiSolveLabel.rectTransform.anchorMin = new Vector2(0f, 0.04f);
+            aiSolveLabel.rectTransform.anchorMax = new Vector2(1f, 0.34f);
+            aiSolveLabel.rectTransform.offsetMin = Vector2.zero;
+            aiSolveLabel.rectTransform.offsetMax = Vector2.zero;
+
+            aiSolveButton = aiBtnGo.AddComponent<Button>();
+            aiSolveButton.onClick.AddListener(OnClickUseAi);
 
             boardQuestionText = UiFactory.CreateText("BoardQuestion", firstPersonBoardPanel.transform, "",
                 bodyBold, 19f, new Color(0.96f, 0.98f, 0.94f, 1f), TextAlignmentOptions.TopLeft);
             boardQuestionText.rectTransform.anchorMin = new Vector2(0.06f, 0.63f);
-            boardQuestionText.rectTransform.anchorMax = new Vector2(0.94f, 0.85f);
+            boardQuestionText.rectTransform.anchorMax = new Vector2(0.84f, 0.85f);
             boardQuestionText.rectTransform.offsetMin = Vector2.zero;
             boardQuestionText.rectTransform.offsetMax = Vector2.zero;
 
@@ -527,8 +565,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             }
 
             var keyHint = UiFactory.CreateText("ChalkHint", firstPersonBoardPanel.transform,
-                "Chọn đáp án đúng để viết phấn lên bảng [Phím 1-4 hoặc Click] (Đúng: +Kiến thức & +Tinh thần | Sai: -Kiến thức)",
-                bodyFont, 12.5f, new Color(0.88f, 0.94f, 0.88f, 0.92f), TextAlignmentOptions.Center);
+                "Chọn đáp án đúng để viết phấn [Phím 1-4 / Click] · Mỗi câu đúng = +1 Kiến thức · Bấm nút AI góc phải để hỗ trợ giải",
+                bodyFont, 12f, new Color(0.88f, 0.94f, 0.88f, 0.92f), TextAlignmentOptions.Center);
             keyHint.rectTransform.anchorMin = new Vector2(0.05f, 0.02f);
             keyHint.rectTransform.anchorMax = new Vector2(0.95f, 0.08f);
             keyHint.rectTransform.offsetMin = Vector2.zero;
@@ -573,7 +611,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (selectedCourse != null)
             {
                 if (sessionExercises == null || sessionExercises.Length == 0)
-                    sessionExercises = CourseCatalog.GetExercisesForCourse(selectedCourse);
+                    sessionExercises = CourseQuestionBank.PickSessionQuestions(selectedCourse, ExercisesPerSession);
                 int total = Mathf.Min(ExercisesPerSession, sessionExercises.Length);
                 while (exercisesAttempted < total)
                 {
@@ -1043,11 +1081,13 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (!sessionStarted)
             {
                 sessionStarted = true;
+                aiUsedThisSession = false;
                 sessionTimeRemaining = SessionDuration;
                 exercisesSolved = 0;
                 exercisesAttempted = 0;
                 currentExerciseIndex = 0;
-                sessionExercises = CourseCatalog.GetExercisesForCourse(spec);
+                sessionExercises = CourseQuestionBank.PickSessionQuestions(spec, ExercisesPerSession);
+                RefreshAiButtonState();
             }
 
             playerLocalPos = playerSeatLocalPos;
@@ -1092,6 +1132,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             CourseExercise ex = sessionExercises[idx];
 
             phase = Phase.FirstPersonBoard;
+            RefreshAiButtonState();
             answeredCurrentBoard = false;
             pendingBoardAdvance = false;
 
@@ -1366,6 +1407,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 ? DayCycleManager.Instance.DayIndex
                 : (slot != null ? Mathf.Max(1, slot.dayIndex) : 1);
 
+            int totalExercises = Mathf.Max(1, Mathf.Min(ExercisesPerSession, sessionExercises != null ? sessionExercises.Length : ExercisesPerSession));
             bool won = exercisesSolved > 0;
             if (won)
             {
@@ -1375,35 +1417,81 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                     GameSession.Instance?.SaveCurrentSlot();
                 }
 
-                int totalExercises = Mathf.Max(1, Mathf.Min(ExercisesPerSession, sessionExercises != null ? sessionExercises.Length : ExercisesPerSession));
-                int timeBonus = Mathf.RoundToInt(Mathf.Clamp(sessionTimeRemaining, 0f, SessionDuration) * 0.35f);
-                int bonusKnow = Mathf.Max(10, exercisesSolved * 8 + timeBonus);
-                float bonusSan = 6f + exercisesSolved * 2f;
-                int totalKnowledge = q.rewardKnowledge + bonusKnow;
+                // Exact rule: 1 correct answer = +1 Knowledge (no base/time inflation)
+                int totalKnowledge = exercisesSolved;
+                float bonusSan = 2f + exercisesSolved * 0.5f;
 
                 pendingResult = MinigameResult.Success(q.questId,
                     $"Hoàn thành {exercisesSolved}/{totalExercises} bài môn {selectedCourse?.courseName}! +{totalKnowledge} Kiến thức!",
-                    bonusKnowledge: bonusKnow,
+                    bonusKnowledge: totalKnowledge - q.rewardKnowledge,
                     bonusSanity: bonusSan);
 
-                shell.ShowResult("RANK S", new Color(0.86f, 0.52f, 0.06f, 1f), "HOÀN THÀNH BUỔI HỌC!",
+                shell.ShowResult("HOÀN THÀNH", new Color(0.24f, 0.58f, 0.34f, 1f), "HOÀN THÀNH BUỔI HỌC!",
                     $"Môn: <b>{selectedCourse?.courseCode} · {selectedCourse?.courseName}</b> ({CourseCatalog.GetRoomCode(selectedCourse)})\n" +
-                    $"Số bài giải đúng: <b>{exercisesSolved}/{totalExercises}</b> · Thời gian còn: <b>{Mathf.CeilToInt(Mathf.Max(0f, sessionTimeRemaining))}s</b>\n" +
-                    $"Thưởng: <b>+{q.rewardCoins} Xu</b> · <b>+{totalKnowledge} Kiến thức</b> (theo số bài + thời gian) · <b>+{bonusSan:0} Tinh thần</b>",
+                    $"Số câu trả lời đúng: <b>{exercisesSolved}/{totalExercises}</b>\n" +
+                    $"Thưởng: <b>+{q.rewardCoins} Xu</b> · <b>+{totalKnowledge} Kiến thức</b> (1 câu đúng = +1 Kiến thức) · <b>+{bonusSan:0.#} Tinh thần</b>",
                     () => CompleteMinigame(pendingResult));
             }
             else
             {
-                PlayerStatsManager.EnsureInstance().AddKnowledge(-10, "Chưa giải đúng bài trên bảng");
+                PlayerStatsManager.EnsureInstance().AddKnowledge(-2, "Chưa giải đúng bài trên bảng");
                 pendingResult = MinigameResult.Failure(q.questId,
-                    $"Chưa giải đúng bài môn {selectedCourse?.courseName} (-10 Kiến thức)!");
+                    $"Chưa giải đúng câu nào môn {selectedCourse?.courseName} (-2 Kiến thức)!");
 
-                shell.ShowResult("HẾT GIỜ / CHƯA ĐẠT", new Color(0.58f, 0.24f, 0.20f, 1f), "CHƯA CÓ BÀI ĐÚNG TRÊN BẢNG (-10 KIẾN THỨC)",
+                shell.ShowResult("CHƯA ĐẠT", new Color(0.58f, 0.24f, 0.20f, 1f), "CHƯA CÓ CÂU ĐÚNG (-2 KIẾN THỨC)",
                     $"Môn: <b>{selectedCourse?.courseCode} · {selectedCourse?.courseName}</b>\n" +
-                    $"Số bài giải đúng: <b>0/{ExercisesPerSession}</b>\n" +
-                    $"Bị trừ <b>-10 Kiến thức</b>. Ôn lại bài rồi lên bảng lại nhé!",
+                    $"Số câu đúng: <b>0/{totalExercises}</b>\n" +
+                    $"Bị trừ <b>-2 Kiến thức</b>. Ôn lại bài hoặc trang bị AI trong Túi Đồ nhé!",
                     () => CompleteMinigame(pendingResult));
             }
+        }
+
+        void RefreshAiButtonState()
+        {
+            if (aiSolveButton == null || aiSolveLabel == null) return;
+            var slot = GameSession.Instance?.CurrentSlot;
+            int quota = EquipmentEffectResolver.GetAiAutoSolveCount(ExercisesPerSession, slot);
+            bool canUse = !aiUsedThisSession && quota > 0 && phase == Phase.FirstPersonBoard;
+            aiSolveButton.interactable = !aiUsedThisSession;
+            aiSolveLabel.text = aiUsedThisSession ? "ĐÃ DÙNG" : "AI";
+            aiSolveLabel.color = canUse
+                ? new Color(0.86f, 0.93f, 1f, 1f)
+                : new Color(0.75f, 0.78f, 0.84f, 0.65f);
+        }
+
+        void OnClickUseAi()
+        {
+            if (aiUsedThisSession || phase != Phase.FirstPersonBoard) return;
+            var slot = GameSession.Instance?.CurrentSlot;
+            int total = Mathf.Max(1, Mathf.Min(ExercisesPerSession, sessionExercises != null ? sessionExercises.Length : ExercisesPerSession));
+            int quota = EquipmentEffectResolver.GetAiAutoSolveCount(total, slot);
+            if (quota <= 0)
+            {
+                if (boardSolutionText != null)
+                {
+                    boardSolutionText.text = "Chưa trang bị AI! Hãy mở Túi Đồ (B/I) để trang bị Claude Free / Gemini Ultra / Claude Ultra.";
+                    boardSolutionText.color = new Color(1f, 0.78f, 0.42f, 1f);
+                }
+                return;
+            }
+
+            aiUsedThisSession = true;
+            int remaining = Mathf.Max(0, total - exercisesAttempted);
+            int passCount = Mathf.Min(quota, remaining);
+            exercisesSolved += passCount;
+            exercisesAttempted += passCount;
+            currentExerciseIndex = Mathf.Min(total - 1, currentExerciseIndex + passCount);
+            RefreshAiButtonState();
+
+            if (boardSolutionText != null)
+            {
+                boardSolutionText.text = $"AI đã hỗ trợ giải xong {passCount} câu! (Tổng đúng: {exercisesSolved}/{total})";
+                boardSolutionText.color = new Color(0.56f, 0.88f, 1f, 1f);
+            }
+
+            pendingBoardAdvance = true;
+            boardAdvanceToFinish = exercisesAttempted >= total || sessionTimeRemaining <= 0f;
+            boardAdvanceAt = Time.unscaledTime + 1.0f;
         }
 
         protected override void OnMinigameCleanup()

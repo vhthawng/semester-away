@@ -1,0 +1,10 @@
+Tool: User-provided sheet (Gemini_Generated_Image_70c702b7deff854e.png)
+Status: ĐÃ CÓ ẢNH NGUỒN (nằm ở ô trên bên phải — "ÁO RONALDO (CR7)", cần cắt & tách nền nếu dùng trực tiếp).
+Output dự kiến: art/previews/ao-ronaldo-cr7-v1.png
+
+Ghi chú:
+- Bổ sung từ ảnh mới của người dùng cùng với Áo MU và Áo T1.
+- Áo đấu đỏ–trắng–đen, số 7 màu vàng giữa ngực, huy hiệu CR7 ngực trái.
+
+Prompt (dùng nếu muốn sinh lại lẻ nền trắng #FFFFFF):
+Clean 2D cel-shaded game garment icon on a SOLID PURE WHITE (#FFFFFF) background, NO shadows on the background, NO text watermarks, crisp dark slate outlines, cozy warm 32-bit Hi-Bit game art style. Front-facing flat football jersey in crimson red and crisp white with black side panels and collar trim, bold golden number "7" on the chest, dark shield badge with golden "CR7" emblem on the left chest, clean cel-shaded fabric folds, centered with generous white margin.
