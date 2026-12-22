@@ -87,26 +87,32 @@ namespace HocKyDauTien.Game.Core.Gacha
             // --- Starter defaults (given automatically on new save, not pulled from Gacha) ---
             RegisterStarter(GameIds.OUTFIT_KHTN, "Áo Trường KHTN", GachaItemCategory.Outfit, GachaRarity.Common,
                 "Đồng phục mặc định. +10% tốc độ đi bộ, -15% tầm chú ý bảo vệ.",
-                new EquipmentBuffs { walkSpeedBonus = 0.10f, visionDetectReduction = 0.15f });
+                new EquipmentBuffs { walkSpeedBonus = 0.10f, visionDetectReduction = 0.15f },
+                "Assets/Game/Art/Gacha/Showcase/icon-outfit-khtn.png");
             RegisterStarter(GameIds.OUTFIT_KHTN_WHITE, "Áo Sơ Mi Trắng KHTN", GachaItemCategory.Outfit, GachaRarity.Common,
                 "Trang phục khởi đầu. +10% tốc độ đi bộ, -10% hao Sanity.",
-                new EquipmentBuffs { walkSpeedBonus = 0.10f, sanityDrainReduction = 0.10f });
+                new EquipmentBuffs { walkSpeedBonus = 0.10f, sanityDrainReduction = 0.10f },
+                "Assets/Game/Art/Gacha/Showcase/icon-outfit-khtn-white.png");
             RegisterStarter(GameIds.OUTFIT_FIT_CNTT, "Áo Khoa CNTT", GachaItemCategory.Outfit, GachaRarity.Rare,
                 "Trang phục khoa CNTT. +15% tốc độ giải đố logic, -10% hao Sanity.",
-                new EquipmentBuffs { sanityDrainReduction = 0.10f });
+                new EquipmentBuffs { sanityDrainReduction = 0.10f },
+                "Assets/Game/Art/Gacha/Showcase/icon-outfit-fit-cntt.png");
             RegisterStarter(GameIds.OUTFIT_RED_POLO, "Áo Polo Đỏ", GachaItemCategory.Outfit, GachaRarity.Common,
                 "Trang phục khởi đầu. +10% tốc độ đi bộ.",
-                new EquipmentBuffs { walkSpeedBonus = 0.10f });
+                new EquipmentBuffs { walkSpeedBonus = 0.10f },
+                "Assets/Game/Art/Gacha/Showcase/icon-outfit-red-polo.png");
             RegisterStarter(GameIds.OUTFIT_BIO_POLO, "Áo Khoa Sinh Học", GachaItemCategory.Outfit, GachaRarity.Common,
                 "Trang phục khởi đầu. -10% hao Sanity.",
-                new EquipmentBuffs { sanityDrainReduction = 0.10f });
+                new EquipmentBuffs { sanityDrainReduction = 0.10f },
+                "Assets/Game/Art/Gacha/Showcase/icon-outfit-bio-polo.png");
             RegisterStarter(GameIds.OUTFIT_JACKET, "Áo Khoác Xanh", GachaItemCategory.Outfit, GachaRarity.Common,
                 "Trang phục khởi đầu. +5 Max Thể lực.",
-                new EquipmentBuffs { maxStaminaBonus = 5f });
+                new EquipmentBuffs { maxStaminaBonus = 5f },
+                "Assets/Game/Art/Gacha/Showcase/icon-outfit-blue-jacket.png");
             RegisterStarter(GameIds.ITEM_CARD_PLASTIC, "Thẻ Sinh Viên Nhựa", GachaItemCategory.StudentCard, GachaRarity.Common,
                 "Thẻ sinh viên mặc định nhận khi nhập học.",
                 new EquipmentBuffs(),
-                "Assets/Game/Art/Survival/Icons/icon-student-card.png");
+                "Assets/Game/Art/Gacha/Showcase/icon-card-plastic.png");
 
             // --- Banner 1: Trang phục & Thẻ Sinh Viên ---
             var bOutfit = new GachaBannerDef

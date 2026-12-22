@@ -202,6 +202,25 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             var sample10 = HocKyDauTien.Game.Quests.CourseQuestionBank.PickSessionQuestions(
                 HocKyDauTien.Game.Quests.CourseCatalog.AllCourses[0], 10, 7);
             Assert(sample10 != null && sample10.Length == 10, "Session picks exactly 10 questions");
+
+            // 14. Wish Wheel lands on the won item's medallion (student card vs outfit)
+            bool wheelLandsOnTarget = true;
+            int[] wheelCounts = { 3, 6 };
+            foreach (int count in wheelCounts)
+            {
+                for (int idx = 0; idx < count; idx++)
+                {
+                    for (int startZ = 0; startZ < 360; startZ += 37)
+                    {
+                        float delta = HocKyDauTien.Game.UI.Gacha.GachaOverlayUI.ComputeWheelSpinDelta(startZ, idx, count);
+                        float finalZ = Mathf.Repeat(startZ - delta, 360f);
+                        float expectedZ = Mathf.Repeat(idx * 360f / count, 360f);
+                        if (delta < 720f || Mathf.Abs(Mathf.DeltaAngle(finalZ, expectedZ)) > 0.01f)
+                            wheelLandsOnTarget = false;
+                    }
+                }
+            }
+            Assert(wheelLandsOnTarget, "Wish Wheel lands exactly on the won item's medallion for every slot");
         }
 
         static void Finish()
