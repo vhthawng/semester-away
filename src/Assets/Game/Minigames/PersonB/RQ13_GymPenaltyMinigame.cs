@@ -285,7 +285,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             sbRt.offsetMax = Vector2.zero;
             shootButton.onClick.AddListener(HandleShootPressed);
 
-            var closeBtn = UiFactory.CreateCozyButton("BtnExitPenalty", courtRoot, "✕ Esc",
+            var closeBtn = UiFactory.CreateCozyButton("BtnExitPenalty", courtRoot, "Esc",
                 bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.1f, true);
             var clRt = closeBtn.GetComponent<RectTransform>();
             clRt.anchorMin = new Vector2(0.91f, 0.92f);

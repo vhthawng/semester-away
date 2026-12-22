@@ -1032,6 +1032,26 @@ namespace HocKyDauTien.Game.Editor
 
         static void EnsureGymTextureImportSettings()
         {
+            const string friendsDir = "Assets/Game/Resources/Minigames/Friends";
+            if (Directory.Exists(friendsDir))
+            {
+                foreach (string file in Directory.GetFiles(friendsDir, "caro-*.png"))
+                {
+                    string assetPath = file.Replace('\\', '/');
+                    var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                    if (imp == null) continue;
+                    bool isTile = assetPath.EndsWith("caro-stone-tile.png");
+                    bool changed = false;
+                    if (imp.textureType != TextureImporterType.Sprite) { imp.textureType = TextureImporterType.Sprite; changed = true; }
+                    if (imp.filterMode != FilterMode.Point) { imp.filterMode = FilterMode.Point; changed = true; }
+                    if (imp.textureCompression != TextureImporterCompression.Uncompressed) { imp.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+                    if (imp.mipmapEnabled) { imp.mipmapEnabled = false; changed = true; }
+                    TextureWrapMode desiredWrap = isTile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                    if (imp.wrapMode != desiredWrap) { imp.wrapMode = desiredWrap; changed = true; }
+                    if (changed) imp.SaveAndReimport();
+                }
+            }
+
             const string gymDir = "Assets/Game/Resources/Minigames/Gym";
             if (!Directory.Exists(gymDir)) return;
             foreach (string file in Directory.GetFiles(gymDir, "*.png"))

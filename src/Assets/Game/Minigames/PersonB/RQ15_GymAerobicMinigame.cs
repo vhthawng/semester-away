@@ -203,7 +203,10 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             pbImg.color = Color.white;
             playerBubbleTxt = UiFactory.CreateText("BubbleTxt", playerBubbleGo.transform, "",
                 bodyBold, 13f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-            UiFactory.StretchFill(playerBubbleTxt.rectTransform, 8f, 6f, 8f, 10f);
+            playerBubbleTxt.rectTransform.anchorMin = new Vector2(0.07f, 0.30f);
+            playerBubbleTxt.rectTransform.anchorMax = new Vector2(0.93f, 0.90f);
+            playerBubbleTxt.rectTransform.offsetMin = Vector2.zero;
+            playerBubbleTxt.rectTransform.offsetMax = Vector2.zero;
             playerBubbleGo.SetActive(false);
 
             // 3. Minimal Top Score & Combo Pill
@@ -289,7 +292,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             pipImg.sprite = roundedSp;
             pipImg.color = new Color(1f, 0.96f, 0.82f, 1f);
 
-            var closeBtn = UiFactory.CreateCozyButton("BtnExitAerobic", stageRoot, "✕ Esc",
+            var closeBtn = UiFactory.CreateCozyButton("BtnExitAerobic", stageRoot, "Esc",
                 bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.1f, true);
             var clRt = closeBtn.GetComponent<RectTransform>();
             clRt.anchorMin = new Vector2(0.91f, 0.92f);
