@@ -191,12 +191,33 @@ namespace HocKyDauTien.Game.Quests
 
                 case GameIds.RQ_13:
                     so.displayName = "Đá Penalty Nhà Thể Dục";
-                    so.description = "Chọn góc sút trong khung thành và canh lực sút chuẩn để ghi 5 lượt Penalty tại Nhà Thể Dục KHTN.";
+                    so.description = "Ngắm góc sút tự do và canh lực sút qua vùng phủ của thủ môn (5 lượt) tại Nhà Thể Dục KHTN.";
                     so.mechanicGroup = RepeatableQuestMechanicGroup.TimingRhythm;
                     so.staminaCost = 6f;
                     so.cooldownSeconds = 240f;
                     so.rewardCoins = 75;
                     so.rewardSanity = 14f;
+                    break;
+
+                case GameIds.RQ_14:
+                    so.displayName = "Ném Bóng Rổ Nhà Thể Dục";
+                    so.description = "Canh quỹ đạo và lực ném parabol để ghi điểm 2đ/3đ tại sân Bóng Rổ Nhà Thể Dục KHTN.";
+                    so.mechanicGroup = RepeatableQuestMechanicGroup.TimingRhythm;
+                    so.staminaCost = 6f;
+                    so.cooldownSeconds = 240f;
+                    so.rewardCoins = 75;
+                    so.rewardSanity = 14f;
+                    break;
+
+                case GameIds.RQ_15:
+                    so.displayName = "Thể Dục Aerobic (Audition)";
+                    so.description = "Nhảy đồng diễn Aerobic cùng đội hình 15 sinh viên theo chuỗi mũi tên và nhịp Space chuẩn beat.";
+                    so.mechanicGroup = RepeatableQuestMechanicGroup.TimingRhythm;
+                    so.staminaCost = 6f;
+                    so.cooldownSeconds = 240f;
+                    so.rewardCoins = 80;
+                    so.rewardSanity = 16f;
+                    so.rewardStamina = 8f;
                     break;
             }
         }

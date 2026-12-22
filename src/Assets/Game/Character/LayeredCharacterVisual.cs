@@ -26,6 +26,7 @@ namespace HocKyDauTien.Game.Character
         int currentFrame;
         float animTimer;
         Vector3 layersHome;
+        Vector3 layersBaseScale = Vector3.one;
         bool homeCaptured;
         SpriteRenderer heldItemRenderer;
         SpriteRenderer backpackRenderer;
@@ -61,6 +62,7 @@ namespace HocKyDauTien.Game.Character
             if (layersRoot != null)
             {
                 layersHome = layersRoot.localPosition;
+                layersBaseScale = layersRoot.localScale.sqrMagnitude > 0.001f ? layersRoot.localScale : Vector3.one;
                 homeCaptured = true;
             }
         }
@@ -70,6 +72,7 @@ namespace HocKyDauTien.Game.Character
             if (layersRoot != null && !homeCaptured)
             {
                 layersHome = layersRoot.localPosition;
+                layersBaseScale = layersRoot.localScale.sqrMagnitude > 0.001f ? layersRoot.localScale : Vector3.one;
                 homeCaptured = true;
             }
             EnsureProfileBound();
@@ -285,6 +288,7 @@ namespace HocKyDauTien.Game.Character
             if (layersRoot != null && !homeCaptured)
             {
                 layersHome = layersRoot.localPosition;
+                layersBaseScale = layersRoot.localScale.sqrMagnitude > 0.001f ? layersRoot.localScale : Vector3.one;
                 homeCaptured = true;
             }
 
@@ -316,9 +320,10 @@ namespace HocKyDauTien.Game.Character
                     }
                     layersRoot.localRotation = Quaternion.Lerp(layersRoot.localRotation, Quaternion.Euler(0f, 0f, targetTilt), deltaTime * 16f);
 
-                    Vector3 targetScale = isSprinting
+                    Vector3 sprintMul = isSprinting
                         ? new Vector3(1.04f, 0.96f + Mathf.Abs(Mathf.Sin(animTimer * Mathf.PI)) * 0.06f, 1f)
                         : Vector3.one;
+                    Vector3 targetScale = Vector3.Scale(layersBaseScale, sprintMul);
                     layersRoot.localScale = Vector3.Lerp(layersRoot.localScale, targetScale, deltaTime * 14f);
                 }
                 UpdateBackpackAndBoxPoses();
@@ -335,7 +340,7 @@ namespace HocKyDauTien.Game.Character
                 {
                     layersRoot.localPosition = Vector3.Lerp(layersRoot.localPosition, layersHome, deltaTime * 18f);
                     layersRoot.localRotation = Quaternion.Lerp(layersRoot.localRotation, Quaternion.identity, deltaTime * 16f);
-                    layersRoot.localScale = Vector3.Lerp(layersRoot.localScale, Vector3.one, deltaTime * 16f);
+                    layersRoot.localScale = Vector3.Lerp(layersRoot.localScale, layersBaseScale, deltaTime * 16f);
                 }
                 UpdateBackpackAndBoxPoses();
             }

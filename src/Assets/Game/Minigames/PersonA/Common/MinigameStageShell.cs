@@ -18,6 +18,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         RectTransform rootRect;
         RectTransform cardRect;
         RectTransform stageRect;
+        GameObject headerBarGo;
+        Vector2 initialStageSize;
         Image stageBgImage;
         TextMeshProUGUI titleText;
         TextMeshProUGUI subtitleText;
@@ -80,6 +82,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
             // Sleek top header strip with subtle gold accent divider
             var headerBar = UiFactory.CreatePanel("HeaderBar", card.transform, new Color(0.13f, 0.08f, 0.05f, 1f), null, false);
+            shell.headerBarGo = headerBar.gameObject;
+            shell.initialStageSize = stageSize;
             headerBar.rectTransform.anchorMin = new Vector2(0f, 1f);
             headerBar.rectTransform.anchorMax = new Vector2(1f, 1f);
             headerBar.rectTransform.pivot = new Vector2(0.5f, 1f);
@@ -147,22 +151,26 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             UiFactory.StretchFill(introDim.rectTransform);
             var introBox = UiFactory.CreatePanel("IntroCard", introDim.transform, Color.white, sectionBoxSp, false, 1.3f);
             introBox.rectTransform.anchorMin = introBox.rectTransform.anchorMax = introBox.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            introBox.rectTransform.sizeDelta = new Vector2(560f, 240f);
+            introBox.rectTransform.sizeDelta = new Vector2(610f, 274f);
 
             shell.introTitleText = UiFactory.CreateText("IntroTitle", introBox.transform, "",
-                displayBold, 20f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
+                displayBold, 21f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
             shell.introTitleText.rectTransform.anchorMin = new Vector2(0f, 1f);
             shell.introTitleText.rectTransform.anchorMax = new Vector2(1f, 1f);
             shell.introTitleText.rectTransform.pivot = new Vector2(0.5f, 1f);
-            shell.introTitleText.rectTransform.anchoredPosition = new Vector2(0f, -18f);
-            shell.introTitleText.rectTransform.sizeDelta = new Vector2(-36f, 34f);
+            shell.introTitleText.rectTransform.anchoredPosition = new Vector2(0f, -20f);
+            shell.introTitleText.rectTransform.sizeDelta = new Vector2(-40f, 36f);
 
             shell.introBodyText = UiFactory.CreateText("IntroBody", introBox.transform, "",
-                bodyFont, 15f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
+                bodyFont, 15.5f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
+            shell.introBodyText.lineSpacing = 10f;
+            shell.introBodyText.enableAutoSizing = true;
+            shell.introBodyText.fontSizeMin = 13f;
+            shell.introBodyText.fontSizeMax = 16f;
             shell.introBodyText.rectTransform.anchorMin = new Vector2(0f, 0f);
             shell.introBodyText.rectTransform.anchorMax = new Vector2(1f, 1f);
-            shell.introBodyText.rectTransform.offsetMin = new Vector2(28f, 76f);
-            shell.introBodyText.rectTransform.offsetMax = new Vector2(-28f, -58f);
+            shell.introBodyText.rectTransform.offsetMin = new Vector2(34f, 84f);
+            shell.introBodyText.rectTransform.offsetMax = new Vector2(-34f, -64f);
 
             shell.introStartButton = UiFactory.CreateCozyButton("BtnStart", introBox.transform, "BẮT ĐẦU NGAY (Space / Click)",
                 bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 15.5f, 1.4f, true);
@@ -257,6 +265,31 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             float scale = Mathf.Min(parentSize.x / cardBaseSize.x, parentSize.y / cardBaseSize.y);
             scale = Mathf.Clamp(scale, 0.5f, 3.0f);
             cardRect.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        public void SetFullBleedMode(bool enabled)
+        {
+            if (headerBarGo != null) headerBarGo.SetActive(!enabled);
+            if (cardRect == null || stageRect == null) return;
+            if (enabled)
+            {
+                cardBaseSize = initialStageSize;
+                cardRect.sizeDelta = initialStageSize;
+                stageRect.anchorMin = Vector2.zero;
+                stageRect.anchorMax = Vector2.one;
+                stageRect.pivot = new Vector2(0.5f, 0.5f);
+                stageRect.offsetMin = Vector2.zero;
+                stageRect.offsetMax = Vector2.zero;
+            }
+            else
+            {
+                cardBaseSize = new Vector2(initialStageSize.x + 28f, initialStageSize.y + 78f);
+                cardRect.sizeDelta = cardBaseSize;
+                stageRect.anchorMin = stageRect.anchorMax = stageRect.pivot = new Vector2(0.5f, 0f);
+                stageRect.anchoredPosition = new Vector2(0f, 10f);
+                stageRect.sizeDelta = initialStageSize;
+            }
+            FitCardToViewport(force: true);
         }
 
         public void SetHeader(string title, string subtitle)

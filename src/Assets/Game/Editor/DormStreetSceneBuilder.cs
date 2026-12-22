@@ -422,12 +422,12 @@ namespace HocKyDauTien.Game.Editor
             Chapter1SceneBuilder.PlaceCampusProp(root, "TrashBinAndLamp_Alley", DormArt + "trash-bin-lamp-hcmc.png",
                 new Vector3(22.0f, 0.45f, 0f), 1.15f, true, new Vector2(1.1f, 0.7f), new Vector2(0f, 0.35f));
 
-            // Street trees (genuine 32-bit campus trees) & night lamp glow halos
-            float[] treeXs = { -13.5f, -1.8f, 9.6f, 24.5f };
+            // Street trees (genuine 32-bit campus trees, clear of VinBus 08 shelters) & night lamp glow halos
+            float[] treeXs = { -23.2f, -0.8f, 10.4f, 24.5f };
             foreach (float tx in treeXs)
             {
                 Chapter1SceneBuilder.PlaceCampusProp(root, $"StreetTree_{tx:0}", "Assets/CampusPrototype/Art/cay-tan-rong-v1.png",
-                    new Vector3(tx, 2.6f, 0f), 1.15f, true, new Vector2(0.8f, 0.55f), new Vector2(0f, 0.25f));
+                    new Vector3(tx, 2.8f, 0f), 0.82f, true, new Vector2(0.8f, 0.55f), new Vector2(0f, 0.25f));
             }
 
             // Warm golden night lamp halos (automatically toggled on during Night shift)

@@ -167,6 +167,7 @@ namespace HocKyDauTien.Game.Chapter1
                     Chapter1Zone.CorridorFloor3 => "corridor_floor3",
                     Chapter1Zone.ClassroomB204Area03 => "b204_inside",
                     Chapter1Zone.CivicHallToaF => "toaf_inside",
+                    Chapter1Zone.GymnasiumInterior => "gym_inside",
                     _ => "courtyard_entrance"
                 };
                 GameSession.Instance.SaveCurrentSlot();
@@ -186,6 +187,11 @@ namespace HocKyDauTien.Game.Chapter1
                 {
                     mainCamera.backgroundColor = new Color(0.16f, 0.14f, 0.12f, 1f); // Cozy dark interior framing
                     mainCamera.orthographicSize = 6.2f;
+                }
+                else if (zone == Chapter1Zone.GymnasiumInterior)
+                {
+                    mainCamera.backgroundColor = new Color(0.09f, 0.16f, 0.24f, 1f);
+                    mainCamera.orthographicSize = 6.0f; // Exact 1:1 outdoor character scale (no scale-down)
                 }
                 else if (zone == Chapter1Zone.CourtyardArea01)
                 {
@@ -366,6 +372,11 @@ namespace HocKyDauTien.Game.Chapter1
             {
                 cx = Mathf.Clamp(target.x, 286.5f, 293.5f);
                 cy = Mathf.Clamp(target.y, -0.6f, 1.0f);
+            }
+            else if (currentZone == Chapter1Zone.GymnasiumInterior)
+            {
+                cx = Mathf.Clamp(target.x, 329.5f, 350.5f);
+                cy = Mathf.Clamp(target.y, -1.6f, 3.0f);
             }
             else
             {

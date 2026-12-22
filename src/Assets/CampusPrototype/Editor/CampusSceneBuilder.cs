@@ -198,6 +198,8 @@ namespace HocKyDauTien.Prototype.Editor
             var administration = Place("Nha dieu hanh", "toa-nha-dieu-hanh-v1", new Vector2(28.5f, -18.2f), 11.5f, false);
             Box(administration, new Vector2(10.4f, 2.6f), new Vector2(0, 1.3f));
             Shadow(new Vector2(28.5f, -16.9f), new Vector2(10.8f, 2.7f));
+            var gateFlowerbed = Place("Bon hoa cong truong", "bon-hoa-cong-truong-v1", new Vector2(19.0f, -18.8f), 3.4f, false, -8985);
+            Box(gateFlowerbed, new Vector2(3.2f, 5.4f), new Vector2(0, 2.7f));
 
             // Median Planters along Tòa E -> Bãi giữ xe 1 Boulevard
             foreach (float mx in new[] { -33.5f, -24.5f, -15.5f, -6.5f })
@@ -222,17 +224,15 @@ namespace HocKyDauTien.Prototype.Editor
             // Roadside & Campus Trees (including named Hoa do tay nam for verifier canopy-fade & Y-sort)
             Tree("Hoa do tay nam", "cay-hoa-do-v1", new Vector2(7.6f, -2.4f), 3.9f, 0.34f);
             foreach (var p in new[] {
-                new Vector2(-33.5f, -8.2f), new Vector2(-22.0f, -8.2f), new Vector2(-12.0f, -8.2f), new Vector2(-3.0f, -8.2f),
-                new Vector2(-36.0f, -13.0f), new Vector2(-26.0f, -13.0f), new Vector2(-12.5f, -13.0f),
-                new Vector2(-19.0f, -3.5f), new Vector2(-7.5f, -3.5f), new Vector2(4.0f, -3.5f),
-                new Vector2(30.0f, -3.0f), new Vector2(40.0f, -3.0f), new Vector2(17.5f, -12.0f), new Vector2(41.0f, -13.5f)
+                new Vector2(4.0f, -3.8f),
+                new Vector2(30.0f, -3.8f), new Vector2(40.0f, -3.8f), new Vector2(17.5f, -12.0f), new Vector2(41.0f, -13.5f)
             })
                 Tree("Cay ven duong", "cay-hoa-do-v1", p, 3.9f, 0.34f);
 
             foreach (var p in new[] {
                 new Vector2(-46.5f, 4.0f), new Vector2(-46.5f, -4.5f), new Vector2(-46.5f, -13.0f),
                 new Vector2(49.5f, 4.0f), new Vector2(49.5f, -4.5f), new Vector2(49.5f, -13.0f),
-                new Vector2(-29.5f, -18.4f), new Vector2(-20.0f, -18.4f), new Vector2(18.0f, -17.5f)
+                new Vector2(-29.5f, -18.4f), new Vector2(-20.0f, -18.4f)
             })
                 Tree("Cay tan rong", "cay-tan-rong-v1", p, 4.8f, 0.36f);
 

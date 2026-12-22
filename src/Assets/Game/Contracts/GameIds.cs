@@ -67,6 +67,8 @@ namespace HocKyDauTien.Game.Contracts
         public const string RQ_11 = "RQ-11";
         public const string RQ_12 = "RQ-12";
         public const string RQ_13 = "RQ-13";
+        public const string RQ_14 = "RQ-14";
+        public const string RQ_15 = "RQ-15";
 
         // Scene Names
         public const string SCENE_MAIN_MENU = "MainMenu";

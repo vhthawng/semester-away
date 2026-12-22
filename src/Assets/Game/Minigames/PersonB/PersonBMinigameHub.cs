@@ -52,6 +52,10 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         [SerializeField] Sprite q11KettleSp;
         [SerializeField] Sprite q11GlassCupSp;
         [SerializeField] Sprite q11PhinTopSp;
+        [SerializeField] Sprite arrowUpSp;
+        [SerializeField] Sprite arrowDownSp;
+        [SerializeField] Sprite arrowLeftSp;
+        [SerializeField] Sprite arrowRightSp;
 
         RQ05_FindClassroomMazeMinigame rq05;
         RQ06_CanteenTrayBalanceMinigame rq06;
@@ -60,6 +64,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         RQ11_DormCoffeeMakingMinigame rq11;
         RQ12_ParkingLotPuzzleMinigame rq12;
         RQ13_GymPenaltyMinigame rq13;
+        RQ14_GymBasketballMinigame rq14;
+        RQ15_GymAerobicMinigame rq15;
         bool stagesBuilt;
 
         public CharacterAppearanceCatalog Catalog => catalog;
@@ -76,10 +82,15 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             Sprite q11Milk = null, Sprite q11Kettle = null,
             Sprite q11GlassCup = null, Sprite q11PhinTop = null,
             Sprite q10StreetBg = null, Sprite q10KumquatTea = null, Sprite q10SunflowerSeeds = null,
-            Sprite slotNormal = null, Sprite slotSelected = null, Sprite thinkingBubble = null)
+            Sprite slotNormal = null, Sprite slotSelected = null, Sprite thinkingBubble = null,
+            Sprite arrowUp = null, Sprite arrowDown = null, Sprite arrowLeft = null, Sprite arrowRight = null)
         {
             hudCanvas = targetCanvas;
             if (appearanceCatalog != null) catalog = appearanceCatalog;
+            if (arrowUp != null) arrowUpSp = arrowUp;
+            if (arrowDown != null) arrowDownSp = arrowDown;
+            if (arrowLeft != null) arrowLeftSp = arrowLeft;
+            if (arrowRight != null) arrowRightSp = arrowRight;
             if (q10Shelter != null) q10BusShelterSp = q10Shelter;
             if (q10Bus != null) q10BusVehicleSp = q10Bus;
             if (q10Cart != null) q10DrinkCartSp = q10Cart;
@@ -130,6 +141,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             mgr.UnregisterMinigame(GameIds.RQ_11, rq11);
             mgr.UnregisterMinigame(GameIds.RQ_12, rq12);
             mgr.UnregisterMinigame(GameIds.RQ_13, rq13);
+            mgr.UnregisterMinigame(GameIds.RQ_14, rq14);
+            mgr.UnregisterMinigame(GameIds.RQ_15, rq15);
         }
 
         public void RegisterAllWithQuestManager()
@@ -143,6 +156,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             if (rq11 != null) mgr.RegisterMinigame(GameIds.RQ_11, rq11);
             if (rq12 != null) mgr.RegisterMinigame(GameIds.RQ_12, rq12);
             if (rq13 != null) mgr.RegisterMinigame(GameIds.RQ_13, rq13);
+            if (rq14 != null) mgr.RegisterMinigame(GameIds.RQ_14, rq14);
+            if (rq15 != null) mgr.RegisterMinigame(GameIds.RQ_15, rq15);
         }
 
         public void EnsureStagesBuilt()
@@ -156,7 +171,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
 
             rq06 = gameObject.AddComponent<RQ06_CanteenTrayBalanceMinigame>();
             rq06.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
-                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q6RiceTraySp, catalog);
+                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, q6RiceTraySp, catalog,
+                slotNormalSp, slotSelectedSp);
 
             rq09 = gameObject.AddComponent<RQ09_MakeFriendsDialogueMinigame>();
             rq09.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
@@ -182,6 +198,15 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             rq13.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
                 modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, catalog);
 
+            rq14 = gameObject.AddComponent<RQ14_GymBasketballMinigame>();
+            rq14.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
+                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, catalog);
+
+            rq15 = gameObject.AddComponent<RQ15_GymAerobicMinigame>();
+            rq15.BuildStage(hudCanvas.transform, displayBold, bodyFont, bodyBold,
+                modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp, catalog,
+                arrowUpSp, arrowDownSp, arrowLeftSp, arrowRightSp);
+
             stagesBuilt = true;
         }
 
@@ -197,6 +222,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
                 case GameIds.RQ_11: return rq11;
                 case GameIds.RQ_12: return rq12;
                 case GameIds.RQ_13: return rq13;
+                case GameIds.RQ_14: return rq14;
+                case GameIds.RQ_15: return rq15;
                 default: return null;
             }
         }

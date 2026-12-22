@@ -5,21 +5,35 @@ using UnityEngine.SceneManagement;
 namespace HocKyDauTien.Game.World
 {
     /// <summary>
-    /// Làm cây ngoài trời lay nhẹ và thả lá, riêng phượng thả cánh đỏ. Chỉ là phần nhìn: không có
-    /// va chạm, không lưu vào ô lưu. Ảnh lá và cánh hoa nạp từ Resources/Foliage; thiếu thì không rơi.
+    /// Làm cây và bụi cây ngoài trời lay động bằng animation sprite frame-by-frame (4 frame)
+    /// và thả lá hoặc cánh hoa phượng rơi xuống đất.
     /// </summary>
     public sealed class AmbientFoliage : MonoBehaviour
     {
         const string PhoenixPrefix = "cay-hoa-do";
-        static readonly string[] TreePrefixes = { PhoenixPrefix, "cay-tan-rong", "cay-than-cao" };
+        static readonly string[] TreePrefixes = { PhoenixPrefix, "cay-tan-rong", "cay-than-cao", "cay-cau-canh", "bui-cay-tron" };
+        static readonly string[] FoliageDropPrefixes = { PhoenixPrefix, "cay-tan-rong", "cay-than-cao" };
         const float FallSeconds = 2.8f, RestSeconds = 2.2f, FadeSeconds = 0.8f;
+        const float FrameIntervalMin = 0.50f, FrameIntervalMax = 0.64f;
+        const int FrameCount = 4;
         const int MaxPieces = 60;
 
-        sealed class Tree { public SpriteRenderer renderer; public bool phoenix; public float next; }
+        sealed class Tree
+        {
+            public SpriteRenderer renderer;
+            public Sprite[] frames;
+            public int frameIndex;
+            public float frameTimer;
+            public float frameInterval;
+            public bool phoenix;
+            public bool dropsPieces;
+            public float next;
+        }
         sealed class Piece { public SpriteRenderer renderer; public Vector3 from; public float drop, phase, age; }
 
         readonly List<Tree> trees = new List<Tree>();
         readonly List<Piece> pieces = new List<Piece>();
+        readonly Dictionary<string, Sprite[]> animSets = new Dictionary<string, Sprite[]>();
         Sprite leaf, petal;
 
         /// <summary>Trees found in the loaded scene, for verifiers.</summary>
@@ -39,8 +53,18 @@ namespace HocKyDauTien.Game.World
         {
             leaf = Resources.Load<Sprite>("Foliage/leaf");
             petal = Resources.Load<Sprite>("Foliage/petal");
-            var shader = Resources.Load<Shader>("Shaders/TreeSway");
-            var material = shader != null ? new Material(shader) : null;
+            animSets.Clear();
+            foreach (var prefix in TreePrefixes)
+            {
+                var frames = new Sprite[FrameCount];
+                bool valid = true;
+                for (int i = 0; i < FrameCount; i++)
+                {
+                    frames[i] = Resources.Load<Sprite>($"Foliage/Trees/{prefix}-{i}");
+                    if (frames[i] == null) { valid = false; break; }
+                }
+                if (valid) animSets[prefix] = frames;
+            }
 
             foreach (var renderer in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
             {
@@ -48,8 +72,22 @@ namespace HocKyDauTien.Game.World
                 foreach (var prefix in TreePrefixes)
                 {
                     if (!renderer.sprite.name.StartsWith(prefix)) continue;
-                    if (material != null) renderer.sharedMaterial = material;
-                    trees.Add(new Tree { renderer = renderer, phoenix = prefix == PhoenixPrefix, next = Random.Range(0f, 3f) });
+                    bool drops = System.Array.IndexOf(FoliageDropPrefixes, prefix) >= 0;
+                    animSets.TryGetValue(prefix, out var frames);
+                    int startFrame = frames != null ? Random.Range(0, frames.Length) : 0;
+                    if (frames != null) renderer.sprite = frames[startFrame];
+                    float interval = Random.Range(FrameIntervalMin, FrameIntervalMax);
+                    trees.Add(new Tree
+                    {
+                        renderer = renderer,
+                        frames = frames,
+                        frameIndex = startFrame,
+                        frameTimer = Random.Range(0f, interval),
+                        frameInterval = interval,
+                        phoenix = prefix == PhoenixPrefix,
+                        dropsPieces = drops,
+                        next = Random.Range(0f, 3f)
+                    });
                     break;
                 }
             }
@@ -61,6 +99,17 @@ namespace HocKyDauTien.Game.World
             foreach (var tree in trees)
             {
                 if (tree.renderer == null || !tree.renderer.isVisible) continue;
+                if (tree.frames != null && tree.frames.Length > 0)
+                {
+                    tree.frameTimer += dt;
+                    if (tree.frameTimer >= tree.frameInterval)
+                    {
+                        tree.frameTimer -= tree.frameInterval;
+                        tree.frameIndex = (tree.frameIndex + 1) % tree.frames.Length;
+                        tree.renderer.sprite = tree.frames[tree.frameIndex];
+                    }
+                }
+                if (!tree.dropsPieces) continue;
                 tree.next -= dt;
                 if (tree.next > 0f) continue;
                 tree.next = tree.phoenix ? Random.Range(0.7f, 1.5f) : Random.Range(2.5f, 5f);
