@@ -16,6 +16,7 @@ namespace HocKyDauTien.Game.Minigames.Common
     {
         static readonly int[] WalkSequence = { 1, 2, 3, 0 };
         static Sprite defaultBubbleSprite;
+        public static Sprite DefaultBubbleSprite => defaultBubbleSprite;
 
         public static void SetDefaultBubbleSprite(Sprite bubbleSprite)
         {
@@ -199,6 +200,7 @@ namespace HocKyDauTien.Game.Minigames.Common
             activeOutfit = catalog.FindOutfit(activeProfile.outfitId);
             activeEye = catalog.FindEye(activeProfile.eyeId);
             RefreshSprites();
+            ApplyTransformState(0f);
         }
 
         public void SetFacing(int newFacing, bool newFlipX, int frameIndex = 0)
@@ -208,6 +210,7 @@ namespace HocKyDauTien.Game.Minigames.Common
             currentFrame = ((frameIndex % 4) + 4) % 4;
             ApplyTransformState(0f);
             RefreshSprites();
+            ApplyTransformState(0f);
         }
 
         public void TickWalk(float dt, float fps = 8f)
@@ -253,7 +256,10 @@ namespace HocKyDauTien.Game.Minigames.Common
         {
             if (rootRt == null) return;
             bool isAlertRed = bgColor.r > 0.65f && bgColor.g < 0.30f;
-            bool useCampusBubble = !isAlertRed && defaultBubbleSprite != null;
+            bool useCampusBubble = defaultBubbleSprite != null;
+            Color inkColor = useCampusBubble
+                ? (isAlertRed ? new Color(0.62f, 0.14f, 0.10f, 1f) : new Color(0.24f, 0.16f, 0.10f, 1f))
+                : Color.white;
 
             if (speechRoot == null)
             {
@@ -264,18 +270,17 @@ namespace HocKyDauTien.Game.Minigames.Common
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
                 rt.pivot = new Vector2(0.5f, 0f);
                 rt.anchoredPosition = new Vector2(xOffset, 6f);
-                rt.sizeDelta = new Vector2(205f, 52f);
+                rt.sizeDelta = new Vector2(156f, 44f);
 
                 speechRect = rt;
                 speechBg = bgImg;
                 speechRoot = bgImg.gameObject;
-                speechText = UiFactory.CreateText("Text", rt, text, font, 11f,
-                    useCampusBubble ? new Color(0.24f, 0.16f, 0.10f, 1f) : Color.white,
-                    TextAlignmentOptions.Center, FontStyles.Bold);
+                speechText = UiFactory.CreateText("Text", rt, text, font, 11.5f,
+                    inkColor, TextAlignmentOptions.Center, FontStyles.Bold);
                 speechText.enableAutoSizing = true;
-                speechText.fontSizeMin = 9f;
-                speechText.fontSizeMax = 11.5f;
-                UiFactory.StretchFill(speechText.rectTransform, 12f, 14f, 12f, 5f);
+                speechText.fontSizeMin = 9.5f;
+                speechText.fontSizeMax = 12f;
+                UiFactory.StretchFill(speechText.rectTransform, 12f, 12f, 12f, 5f);
             }
             else
             {
@@ -286,8 +291,7 @@ namespace HocKyDauTien.Game.Minigames.Common
                     speechBg.color = useCampusBubble ? Color.white : bgColor;
                 }
                 if (font != null && speechText != null) speechText.font = font;
-                if (speechText != null)
-                    speechText.color = useCampusBubble ? new Color(0.24f, 0.16f, 0.10f, 1f) : Color.white;
+                if (speechText != null) speechText.color = inkColor;
             }
 
             if (speechText != null) speechText.text = text;
@@ -329,18 +333,23 @@ namespace HocKyDauTien.Game.Minigames.Common
             }
         }
 
+        bool HasNativeSeatedSprite()
+            => isSeated && activeOutfit != null
+                && activeOutfit.GetRidingForSkin(isTanSkin)?.GetFrame(facing, 0) != null;
+
         void ApplyTransformState(float walkBob)
         {
             if (layersRoot == null) return;
+            bool nativeSeated = HasNativeSeatedSprite();
             float sx = flipX ? -1f : 1f;
-            float sy = isSeated ? 0.94f : 1f;
+            float sy = isSeated && !nativeSeated ? 0.94f : 1f;
             layersRoot.localScale = new Vector3(sx, sy, 1f);
-            float yOffset = isSeated ? -rootRt.sizeDelta.y * 0.16f : walkBob;
+            float yOffset = isSeated ? (nativeSeated ? 0f : -rootRt.sizeDelta.y * 0.16f) : walkBob;
             layersRoot.anchoredPosition = new Vector2(0f, yOffset);
 
             if (layersClipRt != null && seatedClipMask != null)
             {
-                bool clipBottom = isSeated;
+                bool clipBottom = isSeated && !nativeSeated;
                 seatedClipMask.enabled = clipBottom;
                 layersClipRt.offsetMin = new Vector2(0f, clipBottom ? rootRt.sizeDelta.y * 0.22f : 0f);
                 layersClipRt.offsetMax = Vector2.zero;
@@ -348,7 +357,7 @@ namespace HocKyDauTien.Game.Minigames.Common
 
             if (seatedLegsRoot != null)
             {
-                bool showBent = isSeated && facing == 2;
+                bool showBent = isSeated && !nativeSeated && facing == 2;
                 seatedLegsRoot.gameObject.SetActive(showBent);
                 seatedLegsRoot.localScale = new Vector3(sx, 1f, 1f);
             }
@@ -357,20 +366,25 @@ namespace HocKyDauTien.Game.Minigames.Common
         void RefreshSprites()
         {
             if (catalog == null) return;
+            bool nativeSeated = HasNativeSeatedSprite();
+            int effectiveFrame = isSeated ? 0 : currentFrame;
+
             if (outfitImg != null && activeOutfit != null)
             {
-                outfitImg.sprite = activeOutfit.GetForSkin(isTanSkin)?.GetFrame(facing, currentFrame);
+                outfitImg.sprite = nativeSeated
+                    ? activeOutfit.GetRidingForSkin(isTanSkin).GetFrame(facing, 0)
+                    : activeOutfit.GetForSkin(isTanSkin)?.GetFrame(facing, effectiveFrame);
                 outfitImg.enabled = outfitImg.sprite != null;
             }
             if (hairImg != null && activeHair != null)
             {
-                hairImg.sprite = activeHair.GetForSkin(isTanSkin)?.GetFrame(facing, currentFrame);
+                hairImg.sprite = activeHair.GetForSkin(isTanSkin)?.GetFrame(facing, effectiveFrame);
                 hairImg.enabled = hairImg.sprite != null;
             }
             if (eyesImg != null)
             {
                 Sprite eyeSp = activeEye != null && activeEye.overlay != null
-                    ? activeEye.overlay.GetFrame(facing, currentFrame)
+                    ? activeEye.overlay.GetFrame(facing, effectiveFrame)
                     : null;
                 eyesImg.sprite = eyeSp;
                 eyesImg.enabled = eyeSp != null;

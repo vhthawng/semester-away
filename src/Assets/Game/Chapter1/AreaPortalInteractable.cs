@@ -11,7 +11,8 @@ namespace HocKyDauTien.Game.Chapter1
         CorridorFloor2 = 2,
         CorridorFloor3 = 3,
         ClassroomB204Area03 = 4,
-        CivicHallToaF = 5
+        CivicHallToaF = 5,
+        GymnasiumInterior = 6
     }
 
     /// <summary>

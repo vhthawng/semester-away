@@ -121,7 +121,8 @@ namespace HocKyDauTien.Game.Editor
 
             OpenMainGatePassage();
             PatchCampusMapVisuals();
-            var zoneRoot = BuildCampusExpansionInteractables(ctrl, catalog, bodyBold, shadowSprite, hubModal, beaconDiscSp);
+            EnsureGymTextureImportSettings();
+            var zoneRoot = BuildCampusExpansionInteractables(ctrl, chapter1, catalog, bodyBold, shadowSprite, hubModal, beaconDiscSp);
             BuildAmbientTrafficAndEasterEggs(sysGo, explorer, catalog, bodyBold, bodyFont, modalFrameSp, woodBtnNormalSp, shadowSprite, zoneRoot);
 
             if (detector != null)
@@ -218,12 +219,20 @@ namespace HocKyDauTien.Game.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-milk-can.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-kettle-pour.png"),
                 AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-glass-cup.png"),
-                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-phin-top.png"));
+                AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q11-phin-top.png"),
+                slotNormal: AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.SlotTileNormalPath),
+                slotSelected: AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.SlotTileSelectedPath),
+                thinkingBubble: AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Campus/Vehicles/thinking-bubble-32bit.png"),
+                arrowUp: AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q3-arrow-up.png"),
+                arrowDown: AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q3-arrow-down.png"),
+                arrowLeft: AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q3-arrow-left.png"),
+                arrowRight: AssetDatabase.LoadAssetAtPath<Sprite>(MgArt + "q3-arrow-right.png"));
             return hub;
         }
 
         static Transform BuildCampusExpansionInteractables(
             CampusExpansionController ctrl,
+            Chapter1Controller chapter1,
             CharacterAppearanceCatalog catalog,
             TMP_FontAsset labelFont,
             Sprite shadowSprite,
@@ -332,21 +341,25 @@ namespace HocKyDauTien.Game.Editor
             SpawnBuildingLectureEntrance("Quest_Building_ToaG", "PORTAL_TOA_G",
                 "Tòa G", "Toa G", new Vector3(39.6f, -0.3f, 0f), labelFont, root);
 
-            // Nhà Thể Dục KHTN — Đá Penalty (RQ-13)
-            var gymGo = new GameObject("Quest_Gym_Penalty");
-            gymGo.transform.SetParent(root, false);
+            // Nhà Thể Dục KHTN — Cổng vào Khu Nội Thất Thể Thao (Penalty RQ-13 · Bóng Rổ RQ-14 · Aerobic RQ-15)
             var nhaTheDuc = GameObject.Find("Nha The Duc");
-            gymGo.transform.position = nhaTheDuc != null
+            Vector3 gymEntrancePos = nhaTheDuc != null
                 ? new Vector3(nhaTheDuc.transform.position.x, 10.2f, 0f)
                 : new Vector3(24.8f, 10.2f, 0f);
-            var gymPortal = gymGo.AddComponent<GymPenaltyPortal>();
-            gymPortal.Configure("PORTAL_GYM_PENALTY", "Nhà Thể Dục KHTN — Đá Penalty");
+            var gymGo = new GameObject("Portal_To_Gymnasium");
+            gymGo.transform.SetParent(root, false);
+            gymGo.transform.position = gymEntrancePos;
+            gymGo.AddComponent<AreaPortalInteractable>().Configure(
+                "PORTAL_TO_GYMNASIUM", "Vào Nhà Thể Dục KHTN (E / Click)",
+                Chapter1Zone.GymnasiumInterior, new Vector3(340f, -4.3f, 0f), chapter1);
             var gymCol = gymGo.AddComponent<BoxCollider2D>();
             gymCol.isTrigger = true;
             gymCol.size = new Vector2(4.2f, 2.2f);
             var gymBeacon = gymGo.AddComponent<WorldQuestBeacon>();
-            gymBeacon.Configure(new[] { GameIds.RQ_13 }, new Vector3(0f, 1.95f, -0.05f), labelFont, beaconDiscSp);
-            AddWorldLabel(gymGo.transform, "Nhà Thể Dục · Đá Penalty", labelFont, new Vector3(0f, 1.35f, 0f));
+            gymBeacon.Configure(new[] { GameIds.RQ_13, GameIds.RQ_14, GameIds.RQ_15 }, new Vector3(0f, 1.95f, -0.05f), labelFont, beaconDiscSp);
+            AddWorldLabel(gymGo.transform, "Nhà Thể Dục KHTN", labelFont, new Vector3(0f, 1.35f, 0f));
+
+            BuildGymnasiumInteriorZone(chapter1, catalog, labelFont, shadowSprite, beaconDiscSp, gymEntrancePos, root);
 
             var findRoomGo = SpawnQuestHub(
                 "Quest_RQ05_FindRoom", "HUB_CAMPUS_FIND_CLASSROOM",
@@ -1015,6 +1028,274 @@ namespace HocKyDauTien.Game.Editor
             closeBtn = CozyFrameBuilder.Close(inner, "BtnCloseBus", displayBold);
 
             root.SetActive(false);
+        }
+
+        static void EnsureGymTextureImportSettings()
+        {
+            const string gymDir = "Assets/Game/Resources/Minigames/Gym";
+            if (!Directory.Exists(gymDir)) return;
+            foreach (string file in Directory.GetFiles(gymDir, "*.png"))
+            {
+                string assetPath = file.Replace('\\', '/');
+                var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                if (imp == null) continue;
+                bool isTile = assetPath.EndsWith("gym-floor-blue.png")
+                    || assetPath.EndsWith("gym-floor-teal.png")
+                    || assetPath.EndsWith("gym-wall-section.png");
+                bool isTeacher = assetPath.Contains("teacher-");
+                bool changed = false;
+                if (imp.textureType != TextureImporterType.Sprite) { imp.textureType = TextureImporterType.Sprite; changed = true; }
+                if (imp.filterMode != FilterMode.Point) { imp.filterMode = FilterMode.Point; changed = true; }
+                if (imp.textureCompression != TextureImporterCompression.Uncompressed) { imp.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+                if (imp.mipmapEnabled) { imp.mipmapEnabled = false; changed = true; }
+                if (Mathf.Abs(imp.spritePixelsPerUnit - 48f) > 0.1f) { imp.spritePixelsPerUnit = 48f; changed = true; }
+                TextureWrapMode desiredWrap = isTile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                if (imp.wrapMode != desiredWrap) { imp.wrapMode = desiredWrap; changed = true; }
+                if (isTeacher)
+                {
+                    var settings = new TextureImporterSettings();
+                    imp.ReadTextureSettings(settings);
+                    settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                    settings.spritePivot = new Vector2(0.5f, 4f / 80f);
+                    imp.SetTextureSettings(settings);
+                    changed = true;
+                }
+                if (changed) imp.SaveAndReimport();
+            }
+        }
+
+        static void BuildGymnasiumInteriorZone(
+            Chapter1Controller chapter1,
+            CharacterAppearanceCatalog catalog,
+            TMP_FontAsset labelFont,
+            Sprite shadowSprite,
+            Sprite beaconDiscSp,
+            Vector3 exteriorReturnPos,
+            Transform parentRoot)
+        {
+            const float cx = 340f;
+            const string GymRes = "Assets/Game/Resources/Minigames/Gym/";
+            var root = new GameObject("Zone_Gymnasium_Interior").transform;
+            root.SetParent(parentRoot, false);
+
+            var quadMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            // MUST use CampusTiledGround.shader (same URP 2D tiled shader as Chapter1SceneBuilder!) so walls & floors render crisply!
+            var tiledShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/CampusPrototype/Runtime/CampusTiledGround.shader")
+                ?? Shader.Find("Hidden/HocKyDauTien/CampusTiledGround")
+                ?? Shader.Find("Sprites/Default");
+            var colorShader = Shader.Find("Sprites/Default") ?? tiledShader;
+
+            // 1. Spacious 34x16 Gymnasium Hall: Outer slate frame + Tiled Teal Safety Border + Tiled Glossy Blue Court Floor
+            SpawnGymQuad(root, "GymOuterFrame", new Vector2(cx, 1.5f), new Vector2(38.0f, 20.0f),
+                new Color(0.09f, 0.15f, 0.22f, 1f), -9300, quadMesh, colorShader);
+            SpawnGymTiledQuad(root, "GymTealBorder", new Vector2(cx, -0.3f), new Vector2(34.0f, 13.6f),
+                GymRes + "gym-floor-teal.png", new Vector2(14f, 6f), -9150, quadMesh, tiledShader);
+            SpawnGymTiledQuad(root, "GymBlueFloor", new Vector2(cx, -0.3f), new Vector2(30.8f, 11.4f),
+                GymRes + "gym-floor-blue.png", new Vector2(12f, 4.8f), -9000, quadMesh, tiledShader);
+
+            // 2. Crisp white court lines (outer court boundary, 3-zone dividers, futsal penalty box, basketball key)
+            Color lineCol = new Color(0.97f, 0.99f, 1f, 0.92f);
+            SpawnGymQuad(root, "Line_Top", new Vector2(cx, 5.25f), new Vector2(30.6f, 0.11f), lineCol, -8920, quadMesh, colorShader);
+            SpawnGymQuad(root, "Line_Bottom", new Vector2(cx, -5.85f), new Vector2(30.6f, 0.11f), lineCol, -8920, quadMesh, colorShader);
+            SpawnGymQuad(root, "Line_Left", new Vector2(cx - 15.25f, -0.3f), new Vector2(0.11f, 11.2f), lineCol, -8920, quadMesh, colorShader);
+            SpawnGymQuad(root, "Line_Right", new Vector2(cx + 15.25f, -0.3f), new Vector2(0.11f, 11.2f), lineCol, -8920, quadMesh, colorShader);
+            SpawnGymQuad(root, "Line_Div1", new Vector2(cx - 5.2f, -0.3f), new Vector2(0.10f, 11.1f), lineCol, -8920, quadMesh, colorShader);
+            SpawnGymQuad(root, "Line_Div2", new Vector2(cx + 5.2f, -0.3f), new Vector2(0.10f, 11.1f), lineCol, -8920, quadMesh, colorShader);
+            // Futsal box (left)
+            SpawnGymQuad(root, "Line_FutsalBoxBot", new Vector2(cx - 10.6f, 1.3f), new Vector2(6.8f, 0.10f), lineCol, -8920, quadMesh, colorShader);
+            SpawnGymQuad(root, "Line_FutsalBoxL", new Vector2(cx - 14.0f, 3.25f), new Vector2(0.10f, 4.0f), lineCol, -8920, quadMesh, colorShader);
+            SpawnGymQuad(root, "Line_FutsalBoxR", new Vector2(cx - 7.2f, 3.25f), new Vector2(0.10f, 4.0f), lineCol, -8920, quadMesh, colorShader);
+            // Basketball key (right)
+            SpawnGymQuad(root, "Line_BBKeyBot", new Vector2(cx + 10.6f, 1.0f), new Vector2(5.8f, 0.10f), lineCol, -8920, quadMesh, colorShader);
+            SpawnGymQuad(root, "Line_BBKeyL", new Vector2(cx + 7.7f, 3.1f), new Vector2(0.10f, 4.3f), lineCol, -8920, quadMesh, colorShader);
+            SpawnGymQuad(root, "Line_BBKeyR", new Vector2(cx + 13.5f, 3.1f), new Vector2(0.10f, 4.3f), lineCol, -8920, quadMesh, colorShader);
+
+            // 3. North Wall Strip using CampusTiledGround.shader (HCMUS blue wainscot + pale icy wall + sunlit clerestory windows)
+            SpawnGymTiledQuad(root, "GymNorthWall", new Vector2(cx, 8.2f), new Vector2(34.0f, 4.6f),
+                GymRes + "gym-wall-section.png", new Vector2(3.0f, 1f), -8500, quadMesh, tiledShader);
+
+            // 4. Wall-mounted props & floor equipment across all 3 zones
+            var scoreProp = SpawnStationVisual("GymProp_Scoreboard", GymRes + "prop-scoreboard.png",
+                new Vector3(cx, 7.65f, 0f), 2.8f, false, root);
+            if (scoreProp != null && scoreProp.TryGetComponent<SpriteRenderer>(out var sbSr)) sbSr.sortingOrder = -8350;
+
+            var mirrorProp = SpawnStationVisual("GymProp_AerobicMirror", GymRes + "prop-mirror.png",
+                new Vector3(cx, 6.25f, 0f), 4.4f, false, root);
+            if (mirrorProp != null && mirrorProp.TryGetComponent<SpriteRenderer>(out var mirSr)) mirSr.sortingOrder = -8340;
+
+            // Left zone (Futsal)
+            SpawnStationVisual("GymProp_FutsalGoal", GymRes + "prop-futsal-goal.png",
+                new Vector3(cx - 10.6f, 4.95f, 0f), 4.6f, true, root);
+            SpawnStationVisual("GymProp_ConesCooler", GymRes + "prop-cones-cooler.png",
+                new Vector3(cx - 14.3f, 2.3f, 0f), 2.1f, true, root);
+            SpawnStationVisual("GymProp_BenchLeft", GymRes + "prop-bench.png",
+                new Vector3(cx - 13.4f, -3.5f, 0f), 3.2f, true, root);
+
+            // Center zone (Aerobic)
+            SpawnStationVisual("GymProp_SpeakerLeft", GymRes + "prop-speaker-mats.png",
+                new Vector3(cx - 3.3f, 4.85f, 0f), 2.3f, true, root);
+            SpawnStationVisual("GymProp_SpeakerRight", GymRes + "prop-speaker-mats.png",
+                new Vector3(cx + 3.3f, 4.85f, 0f), 2.3f, true, root);
+
+            // Right zone (Basketball)
+            var hoopProp = SpawnStationVisual("GymProp_BasketballHoop", GymRes + "prop-basketball-hoop.png",
+                new Vector3(cx + 10.6f, 6.15f, 0f), 3.4f, false, root);
+            if (hoopProp != null && hoopProp.TryGetComponent<SpriteRenderer>(out var hSr)) hSr.sortingOrder = -8300;
+            SpawnStationVisual("GymProp_BallCage", GymRes + "prop-ball-cage.png",
+                new Vector3(cx + 14.3f, 3.2f, 0f), 2.3f, true, root);
+            SpawnStationVisual("GymProp_BenchRight", GymRes + "prop-bench.png",
+                new Vector3(cx + 13.4f, -3.5f, 0f), 3.2f, true, root);
+
+            // 5. Three Custom-Art PE Teacher NPCs (NOT recycled student avatars!)
+            SpawnCustomGymTeacher("GymTeacher_Futsal", "PORTAL_GYM_PENALTY",
+                "Thầy Hùng — Đá Penalty", "Thầy Hùng · Penalty", GameIds.RQ_13,
+                GymRes + "teacher-futsal.png", new Vector3(cx - 10.6f, 1.85f, 0f),
+                labelFont, shadowSprite, beaconDiscSp, root);
+
+            SpawnCustomGymTeacher("GymTeacher_Aerobic", "PORTAL_GYM_AEROBIC",
+                "Cô Mai — Nhảy Aerobic", "Cô Mai · Aerobic", GameIds.RQ_15,
+                GymRes + "teacher-aerobic.png", new Vector3(cx, 2.75f, 0f),
+                labelFont, shadowSprite, beaconDiscSp, root);
+
+            SpawnCustomGymTeacher("GymTeacher_Basketball", "PORTAL_GYM_BASKETBALL",
+                "Thầy Tuấn — Ném Bóng Rổ", "Thầy Tuấn · Bóng Rổ", GameIds.RQ_14,
+                GymRes + "teacher-basketball.png", new Vector3(cx + 10.6f, 1.85f, 0f),
+                labelFont, shadowSprite, beaconDiscSp, root);
+
+            // 6. Animated students exercising / patrolling inside the gymnasium (no frozen statues!)
+            SpawnGymActiveStudent("GymStudent_Aerobic1", new Vector3(cx - 2.6f, 0.7f, 0f),
+                GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN,
+                GymAmbientStudentActivity.ActivityMode.AerobicWarmup, Vector3.zero, 1.5f, 0.0f, catalog, shadowSprite, root);
+            SpawnGymActiveStudent("GymStudent_Aerobic2", new Vector3(cx + 2.6f, 0.7f, 0f),
+                GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_FIT_CNTT,
+                GymAmbientStudentActivity.ActivityMode.AerobicWarmup, Vector3.zero, 1.5f, 0.0f, catalog, shadowSprite, root);
+            SpawnGymActiveStudent("GymStudent_Aerobic3", new Vector3(cx - 3.6f, -1.3f, 0f),
+                GenderId.Male, GameIds.HAIR_MALE_BUZZ, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_RED_POLO,
+                GymAmbientStudentActivity.ActivityMode.AerobicWarmup, Vector3.zero, 1.5f, 0.0f, catalog, shadowSprite, root);
+            SpawnGymActiveStudent("GymStudent_Aerobic4", new Vector3(cx - 1.3f, -1.3f, 0f),
+                GenderId.Female, GameIds.HAIR_FEMALE_BOB, GameIds.EYE_ROUND, GameIds.SKIN_TAN, GameIds.OUTFIT_BIO_POLO,
+                GymAmbientStudentActivity.ActivityMode.AerobicWarmup, Vector3.zero, 1.5f, 0.0f, catalog, shadowSprite, root);
+            SpawnGymActiveStudent("GymStudent_Aerobic5", new Vector3(cx + 1.3f, -1.3f, 0f),
+                GenderId.Male, GameIds.HAIR_MALE_SOFT, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_KHTN_WHITE,
+                GymAmbientStudentActivity.ActivityMode.AerobicWarmup, Vector3.zero, 1.5f, 0.0f, catalog, shadowSprite, root);
+            SpawnGymActiveStudent("GymStudent_Aerobic6", new Vector3(cx + 3.6f, -1.3f, 0f),
+                GenderId.Female, GameIds.HAIR_FEMALE_LONG, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_JACKET,
+                GymAmbientStudentActivity.ActivityMode.AerobicWarmup, Vector3.zero, 1.5f, 0.0f, catalog, shadowSprite, root);
+
+            SpawnGymActiveStudent("GymStudent_FutsalWatch", new Vector3(cx - 13.8f, -2.4f, 0f),
+                GenderId.Male, GameIds.HAIR_MALE_BUZZ, GameIds.EYE_ROUND, GameIds.SKIN_LIGHT, GameIds.OUTFIT_RED_POLO,
+                GymAmbientStudentActivity.ActivityMode.SidelinePatrol, new Vector3(0f, 3.6f, 0f), 1.75f, 0.4f, catalog, shadowSprite, root);
+            SpawnGymActiveStudent("GymStudent_BBWatch", new Vector3(cx + 13.8f, -2.4f, 0f),
+                GenderId.Female, GameIds.HAIR_FEMALE_BOB, GameIds.EYE_GLASSES, GameIds.SKIN_LIGHT, GameIds.OUTFIT_BIO_POLO,
+                GymAmbientStudentActivity.ActivityMode.SidelinePatrol, new Vector3(0f, 3.8f, 0f), 1.65f, 1.1f, catalog, shadowSprite, root);
+
+            // 7. South Exit Door back to Scene_Campus exterior
+            var exitGo = new GameObject("Portal_Gym_Exit");
+            exitGo.transform.SetParent(root, false);
+            exitGo.transform.position = new Vector3(cx, -5.85f, 0f);
+            var matMarker = new GameObject("ExitFloorMarker");
+            matMarker.transform.SetParent(exitGo.transform, false);
+            var mSr = matMarker.AddComponent<SpriteRenderer>();
+            mSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.WoodButtonNormalPath);
+            mSr.color = new Color(0.95f, 0.78f, 0.36f, 0.92f);
+            mSr.sortingOrder = -8800;
+            exitGo.AddComponent<AreaPortalInteractable>().Configure(
+                "PORTAL_GYM_EXIT", "Ra sân trường KHTN (E / Click)",
+                Chapter1Zone.CourtyardArea01,
+                new Vector3(exteriorReturnPos.x, exteriorReturnPos.y - 1.2f, 0f), chapter1);
+            var exitCol = exitGo.AddComponent<BoxCollider2D>();
+            exitCol.isTrigger = true;
+            exitCol.size = new Vector2(4.0f, 1.5f);
+            AddWorldLabel(exitGo.transform, "Lối ra sân trường", labelFont, new Vector3(0f, 0.85f, 0f));
+
+            // 8. Solid room boundaries (matches spacious 34x16 hall)
+            CreateGymBoundary(root, "Gym_North", new Vector2(cx, 6.05f), new Vector2(36f, 1.0f));
+            CreateGymBoundary(root, "Gym_South", new Vector2(cx, -6.85f), new Vector2(36f, 1.0f));
+            CreateGymBoundary(root, "Gym_West", new Vector2(cx - 16.5f, 0f), new Vector2(1.0f, 16f));
+            CreateGymBoundary(root, "Gym_East", new Vector2(cx + 16.5f, 0f), new Vector2(1.0f, 16f));
+        }
+
+        static void SpawnGymActiveStudent(
+            string name, Vector3 pos,
+            GenderId gender, string hairId, string eyeId, string skinId, string outfitId,
+            GymAmbientStudentActivity.ActivityMode mode, Vector3 patrolDelta, float speed, float phase,
+            CharacterAppearanceCatalog catalog, Sprite shadowSprite, Transform parent)
+        {
+            var visual = CharacterCreateSceneBuilder.CreateLayeredCharacter(name, pos, 1.15f, shadowSprite);
+            visual.transform.SetParent(parent, true);
+            if (catalog != null)
+            {
+                visual.ApplyProfile(new PlayerProfile
+                {
+                    playerName = name,
+                    gender = gender,
+                    hairId = hairId,
+                    eyeId = eyeId,
+                    skinId = skinId,
+                    outfitId = outfitId
+                }, catalog);
+                visual.SetPose(0, false, 0);
+                visual.SetBaseSortingOrder(Mathf.RoundToInt(-pos.y * 100f));
+            }
+            var act = visual.gameObject.AddComponent<GymAmbientStudentActivity>();
+            act.Configure(mode, pos, patrolDelta, speed, phase);
+        }
+
+        static void SpawnCustomGymTeacher(
+            string goName, string portalId, string promptTitle, string shortLabel, string questId,
+            string teacherSpritePath, Vector3 pos,
+            TMP_FontAsset labelFont, Sprite shadowSprite, Sprite beaconDiscSp, Transform parent)
+        {
+            var go = new GameObject(goName);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            go.transform.localScale = new Vector3(1.16f, 1.16f, 1f);
+
+            if (shadowSprite != null)
+            {
+                var sh = new GameObject("Shadow");
+                sh.transform.SetParent(go.transform, false);
+                sh.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+                sh.transform.localScale = new Vector3(0.85f, 0.65f, 1f);
+                var shSr = sh.AddComponent<SpriteRenderer>();
+                shSr.sprite = shadowSprite;
+                shSr.color = new Color(0f, 0f, 0f, 0.34f);
+                shSr.sortingOrder = Mathf.RoundToInt(-pos.y * 100f) - 5;
+            }
+
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(teacherSpritePath);
+            sr.sortingOrder = Mathf.RoundToInt(-pos.y * 100f);
+
+            var portal = go.AddComponent<GymPenaltyPortal>();
+            portal.Configure(portalId, promptTitle, questId);
+
+            var col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(2.6f, 2.2f);
+
+            var beacon = go.AddComponent<WorldQuestBeacon>();
+            beacon.Configure(new[] { questId }, new Vector3(0f, 2.15f, -0.05f), labelFont, beaconDiscSp);
+            AddWorldLabel(go.transform, shortLabel, labelFont, new Vector3(0f, 1.75f, 0f));
+        }
+
+        static void SpawnGymQuad(Transform parent, string name, Vector2 pos, Vector2 size, Color col, int sortingOrder, Mesh quad, Shader shader)
+        {
+            Chapter1SceneBuilder.PlaceSolidQuad(parent, $"Gym_{name}", pos, size, col, sortingOrder, quad);
+        }
+
+        static void SpawnGymTiledQuad(Transform parent, string name, Vector2 pos, Vector2 size, string texPath, Vector2 tiling, int sortingOrder, Mesh quad, Shader shader)
+        {
+            Chapter1SceneBuilder.PlaceTiled(parent, $"Gym_{name}", pos, size, texPath, tiling, Color.white, sortingOrder, quad, shader);
+        }
+
+        static void CreateGymBoundary(Transform parent, string name, Vector2 pos, Vector2 size)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(pos.x, pos.y, 0f);
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = size;
         }
 
         static void SpawnBuildingLectureEntrance(
