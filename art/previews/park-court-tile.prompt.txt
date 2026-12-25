@@ -1,0 +1,8 @@
+Target: d:\university\game-development\final-project\art\previews\park-court-tile.png (2048x1024)
+Runtime Target: d:\university\game-development\final-project\src\Assets\Game\Resources\Minigames\Badminton\park-court-tile.png (512x256, WrapMode.Repeat)
+
+32-bit Hi-Bit Pixel Art, horizontally seamless ground tile strip for a 0-degree side-view outdoor park badminton court:
+- Top strip: neat pale gray concrete curb / walkway edge separating the park lawn above.
+- Main wide band: muted sage-green painted concrete court floor with crisp subtle pixel concrete grain.
+- Lower-third crisp white horizontal court baseline running edge-to-edge seamlessly horizontally.
+- Left and right edges must tile seamlessly across horizontally with zero visible seam. No characters, no shadows, no perspective convergence, no text.

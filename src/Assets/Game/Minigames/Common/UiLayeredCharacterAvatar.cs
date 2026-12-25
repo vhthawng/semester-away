@@ -178,7 +178,7 @@ namespace HocKyDauTien.Game.Minigames.Common
 
         public void ApplyPlayerOrDefaultProfile(CharacterAppearanceCatalog appearanceCatalog)
         {
-            var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+            var slot = GameSession.HasInstance ? GameSession.Instance.CurrentSlot : null;
             ApplyProfile(slot != null ? slot.profile : null, appearanceCatalog);
         }
 
@@ -270,17 +270,27 @@ namespace HocKyDauTien.Game.Minigames.Common
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
                 rt.pivot = new Vector2(0.5f, 0f);
                 rt.anchoredPosition = new Vector2(xOffset, 6f);
-                rt.sizeDelta = new Vector2(156f, 44f);
+                rt.sizeDelta = useCampusBubble ? new Vector2(162f, 50f) : new Vector2(156f, 44f);
 
                 speechRect = rt;
                 speechBg = bgImg;
                 speechRoot = bgImg.gameObject;
-                speechText = UiFactory.CreateText("Text", rt, text, font, 11.5f,
+                speechText = UiFactory.CreateText("Text", rt, text, font, 12f,
                     inkColor, TextAlignmentOptions.Center, FontStyles.Bold);
                 speechText.enableAutoSizing = true;
                 speechText.fontSizeMin = 9.5f;
-                speechText.fontSizeMax = 12f;
-                UiFactory.StretchFill(speechText.rectTransform, 12f, 12f, 12f, 5f);
+                speechText.fontSizeMax = 12.5f;
+                if (useCampusBubble)
+                {
+                    speechText.rectTransform.anchorMin = new Vector2(0.08f, 0.34f);
+                    speechText.rectTransform.anchorMax = new Vector2(0.92f, 0.88f);
+                    speechText.rectTransform.offsetMin = Vector2.zero;
+                    speechText.rectTransform.offsetMax = Vector2.zero;
+                }
+                else
+                {
+                    UiFactory.StretchFill(speechText.rectTransform, 12f, 12f, 12f, 5f);
+                }
             }
             else
             {

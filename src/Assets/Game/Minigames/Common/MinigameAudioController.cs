@@ -34,6 +34,7 @@ namespace HocKyDauTien.Game.Minigames.Common
 
         public static MinigameAudioController EnsureInstance()
         {
+            if (!Application.isPlaying) return null;
             if (instance != null) return instance;
             var existing = FindAnyObjectByType<MinigameAudioController>();
             if (existing != null)

@@ -1,0 +1,12 @@
+Target: d:\university\game-development\final-project\art\previews\rq05-decor-sheet.png (2048x2048, 2x2 grid on solid #FF00FF magenta background)
+Runtime Targets (Minigames/Classroom/):
+- decor-plant.png (TL)
+- decor-noticeboard.png (TR)
+- decor-clock.png (BL)
+- decor-phone-frame.png (BR)
+
+32-bit Hi-Bit Pixel Art, strictly 0-degree flat front-facing orthogonal props on flat solid #FF00FF pure magenta background, crisp 1px dark outline, muted Vietnamese university palette, no isometric tilt, no text, no cast shadows:
+- Top-Left: Indoor terracotta/ceramic pot with a tidy green leafy hallway houseplant.
+- Top-Right: Rectangular wood-framed university corridor cork/glass noticeboard with pinned colorful notice papers (no readable text).
+- Bottom-Left: Classic round white-and-navy wall clock with dark hands for a lecture hall.
+- Bottom-Right: Vertical front-facing modern smartphone UI frame (dark slate bezel, speaker notch at top, empty dark navy rounded inner screen cavity for UI overlay).
