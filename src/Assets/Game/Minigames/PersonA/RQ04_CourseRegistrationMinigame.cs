@@ -28,6 +28,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         const float SelectionDurationSeconds = 40.0f;
         const float KeyFlashDuration = 0.14f;
         const int RequiredTargets = 5;
+        const float StageWidth = 1120f;
+        const float StageHeight = 700f;
 
         enum Phase { Intro, LoginSpam, CourseSelection, Result }
 
@@ -101,9 +103,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         {
             shell = MinigameStageShell.Create(canvasRoot, "Minigame_RQ04_CourseRegistration",
                 displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
-                laptopStageSp, new Vector2(880f, 495f));
-            shell.SetHeader("Q4 · ĐĂNG KÝ TÍN CHỈ KHTN — HCMUS PORTAL",
-                "Tài khoản đã điền sẵn · Spam nút Đăng nhập [Click / Space / Enter] rồi chọn đủ 5/20 môn mục tiêu");
+                laptopStageSp, new Vector2(StageWidth, StageHeight));
+            shell.SetFullBleedMode(true);
             shell.BindClose(CancelMinigame);
 
             var stage = shell.StageViewport;
@@ -113,6 +114,16 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 shell.StageBackground.preserveAspect = false;
             }
 
+            // Clean compact Esc button (no header banner or clutter!)
+            var escBtn = UiFactory.CreateCozyButton("BtnExitCourseReg", stage, "Esc",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.1f, true);
+            var escRt = escBtn.GetComponent<RectTransform>();
+            escRt.anchorMin = new Vector2(0.91f, 0.92f);
+            escRt.anchorMax = new Vector2(0.985f, 0.98f);
+            escRt.offsetMin = Vector2.zero;
+            escRt.offsetMax = Vector2.zero;
+            escBtn.onClick.AddListener(CancelMinigame);
+
             // 1. Laptop screen viewport framed flush inside q1-library-stage.png bezel (x=98..342, y=18..142 on 440x248)
             var screenGo = new GameObject("PortalLaptopScreen", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             screenGo.transform.SetParent(stage, false);
@@ -121,17 +132,17 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             screenRt.anchorMax = new Vector2(0.777f, 0.927f);
             screenRt.offsetMin = Vector2.zero;
             screenRt.offsetMax = Vector2.zero;
-            screenGo.GetComponent<Image>().color = new Color(0.84f, 0.84f, 0.84f, 1f);
+            screenGo.GetComponent<Image>().color = new Color(0.95f, 0.96f, 0.98f, 1f);
 
             BuildLoginPhaseUi(screenRt, bodyFont, bodyBold, roundedSp);
             BuildCourseSelectionUi(screenRt, bodyFont, bodyBold, roundedSp);
 
-            // 2. Active keycap flash highlight + crisp QWERTY keyboard labels (matching RQ-01, no overlaid hands)
+            // 2. Active keycap flash highlight + crisp QWERTY keyboard labels
             keyHighlightImg = UiFactory.CreatePanel("ActiveKeyHighlight", stage, new Color(0.28f, 0.92f, 0.48f, 0f), null, false);
             keyHighlightRt = keyHighlightImg.rectTransform;
             keyHighlightRt.anchorMin = keyHighlightRt.anchorMax = new Vector2(0.5f, 0.5f);
             keyHighlightRt.anchoredPosition = KeyGridToStagePos(4, 5, 11);
-            keyHighlightRt.sizeDelta = new Vector2(180f, 15f);
+            keyHighlightRt.sizeDelta = new Vector2(228f, 21f);
 
             BuildKeyboardKeyLabels(stage, bodyBold);
         }
@@ -142,139 +153,60 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             loginPanel.transform.SetParent(parent, false);
             UiFactory.StretchFill(loginPanel.GetComponent<RectTransform>());
 
-            // Background stripes matching HCMUS Portal – Đăng nhập
-            var maroonTop = UiFactory.CreatePanel("MaroonHeaderBg", loginPanel.transform, new Color(0.557f, 0.106f, 0.169f, 1f), null, false);
-            maroonTop.rectTransform.anchorMin = new Vector2(0f, 0.62f);
-            maroonTop.rectTransform.anchorMax = new Vector2(1f, 1f);
-            maroonTop.rectTransform.offsetMin = Vector2.zero;
-            maroonTop.rectTransform.offsetMax = Vector2.zero;
+            // Clean minimal HCMUS Portal header + light neutral backdrop (no fake links/checkbox clutter!)
+            var bg = UiFactory.CreatePanel("LoginBg", loginPanel.transform, new Color(0.92f, 0.94f, 0.96f, 1f), null, false);
+            UiFactory.StretchFill(bg.rectTransform);
 
-            var portalTitle = UiFactory.CreateText("PortalLoginTitle", loginPanel.transform, "HCMUS Portal – Đăng nhập",
-                bodyBold, 12.5f, Color.white, TextAlignmentOptions.Center, FontStyles.Italic);
-            portalTitle.rectTransform.anchorMin = new Vector2(0.05f, 0.88f);
-            portalTitle.rectTransform.anchorMax = new Vector2(0.95f, 0.99f);
-            portalTitle.rectTransform.offsetMin = Vector2.zero;
-            portalTitle.rectTransform.offsetMax = Vector2.zero;
+            var topBar = UiFactory.CreatePanel("MaroonHeaderBg", loginPanel.transform, new Color(0.50f, 0.09f, 0.15f, 1f), null, false);
+            topBar.rectTransform.anchorMin = new Vector2(0f, 0.84f);
+            topBar.rectTransform.anchorMax = new Vector2(1f, 1f);
+            topBar.rectTransform.offsetMin = Vector2.zero;
+            topBar.rectTransform.offsetMax = Vector2.zero;
 
-            var crimsonStripe = UiFactory.CreatePanel("CrimsonStripe", loginPanel.transform, new Color(0.769f, 0.145f, 0.188f, 1f), null, false);
-            crimsonStripe.rectTransform.anchorMin = new Vector2(0f, 0.56f);
-            crimsonStripe.rectTransform.anchorMax = new Vector2(1f, 0.62f);
-            crimsonStripe.rectTransform.offsetMin = Vector2.zero;
-            crimsonStripe.rectTransform.offsetMax = Vector2.zero;
+            var portalTitle = UiFactory.CreateText("PortalLoginTitle", topBar.transform, "HCMUS Portal · Đăng nhập",
+                bodyBold, 15f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(portalTitle.rectTransform);
 
-            var midGreyBand = UiFactory.CreatePanel("MidGreyBand", loginPanel.transform, new Color(0.651f, 0.651f, 0.651f, 1f), null, false);
-            midGreyBand.rectTransform.anchorMin = new Vector2(0f, 0.43f);
-            midGreyBand.rectTransform.anchorMax = new Vector2(1f, 0.56f);
-            midGreyBand.rectTransform.offsetMin = Vector2.zero;
-            midGreyBand.rectTransform.offsetMax = Vector2.zero;
+            // Clean centered Login Card (spacious, readable, zero redundant text)
+            var formCard = UiFactory.CreatePanel("LoginFormCard", loginPanel.transform, Color.white, roundedSp, false);
+            formCard.rectTransform.anchorMin = new Vector2(0.14f, 0.10f);
+            formCard.rectTransform.anchorMax = new Vector2(0.86f, 0.78f);
+            formCard.rectTransform.offsetMin = Vector2.zero;
+            formCard.rectTransform.offsetMax = Vector2.zero;
 
-            var bottomGreyBg = UiFactory.CreatePanel("BottomGreyBg", loginPanel.transform, new Color(0.835f, 0.835f, 0.835f, 1f), null, false);
-            bottomGreyBg.rectTransform.anchorMin = new Vector2(0f, 0f);
-            bottomGreyBg.rectTransform.anchorMax = new Vector2(1f, 0.43f);
-            bottomGreyBg.rectTransform.offsetMin = Vector2.zero;
-            bottomGreyBg.rectTransform.offsetMax = Vector2.zero;
+            CreatePrefilledFieldBox(formCard.transform, "PrefilledUsername", $"MSSV: {PreFilledUsername}", bodyBold,
+                new Vector2(0.06f, 0.72f), new Vector2(0.56f, 0.90f));
+            CreatePrefilledFieldBox(formCard.transform, "PrefilledPassword", $"MK: {PreFilledPasswordMask}", bodyBold,
+                new Vector2(0.58f, 0.72f), new Vector2(0.94f, 0.90f));
 
-            // Decorative subtle links below card (matching HCMUS Portal)
-            CreateSubtleFooterPill(loginPanel.transform, "ForgotPill", "Quên mật khẩu?", bodyFont,
-                new Vector2(0.28f, 0.025f), new Vector2(0.49f, 0.105f), roundedSp);
-            CreateSubtleFooterPill(loginPanel.transform, "ActivatePill", "Kích hoạt tài khoản?", bodyFont,
-                new Vector2(0.51f, 0.025f), new Vector2(0.72f, 0.105f), roundedSp);
-
-            // Centered White Login Form Card
-            var cardBorder = UiFactory.CreatePanel("LoginCardBorder", loginPanel.transform, new Color(0.76f, 0.76f, 0.76f, 1f), null, false);
-            cardBorder.rectTransform.anchorMin = new Vector2(0.248f, 0.125f);
-            cardBorder.rectTransform.anchorMax = new Vector2(0.752f, 0.875f);
-            cardBorder.rectTransform.offsetMin = Vector2.zero;
-            cardBorder.rectTransform.offsetMax = Vector2.zero;
-
-            var formCard = UiFactory.CreatePanel("LoginFormCard", cardBorder.transform, Color.white, null, false);
-            UiFactory.StretchFill(formCard.rectTransform, 1f, 1f, 1f, 1f);
-
-            var hintTxt = UiFactory.CreateText("LoginHint", formCard.transform, "Hãy dùng tài khoản của bạn để đăng nhập",
-                bodyFont, 8.0f, new Color(0.32f, 0.34f, 0.38f, 1f), TextAlignmentOptions.MidlineLeft);
-            hintTxt.rectTransform.anchorMin = new Vector2(0.06f, 0.885f);
-            hintTxt.rectTransform.anchorMax = new Vector2(0.94f, 0.975f);
-            hintTxt.rectTransform.offsetMin = Vector2.zero;
-            hintTxt.rectTransform.offsetMax = Vector2.zero;
-
-            var userLbl = UiFactory.CreateText("UserLabel", formCard.transform, "Tên đăng nhập",
-                bodyBold, 8.2f, new Color(0.14f, 0.16f, 0.20f, 1f), TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            userLbl.rectTransform.anchorMin = new Vector2(0.06f, 0.79f);
-            userLbl.rectTransform.anchorMax = new Vector2(0.94f, 0.88f);
-            userLbl.rectTransform.offsetMin = Vector2.zero;
-            userLbl.rectTransform.offsetMax = Vector2.zero;
-
-            CreatePrefilledFieldBox(formCard.transform, "PrefilledUsername", PreFilledUsername, bodyBold,
-                new Vector2(0.06f, 0.665f), new Vector2(0.94f, 0.79f));
-
-            var passLbl = UiFactory.CreateText("PassLabel", formCard.transform, "Mật khẩu",
-                bodyBold, 8.2f, new Color(0.14f, 0.16f, 0.20f, 1f), TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            passLbl.rectTransform.anchorMin = new Vector2(0.06f, 0.57f);
-            passLbl.rectTransform.anchorMax = new Vector2(0.94f, 0.655f);
-            passLbl.rectTransform.offsetMin = Vector2.zero;
-            passLbl.rectTransform.offsetMax = Vector2.zero;
-
-            CreatePrefilledFieldBox(formCard.transform, "PrefilledPassword", PreFilledPasswordMask, bodyBold,
-                new Vector2(0.06f, 0.445f), new Vector2(0.94f, 0.57f));
-
-            // Middle verification / queue spam box (replaces reCAPTCHA slot with live spam progress)
-            var queueBoxBorder = UiFactory.CreatePanel("QueueBoxBorder", formCard.transform, new Color(0.82f, 0.84f, 0.87f, 1f), null, false);
-            queueBoxBorder.rectTransform.anchorMin = new Vector2(0.06f, 0.20f);
-            queueBoxBorder.rectTransform.anchorMax = new Vector2(0.94f, 0.415f);
-            queueBoxBorder.rectTransform.offsetMin = Vector2.zero;
-            queueBoxBorder.rectTransform.offsetMax = Vector2.zero;
-
-            var queueBox = UiFactory.CreatePanel("QueueBoxInner", queueBoxBorder.transform, new Color(0.976f, 0.980f, 0.988f, 1f), null, false);
-            UiFactory.StretchFill(queueBox.rectTransform, 1f, 1f, 1f, 1f);
-
-            loginStatusText = UiFactory.CreateText("LoginStatusText", queueBox.transform,
-                "Cổng đang nghẽn (4,912 SV) · Spam Đăng nhập!",
-                bodyBold, 7.6f, new Color(0.72f, 0.16f, 0.14f, 1f), TextAlignmentOptions.MidlineLeft);
-            loginStatusText.rectTransform.anchorMin = new Vector2(0.04f, 0.52f);
-            loginStatusText.rectTransform.anchorMax = new Vector2(0.96f, 0.96f);
+            loginStatusText = UiFactory.CreateText("LoginStatusText", formCard.transform,
+                "Cổng đang nghẽn (4,912 SV)",
+                bodyBold, 11.5f, new Color(0.74f, 0.16f, 0.14f, 1f), TextAlignmentOptions.Center);
+            loginStatusText.rectTransform.anchorMin = new Vector2(0.06f, 0.54f);
+            loginStatusText.rectTransform.anchorMax = new Vector2(0.94f, 0.69f);
             loginStatusText.rectTransform.offsetMin = Vector2.zero;
             loginStatusText.rectTransform.offsetMax = Vector2.zero;
 
-            var lagTrack = UiFactory.CreatePanel("LagBarTrack", queueBox.transform, new Color(0.16f, 0.20f, 0.27f, 1f), roundedSp, false);
-            lagTrack.rectTransform.anchorMin = new Vector2(0.04f, 0.10f);
-            lagTrack.rectTransform.anchorMax = new Vector2(0.96f, 0.50f);
+            var lagTrack = UiFactory.CreatePanel("LagBarTrack", formCard.transform, new Color(0.15f, 0.19f, 0.25f, 1f), roundedSp, false);
+            lagTrack.rectTransform.anchorMin = new Vector2(0.06f, 0.34f);
+            lagTrack.rectTransform.anchorMax = new Vector2(0.94f, 0.52f);
             lagTrack.rectTransform.offsetMin = Vector2.zero;
             lagTrack.rectTransform.offsetMax = Vector2.zero;
 
             lagBarFill = UiFactory.CreatePanel("LagBarFill", lagTrack.transform, new Color(0.20f, 0.56f, 0.84f, 1f), roundedSp, false);
             lagBarFill.rectTransform.anchorMin = Vector2.zero;
             lagBarFill.rectTransform.anchorMax = new Vector2(0.12f, 1f);
-            lagBarFill.rectTransform.offsetMin = new Vector2(1.5f, 1.5f);
-            lagBarFill.rectTransform.offsetMax = new Vector2(-1.5f, -1.5f);
+            lagBarFill.rectTransform.offsetMin = new Vector2(2f, 2f);
+            lagBarFill.rectTransform.offsetMax = new Vector2(-2f, -2f);
 
-            lagBarPercentText = UiFactory.CreateText("LagPct", lagTrack.transform, "ĐANG VÀO PORTAL: 12%",
-                bodyBold, 7.8f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            lagBarPercentText = UiFactory.CreateText("LagPct", lagTrack.transform, "12%",
+                bodyBold, 12f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
             UiFactory.StretchFill(lagBarPercentText.rectTransform);
 
-            // Bottom row: [v] Lưu thông tin (left) + dark charcoal Đăng nhập button (right)
-            var checkBorder = UiFactory.CreatePanel("SaveInfoCheckBorder", formCard.transform, new Color(0.55f, 0.58f, 0.62f, 1f), null, false);
-            checkBorder.rectTransform.anchorMin = checkBorder.rectTransform.anchorMax = new Vector2(0.085f, 0.105f);
-            checkBorder.rectTransform.sizeDelta = new Vector2(11f, 11f);
-            checkBorder.rectTransform.anchoredPosition = Vector2.zero;
-
-            var checkFill = UiFactory.CreatePanel("SaveInfoCheckFill", checkBorder.transform, new Color(0.20f, 0.48f, 0.72f, 1f), null, false);
-            UiFactory.StretchFill(checkFill.rectTransform, 1f, 1f, 1f, 1f);
-
-            var checkMark = UiFactory.CreateText("CheckMark", checkFill.transform, "V",
-                bodyBold, 7.0f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(checkMark.rectTransform);
-
-            var saveInfoTxt = UiFactory.CreateText("SaveInfoTxt", formCard.transform, "Lưu thông tin",
-                bodyFont, 7.8f, new Color(0.32f, 0.34f, 0.38f, 1f), TextAlignmentOptions.MidlineLeft);
-            saveInfoTxt.rectTransform.anchorMin = new Vector2(0.125f, 0.045f);
-            saveInfoTxt.rectTransform.anchorMax = new Vector2(0.52f, 0.165f);
-            saveInfoTxt.rectTransform.offsetMin = Vector2.zero;
-            saveInfoTxt.rectTransform.offsetMax = Vector2.zero;
-
-            var btnImg = UiFactory.CreatePanel("BtnLoginSubmit", formCard.transform, new Color(0.18f, 0.18f, 0.18f, 1f), roundedSp, true);
+            var btnImg = UiFactory.CreatePanel("BtnLoginSubmit", formCard.transform, new Color(0.15f, 0.42f, 0.72f, 1f), roundedSp, true);
             loginSubmitBtnRt = btnImg.rectTransform;
-            loginSubmitBtnRt.anchorMin = new Vector2(0.54f, 0.04f);
-            loginSubmitBtnRt.anchorMax = new Vector2(0.94f, 0.17f);
+            loginSubmitBtnRt.anchorMin = new Vector2(0.22f, 0.08f);
+            loginSubmitBtnRt.anchorMax = new Vector2(0.78f, 0.28f);
             loginSubmitBtnRt.offsetMin = Vector2.zero;
             loginSubmitBtnRt.offsetMax = Vector2.zero;
 
@@ -282,46 +214,29 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             loginSubmitButton.targetGraphic = btnImg;
             var btnColors = loginSubmitButton.colors;
             btnColors.normalColor = Color.white;
-            btnColors.highlightedColor = new Color(1.18f, 1.18f, 1.18f, 1f);
-            btnColors.pressedColor = new Color(0.80f, 0.80f, 0.80f, 1f);
+            btnColors.highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
+            btnColors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
             btnColors.selectedColor = Color.white;
             loginSubmitButton.colors = btnColors;
             loginSubmitButton.onClick.AddListener(HandleLoginSpamPressed);
 
-            var btnTxt = UiFactory.CreateText("Label", btnImg.transform, "Đăng nhập",
-                bodyBold, 9.2f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(btnTxt.rectTransform, 4f, 1f, 4f, 1f);
+            var btnTxt = UiFactory.CreateText("Label", btnImg.transform, "ĐĂNG NHẬP [SPACE]",
+                bodyBold, 13f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(btnTxt.rectTransform, 6f, 2f, 6f, 2f);
         }
 
         static void CreatePrefilledFieldBox(Transform parent, string name, string value, TMP_FontAsset font,
             Vector2 anchorMin, Vector2 anchorMax)
         {
-            var border = UiFactory.CreatePanel(name + "_Border", parent, new Color(0.72f, 0.78f, 0.87f, 1f), null, false);
-            border.rectTransform.anchorMin = anchorMin;
-            border.rectTransform.anchorMax = anchorMax;
-            border.rectTransform.offsetMin = Vector2.zero;
-            border.rectTransform.offsetMax = Vector2.zero;
-
-            var inner = UiFactory.CreatePanel(name, border.transform, new Color(0.902f, 0.933f, 0.980f, 1f), null, false);
-            UiFactory.StretchFill(inner.rectTransform, 1f, 1f, 1f, 1f);
+            var inner = UiFactory.CreatePanel(name, parent, new Color(0.91f, 0.94f, 0.98f, 1f), null, false);
+            inner.rectTransform.anchorMin = anchorMin;
+            inner.rectTransform.anchorMax = anchorMax;
+            inner.rectTransform.offsetMin = Vector2.zero;
+            inner.rectTransform.offsetMax = Vector2.zero;
 
             var txt = UiFactory.CreateText("Value", inner.transform, value,
-                font, 9.2f, new Color(0.11f, 0.16f, 0.25f, 1f), TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+                font, 11.5f, new Color(0.12f, 0.18f, 0.28f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
             UiFactory.StretchFill(txt.rectTransform, 6f, 0f, 6f, 0f);
-        }
-
-        static void CreateSubtleFooterPill(Transform parent, string name, string label, TMP_FontAsset font,
-            Vector2 anchorMin, Vector2 anchorMax, Sprite roundedSp)
-        {
-            var pill = UiFactory.CreatePanel(name, parent, new Color(0.90f, 0.90f, 0.90f, 0.96f), roundedSp, false);
-            pill.rectTransform.anchorMin = anchorMin;
-            pill.rectTransform.anchorMax = anchorMax;
-            pill.rectTransform.offsetMin = Vector2.zero;
-            pill.rectTransform.offsetMax = Vector2.zero;
-
-            var txt = UiFactory.CreateText("Text", pill.transform, label,
-                font, 7.2f, new Color(0.36f, 0.36f, 0.36f, 1f), TextAlignmentOptions.Center);
-            UiFactory.StretchFill(txt.rectTransform, 3f, 0f, 3f, 0f);
         }
 
         void BuildCourseSelectionUi(Transform parent, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold, Sprite roundedSp)
@@ -330,98 +245,64 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             courseListPanel.transform.SetParent(parent, false);
             UiFactory.StretchFill(courseListPanel.GetComponent<RectTransform>());
 
-            // Top maroon portal header bar
-            var topBar = UiFactory.CreatePanel("PortalTopBar", courseListPanel.transform, new Color(0.478f, 0.067f, 0.125f, 1f), null, false);
+            var panelBg = UiFactory.CreatePanel("CoursePanelBg", courseListPanel.transform, Color.white, null, false);
+            UiFactory.StretchFill(panelBg.rectTransform);
+
+            // Clean full-width maroon top bar (timer + progress + online count, NO fake sidebar!)
+            var topBar = UiFactory.CreatePanel("PortalTopBar", courseListPanel.transform, new Color(0.48f, 0.08f, 0.14f, 1f), null, false);
             topBar.rectTransform.anchorMin = new Vector2(0f, 0.875f);
             topBar.rectTransform.anchorMax = new Vector2(1f, 1f);
             topBar.rectTransform.offsetMin = Vector2.zero;
             topBar.rectTransform.offsetMax = Vector2.zero;
 
-            var brandTxt = UiFactory.CreateText("Brand", topBar.transform, "HCMUS Portal",
-                bodyBold, 11.2f, Color.white, TextAlignmentOptions.MidlineLeft, FontStyles.Italic);
-            brandTxt.rectTransform.anchorMin = new Vector2(0.025f, 0f);
-            brandTxt.rectTransform.anchorMax = new Vector2(0.55f, 1f);
-            brandTxt.rectTransform.offsetMin = Vector2.zero;
-            brandTxt.rectTransform.offsetMax = Vector2.zero;
-
-            portalOnlineText = UiFactory.CreateText("OnlineCount", topBar.transform, "● 4,912 SV online",
-                bodyBold, 8.2f, new Color(0.62f, 1f, 0.72f, 1f), TextAlignmentOptions.MidlineRight);
-            portalOnlineText.rectTransform.anchorMin = new Vector2(0.55f, 0f);
-            portalOnlineText.rectTransform.anchorMax = new Vector2(0.975f, 1f);
-            portalOnlineText.rectTransform.offsetMin = Vector2.zero;
-            portalOnlineText.rectTransform.offsetMax = Vector2.zero;
-
-            // Left grey sidebar matching HCMUS Portal
-            var sidebar = UiFactory.CreatePanel("PortalSidebar", courseListPanel.transform, new Color(0.882f, 0.882f, 0.882f, 1f), null, false);
-            sidebar.rectTransform.anchorMin = new Vector2(0f, 0f);
-            sidebar.rectTransform.anchorMax = new Vector2(0.205f, 0.875f);
-            sidebar.rectTransform.offsetMin = Vector2.zero;
-            sidebar.rectTransform.offsetMax = Vector2.zero;
-
-            CreateSidebarItem(sidebar.transform, "NavGroup", "Đăng ký HP", bodyBold,
-                new Color(0.20f, 0.478f, 0.718f, 1f), Color.white, FontStyles.Bold, 0.87f, 1.00f);
-            CreateSidebarItem(sidebar.transform, "NavActive", "Đăng ký HP", bodyFont,
-                new Color(0.40f, 0.40f, 0.40f, 1f), Color.white, FontStyles.Normal, 0.74f, 0.87f);
-            CreateSidebarItem(sidebar.transform, "NavResult", "Kết quả ĐKHP", bodyFont,
-                Color.clear, new Color(0.20f, 0.20f, 0.20f, 1f), FontStyles.Normal, 0.61f, 0.74f);
-            CreateSidebarItem(sidebar.transform, "NavHistory", "Lịch sử ĐKHP", bodyFont,
-                Color.clear, new Color(0.20f, 0.20f, 0.20f, 1f), FontStyles.Normal, 0.48f, 0.61f);
-
-            // Right white main content area
-            var mainArea = UiFactory.CreatePanel("PortalMainContent", courseListPanel.transform, Color.white, null, false);
-            mainArea.rectTransform.anchorMin = new Vector2(0.205f, 0f);
-            mainArea.rectTransform.anchorMax = new Vector2(1f, 0.875f);
-            mainArea.rectTransform.offsetMin = Vector2.zero;
-            mainArea.rectTransform.offsetMax = Vector2.zero;
-
-            var pageHeading = UiFactory.CreateText("PageHeading", mainArea.transform, "Đăng Ký Học Phần 26-27/HK1",
-                bodyBold, 10.8f, new Color(0.11f, 0.286f, 0.471f, 1f), TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            pageHeading.rectTransform.anchorMin = new Vector2(0.03f, 0.885f);
-            pageHeading.rectTransform.anchorMax = new Vector2(0.97f, 0.99f);
-            pageHeading.rectTransform.offsetMin = Vector2.zero;
-            pageHeading.rectTransform.offsetMax = Vector2.zero;
-
-            // Light blue-grey info box (time left, count, target courses)
-            var infoBox = UiFactory.CreatePanel("InfoBanner", mainArea.transform, new Color(0.945f, 0.961f, 0.976f, 1f), roundedSp, false);
-            infoBox.rectTransform.anchorMin = new Vector2(0.03f, 0.655f);
-            infoBox.rectTransform.anchorMax = new Vector2(0.97f, 0.875f);
-            infoBox.rectTransform.offsetMin = Vector2.zero;
-            infoBox.rectTransform.offsetMax = Vector2.zero;
-
-            selectionSummaryLineText = UiFactory.CreateText("SummaryLine", infoBox.transform, "",
-                bodyFont, 8.2f, new Color(0.16f, 0.20f, 0.26f, 1f), TextAlignmentOptions.MidlineLeft);
+            selectionSummaryLineText = UiFactory.CreateText("SummaryLine", topBar.transform, "00:40 · 0/5 môn",
+                bodyBold, 13.5f, Color.white, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
             selectionSummaryLineText.richText = true;
-            selectionSummaryLineText.rectTransform.anchorMin = new Vector2(0.02f, 0.56f);
-            selectionSummaryLineText.rectTransform.anchorMax = new Vector2(0.98f, 0.96f);
+            selectionSummaryLineText.rectTransform.anchorMin = new Vector2(0.03f, 0f);
+            selectionSummaryLineText.rectTransform.anchorMax = new Vector2(0.62f, 1f);
             selectionSummaryLineText.rectTransform.offsetMin = Vector2.zero;
             selectionSummaryLineText.rectTransform.offsetMax = Vector2.zero;
 
+            portalOnlineText = UiFactory.CreateText("OnlineCount", topBar.transform, "4,912 SV",
+                bodyBold, 11.5f, new Color(0.68f, 1f, 0.76f, 1f), TextAlignmentOptions.MidlineRight);
+            portalOnlineText.rectTransform.anchorMin = new Vector2(0.62f, 0f);
+            portalOnlineText.rectTransform.anchorMax = new Vector2(0.97f, 1f);
+            portalOnlineText.rectTransform.offsetMin = Vector2.zero;
+            portalOnlineText.rectTransform.offsetMax = Vector2.zero;
+
+            // Compact target courses strip (single clean light-gold bar — easy to scan!)
+            var infoBox = UiFactory.CreatePanel("InfoBanner", courseListPanel.transform, new Color(0.96f, 0.97f, 0.99f, 1f), null, false);
+            infoBox.rectTransform.anchorMin = new Vector2(0f, 0.745f);
+            infoBox.rectTransform.anchorMax = new Vector2(1f, 0.875f);
+            infoBox.rectTransform.offsetMin = Vector2.zero;
+            infoBox.rectTransform.offsetMax = Vector2.zero;
+
             targetCoursesLineText = UiFactory.CreateText("TargetsLine", infoBox.transform, "",
-                bodyFont, 7.4f, new Color(0.20f, 0.24f, 0.30f, 1f), TextAlignmentOptions.TopLeft);
+                bodyBold, 10.5f, new Color(0.16f, 0.22f, 0.30f, 1f), TextAlignmentOptions.MidlineLeft);
             targetCoursesLineText.richText = true;
-            targetCoursesLineText.rectTransform.anchorMin = new Vector2(0.02f, 0.04f);
-            targetCoursesLineText.rectTransform.anchorMax = new Vector2(0.98f, 0.56f);
+            targetCoursesLineText.rectTransform.anchorMin = new Vector2(0.025f, 0.05f);
+            targetCoursesLineText.rectTransform.anchorMax = new Vector2(0.975f, 0.95f);
             targetCoursesLineText.rectTransform.offsetMin = Vector2.zero;
             targetCoursesLineText.rectTransform.offsetMax = Vector2.zero;
 
-            // Table header row
-            var tableHeader = UiFactory.CreatePanel("TableHeader", mainArea.transform, new Color(0.910f, 0.922f, 0.937f, 1f), null, false);
-            tableHeader.rectTransform.anchorMin = new Vector2(0.03f, 0.565f);
-            tableHeader.rectTransform.anchorMax = new Vector2(0.97f, 0.642f);
+            // Clean full-width Table Header
+            var tableHeader = UiFactory.CreatePanel("TableHeader", courseListPanel.transform, new Color(0.90f, 0.92f, 0.95f, 1f), null, false);
+            tableHeader.rectTransform.anchorMin = new Vector2(0f, 0.665f);
+            tableHeader.rectTransform.anchorMax = new Vector2(1f, 0.745f);
             tableHeader.rectTransform.offsetMin = Vector2.zero;
             tableHeader.rectTransform.offsetMax = Vector2.zero;
 
-            CreateTableHeaderCell(tableHeader.transform, "Mã MH", bodyBold, 0.01f, 0.21f, TextAlignmentOptions.MidlineLeft);
-            CreateTableHeaderCell(tableHeader.transform, "Tên môn học", bodyBold, 0.22f, 0.68f, TextAlignmentOptions.MidlineLeft);
-            CreateTableHeaderCell(tableHeader.transform, "Chỗ trống", bodyBold, 0.69f, 0.85f, TextAlignmentOptions.Center);
-            CreateTableHeaderCell(tableHeader.transform, "Chọn", bodyBold, 0.86f, 0.99f, TextAlignmentOptions.Center);
+            CreateTableHeaderCell(tableHeader.transform, "Mã HP", bodyBold, 0.025f, 0.20f, TextAlignmentOptions.MidlineLeft);
+            CreateTableHeaderCell(tableHeader.transform, "Tên học phần", bodyBold, 0.21f, 0.72f, TextAlignmentOptions.MidlineLeft);
+            CreateTableHeaderCell(tableHeader.transform, "Slot", bodyBold, 0.73f, 0.86f, TextAlignmentOptions.Center);
+            CreateTableHeaderCell(tableHeader.transform, "Chọn", bodyBold, 0.87f, 0.98f, TextAlignmentOptions.Center);
 
-            // ScrollRect for all 20 courses
+            // Spacious ScrollRect filling the bottom 66% of the screen (no bloated footer!)
             var scrollGo = new GameObject("CoursesScroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
-            scrollGo.transform.SetParent(mainArea.transform, false);
+            scrollGo.transform.SetParent(courseListPanel.transform, false);
             var sRt = scrollGo.GetComponent<RectTransform>();
-            sRt.anchorMin = new Vector2(0.03f, 0.135f);
-            sRt.anchorMax = new Vector2(0.97f, 0.562f);
+            sRt.anchorMin = new Vector2(0f, 0.01f);
+            sRt.anchorMax = new Vector2(1f, 0.662f);
             sRt.offsetMin = Vector2.zero;
             sRt.offsetMax = Vector2.zero;
             scrollGo.GetComponent<Image>().color = Color.white;
@@ -441,8 +322,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             cRt.sizeDelta = Vector2.zero;
 
             var vlg = content.GetComponent<VerticalLayoutGroup>();
-            vlg.spacing = 1f;
-            vlg.padding = new RectOffset(0, 0, 1, 2);
+            vlg.spacing = 2f;
+            vlg.padding = new RectOffset(0, 0, 2, 4);
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
@@ -456,7 +337,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             coursesScrollRect.content = cRt;
             coursesScrollRect.horizontal = false;
             coursesScrollRect.vertical = true;
-            coursesScrollRect.scrollSensitivity = 26f;
+            coursesScrollRect.scrollSensitivity = 32f;
 
             courseRows.Clear();
             var all = CourseCatalog.AllCourses;
@@ -464,60 +345,59 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             {
                 CourseSpec spec = all[i];
                 var rowBg = UiFactory.CreatePanel($"CourseRow_{spec.courseId}", cRt, Color.white, null, false);
-                rowBg.rectTransform.sizeDelta = new Vector2(0f, 20f);
+                rowBg.rectTransform.sizeDelta = new Vector2(0f, 30f);
                 var rowLe = rowBg.gameObject.AddComponent<LayoutElement>();
-                rowLe.minHeight = 20f;
-                rowLe.preferredHeight = 20f;
+                rowLe.minHeight = 30f;
+                rowLe.preferredHeight = 30f;
 
-                // Subtle bottom divider
-                var divider = UiFactory.CreatePanel("Divider", rowBg.transform, new Color(0.89f, 0.91f, 0.93f, 1f), null, false);
+                var divider = UiFactory.CreatePanel("Divider", rowBg.transform, new Color(0.89f, 0.91f, 0.94f, 1f), null, false);
                 divider.rectTransform.anchorMin = new Vector2(0f, 0f);
-                divider.rectTransform.anchorMax = new Vector2(1f, 0.05f);
+                divider.rectTransform.anchorMax = new Vector2(1f, 0.04f);
                 divider.rectTransform.offsetMin = Vector2.zero;
                 divider.rectTransform.offsetMax = Vector2.zero;
 
                 var codeTxt = UiFactory.CreateText("Code", rowBg.transform, spec.courseCode,
-                    bodyBold, 7.8f, new Color(0.18f, 0.22f, 0.28f, 1f), TextAlignmentOptions.MidlineLeft);
-                codeTxt.rectTransform.anchorMin = new Vector2(0.01f, 0.05f);
-                codeTxt.rectTransform.anchorMax = new Vector2(0.21f, 0.98f);
+                    bodyBold, 11f, new Color(0.18f, 0.22f, 0.28f, 1f), TextAlignmentOptions.MidlineLeft);
+                codeTxt.rectTransform.anchorMin = new Vector2(0.025f, 0.04f);
+                codeTxt.rectTransform.anchorMax = new Vector2(0.20f, 0.98f);
                 codeTxt.rectTransform.offsetMin = Vector2.zero;
                 codeTxt.rectTransform.offsetMax = Vector2.zero;
 
                 var nameTxt = UiFactory.CreateText("CourseName", rowBg.transform, spec.courseName,
-                    bodyFont, 7.8f, new Color(0.14f, 0.18f, 0.24f, 1f), TextAlignmentOptions.MidlineLeft);
+                    bodyFont, 11f, new Color(0.14f, 0.18f, 0.24f, 1f), TextAlignmentOptions.MidlineLeft);
                 nameTxt.overflowMode = TextOverflowModes.Ellipsis;
                 nameTxt.textWrappingMode = TextWrappingModes.NoWrap;
-                nameTxt.rectTransform.anchorMin = new Vector2(0.22f, 0.05f);
-                nameTxt.rectTransform.anchorMax = new Vector2(0.68f, 0.98f);
+                nameTxt.rectTransform.anchorMin = new Vector2(0.21f, 0.04f);
+                nameTxt.rectTransform.anchorMax = new Vector2(0.72f, 0.98f);
                 nameTxt.rectTransform.offsetMin = Vector2.zero;
                 nameTxt.rectTransform.offsetMax = Vector2.zero;
 
                 var seatsTxt = UiFactory.CreateText("Seats", rowBg.transform, "25/40",
-                    bodyBold, 7.6f, new Color(0.18f, 0.44f, 0.24f, 1f), TextAlignmentOptions.Center);
-                seatsTxt.rectTransform.anchorMin = new Vector2(0.69f, 0.05f);
-                seatsTxt.rectTransform.anchorMax = new Vector2(0.85f, 0.98f);
+                    bodyBold, 10.8f, new Color(0.18f, 0.44f, 0.24f, 1f), TextAlignmentOptions.Center);
+                seatsTxt.rectTransform.anchorMin = new Vector2(0.73f, 0.04f);
+                seatsTxt.rectTransform.anchorMax = new Vector2(0.86f, 0.98f);
                 seatsTxt.rectTransform.offsetMin = Vector2.zero;
                 seatsTxt.rectTransform.offsetMax = Vector2.zero;
 
-                // Checkbox-style register button in "Chọn" column
-                var checkBorder = UiFactory.CreatePanel("BtnRegBorder", rowBg.transform, new Color(0.55f, 0.62f, 0.70f, 1f), null, false);
+                // Generous, crisp clickable checkbox button
+                var checkBorder = UiFactory.CreatePanel("BtnRegBorder", rowBg.transform, new Color(0.42f, 0.50f, 0.62f, 1f), null, false);
                 checkBorder.rectTransform.anchorMin = checkBorder.rectTransform.anchorMax = new Vector2(0.925f, 0.52f);
-                checkBorder.rectTransform.sizeDelta = new Vector2(13f, 13f);
+                checkBorder.rectTransform.sizeDelta = new Vector2(20f, 20f);
                 checkBorder.rectTransform.anchoredPosition = Vector2.zero;
 
                 var btnImg = UiFactory.CreatePanel("BtnReg", checkBorder.transform, Color.white, null, true);
-                UiFactory.StretchFill(btnImg.rectTransform, 1f, 1f, 1f, 1f);
+                UiFactory.StretchFill(btnImg.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
                 var btn = btnImg.gameObject.AddComponent<Button>();
                 btn.targetGraphic = btnImg;
                 var cb = btn.colors;
                 cb.normalColor = Color.white;
-                cb.highlightedColor = new Color(0.90f, 0.96f, 1f, 1f);
-                cb.pressedColor = new Color(0.78f, 0.88f, 0.98f, 1f);
+                cb.highlightedColor = new Color(0.88f, 0.95f, 1f, 1f);
+                cb.pressedColor = new Color(0.74f, 0.86f, 0.98f, 1f);
                 cb.disabledColor = new Color(0.86f, 0.88f, 0.90f, 1f);
                 btn.colors = cb;
 
                 var btnTxt = UiFactory.CreateText("Mark", btnImg.transform, "",
-                    bodyBold, 8.2f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+                    bodyBold, 11.5f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
                 UiFactory.StretchFill(btnTxt.rectTransform);
 
                 var row = new CourseRowUi
@@ -536,47 +416,14 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 courseRows.Add(row);
             }
 
-            // Bottom footer: hint/feedback left + HCMUS blue badge right (matching screenshot)
-            footerFeedbackText = UiFactory.CreateText("FooterFeedback", mainArea.transform,
-                "Cuộn bảng & tích chọn đủ 5 môn mục tiêu (*)",
-                bodyFont, 7.6f, new Color(0.32f, 0.36f, 0.42f, 1f), TextAlignmentOptions.MidlineLeft);
-            footerFeedbackText.rectTransform.anchorMin = new Vector2(0.03f, 0.015f);
-            footerFeedbackText.rectTransform.anchorMax = new Vector2(0.71f, 0.125f);
-            footerFeedbackText.rectTransform.offsetMin = Vector2.zero;
-            footerFeedbackText.rectTransform.offsetMax = Vector2.zero;
-
-            var blueBadge = UiFactory.CreatePanel("PortalActionBadge", mainArea.transform, new Color(0.20f, 0.478f, 0.718f, 1f), roundedSp, false);
-            blueBadge.rectTransform.anchorMin = new Vector2(0.73f, 0.02f);
-            blueBadge.rectTransform.anchorMax = new Vector2(0.97f, 0.12f);
-            blueBadge.rectTransform.offsetMin = Vector2.zero;
-            blueBadge.rectTransform.offsetMax = Vector2.zero;
-
-            footerProgressBadgeText = UiFactory.CreateText("BadgeText", blueBadge.transform, "Đăng ký (0/5)",
-                bodyBold, 8.2f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(footerProgressBadgeText.rectTransform, 3f, 0f, 3f, 0f);
-
             courseListPanel.SetActive(false);
-        }
-
-        static void CreateSidebarItem(Transform parent, string name, string label, TMP_FontAsset font,
-            Color bgCol, Color textCol, FontStyles style, float yMin, float yMax)
-        {
-            var itemBg = UiFactory.CreatePanel(name, parent, bgCol, null, false);
-            itemBg.rectTransform.anchorMin = new Vector2(0f, yMin);
-            itemBg.rectTransform.anchorMax = new Vector2(1f, yMax);
-            itemBg.rectTransform.offsetMin = Vector2.zero;
-            itemBg.rectTransform.offsetMax = Vector2.zero;
-
-            var txt = UiFactory.CreateText("Label", itemBg.transform, label,
-                font, 8.2f, textCol, TextAlignmentOptions.MidlineLeft, style);
-            UiFactory.StretchFill(txt.rectTransform, 7f, 0f, 4f, 0f);
         }
 
         static void CreateTableHeaderCell(Transform parent, string label, TMP_FontAsset font,
             float xMin, float xMax, TextAlignmentOptions align)
         {
             var txt = UiFactory.CreateText("Hdr_" + label, parent, label,
-                font, 7.8f, new Color(0.16f, 0.20f, 0.26f, 1f), align, FontStyles.Bold);
+                font, 11f, new Color(0.16f, 0.20f, 0.26f, 1f), align, FontStyles.Bold);
             txt.rectTransform.anchorMin = new Vector2(xMin, 0f);
             txt.rectTransform.anchorMax = new Vector2(xMax, 1f);
             txt.rectTransform.offsetMin = Vector2.zero;
@@ -595,21 +442,21 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             string[] row3 = { "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/", "'" };
 
             for (int c = 0; c < row0.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row0[c], KeyGridToStagePos(0, c, row0.Length), row0[c].Length > 1 ? 8.2f : 9.8f, 36f);
+                SpawnKeyLabel(layer.transform, font, row0[c], KeyGridToStagePos(0, c, row0.Length), row0[c].Length > 1 ? 10.5f : 12.2f, 46f);
             for (int c = 0; c < row1.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row1[c], KeyGridToStagePos(1, c, row1.Length), 9.8f, 38f);
+                SpawnKeyLabel(layer.transform, font, row1[c], KeyGridToStagePos(1, c, row1.Length), 12.2f, 48f);
             for (int c = 0; c < row2.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row2[c], KeyGridToStagePos(2, c, row2.Length), row2[c].Length > 1 ? 8.2f : 9.8f, 38f);
+                SpawnKeyLabel(layer.transform, font, row2[c], KeyGridToStagePos(2, c, row2.Length), row2[c].Length > 1 ? 10.5f : 12.2f, 48f);
             for (int c = 0; c < row3.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row3[c], KeyGridToStagePos(3, c, row3.Length), 9.8f, 40f);
+                SpawnKeyLabel(layer.transform, font, row3[c], KeyGridToStagePos(3, c, row3.Length), 12.2f, 50f);
 
             float[] botFracs = { 0.07f, 0.205f, 0.50f, 0.795f, 0.93f };
             string[] botLabels = { "CTRL", "ALT", "SPACE", "ALT", "FN" };
-            float[] botWidths = { 54f, 48f, 180f, 48f, 54f };
+            float[] botWidths = { 68f, 60f, 228f, 60f, 68f };
             for (int i = 0; i < botLabels.Length; i++)
             {
                 Vector2 pos = BottomRowFracToStagePos(botFracs[i]);
-                SpawnKeyLabel(layer.transform, font, botLabels[i], pos, botLabels[i] == "SPACE" ? 9.5f : 7.8f, botWidths[i]);
+                SpawnKeyLabel(layer.transform, font, botLabels[i], pos, botLabels[i] == "SPACE" ? 11.5f : 9.8f, botWidths[i]);
             }
         }
 
@@ -620,7 +467,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             txt.raycastTarget = false;
             txt.rectTransform.anchorMin = txt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             txt.rectTransform.anchoredPosition = stagePos;
-            txt.rectTransform.sizeDelta = new Vector2(boxWidth, 16f);
+            txt.rectTransform.sizeDelta = new Vector2(boxWidth, 22f);
         }
 
         static Vector2 KeyGridToStagePos(int row, int col, int colsInRow)
@@ -633,8 +480,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 ? 220f
                 : lx0 + (col + 0.5f) * (rx0 - lx0) / Mathf.Max(1, colsInRow);
 
-            float sx = (xMid440 - 220f) * 2.0f;
-            float sy = (124f - yMid440) * (495f / 248f);
+            float sx = (xMid440 - 220f) * (StageWidth / 440f);
+            float sy = (124f - yMid440) * (StageHeight / 248f);
             return new Vector2(sx, sy);
         }
 
@@ -645,7 +492,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             float lx0 = 106f - t0 * 18f;
             float rx0 = 334f + t0 * 18f;
             float xMid440 = lx0 + frac * (rx0 - lx0);
-            return new Vector2((xMid440 - 220f) * 2.0f, (124f - yMid440) * (495f / 248f));
+            return new Vector2((xMid440 - 220f) * (StageWidth / 440f), (124f - yMid440) * (StageHeight / 248f));
         }
 
         void FlashKeyboardKey(int row, int col, int colsInRow, bool isSpace)
@@ -654,7 +501,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             keyHighlightRt.anchoredPosition = isSpace
                 ? KeyGridToStagePos(4, 5, 11)
                 : KeyGridToStagePos(row, col, colsInRow);
-            keyHighlightRt.sizeDelta = isSpace ? new Vector2(180f, 15f) : new Vector2(38f, 15f);
+            keyHighlightRt.sizeDelta = isSpace ? new Vector2(228f, 21f) : new Vector2(46f, 21f);
             keyHighlightImg.color = new Color(0.28f, 0.92f, 0.48f, 0.80f);
             keyFlashTimer = KeyFlashDuration;
         }
@@ -702,9 +549,9 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             RefreshLoginSpamUi();
 
             shell.ShowIntro(
-                "ĐĂNG KÝ TÍN CHỈ — HCMUS PORTAL",
-                "• <b>Pha 1:</b> Tài khoản & mật khẩu đã được điền sẵn trên HCMUS Portal — <b>spam liên tục nút Đăng nhập (Click / Space / Enter)</b> để vượt nghẽn mạng vào trang!\n" +
-                "• <b>Pha 2:</b> Cuộn danh sách <b>20 học phần</b> và tích chọn đủ <b>5 môn mục tiêu ngẫu nhiên</b> trước khi lớp hết chỗ hoặc hết giờ (hồi sau 2 tháng).",
+                "ĐĂNG KÝ TÍN CHỈ · HCMUS PORTAL",
+                "• <b>Pha 1:</b> Spam <b>Đăng nhập</b> (Click / Space) vượt nghẽn mạng\n" +
+                "• <b>Pha 2:</b> Tích đủ <b>5 môn đánh dấu (*)</b> trước khi hết chỗ",
                 BeginLoginSpamPhase);
         }
 
@@ -932,23 +779,23 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (selectionSummaryLineText != null)
             {
                 selectionSummaryLineText.text =
-                    $"Thời gian đăng ký còn: <color=#FF9B8C><b>{mm:00}:{ss:00}</b></color> · Đã đăng ký: <b>{registeredTargetOrder.Count}/{RequiredTargets} môn</b>";
+                    $"Còn <color=#FFD966><b>{mm:00}:{ss:00}</b></color> · Đã chọn <b>{registeredTargetOrder.Count}/{RequiredTargets}</b> môn";
             }
 
             if (targetCoursesLineText != null)
             {
                 var sb = new System.Text.StringBuilder(192);
-                sb.Append("Cần đăng ký: ");
+                sb.Append("Mục tiêu (*): ");
                 bool first = true;
                 for (int i = 0; i < courseRows.Count; i++)
                 {
                     var r = courseRows[i];
                     if (!r.isTarget) continue;
-                    if (!first) sb.Append(", ");
+                    if (!first) sb.Append(" · ");
                     first = false;
                     sb.Append(r.registered
-                        ? $"<color=#B9F5A0><b>[OK] {r.spec.courseName}</b></color>"
-                        : $"<color=#FFC27A><b>{r.spec.courseName}</b></color>");
+                        ? $"<color=#1E7A3A><b>[OK] {r.spec.courseCode}</b></color>"
+                        : $"<color=#B44A0E><b>{r.spec.courseCode}</b></color>");
                 }
                 targetCoursesLineText.text = sb.ToString();
             }

@@ -141,6 +141,8 @@ namespace HocKyDauTien.Game.Chapter1
             else if (spawn == "corridor_floor3") TeleportImmediate(Chapter1Zone.CorridorFloor3, floor3SpawnPos, false);
             else if (spawn == "b204_inside") TeleportImmediate(Chapter1Zone.ClassroomB204Area03, classroomSpawnPos, false);
             else if (spawn == "toaf_inside") TeleportImmediate(Chapter1Zone.CivicHallToaF, civicHallSpawnPos, false);
+            else if (spawn == "gym_inside") TeleportImmediate(Chapter1Zone.GymnasiumInterior, new Vector3(340f, -4.3f, 0f), false);
+            else if (spawn == "library_inside") TeleportImmediate(Chapter1Zone.LibraryInterior, new Vector3(412.2f, -4.45f, 0f), false);
             else TeleportImmediate(Chapter1Zone.CourtyardArea01, courtyardSpawnPos, false);
         }
 
@@ -168,6 +170,7 @@ namespace HocKyDauTien.Game.Chapter1
                     Chapter1Zone.ClassroomB204Area03 => "b204_inside",
                     Chapter1Zone.CivicHallToaF => "toaf_inside",
                     Chapter1Zone.GymnasiumInterior => "gym_inside",
+                    Chapter1Zone.LibraryInterior => "library_inside",
                     _ => "courtyard_entrance"
                 };
                 GameSession.Instance.SaveCurrentSlot();
@@ -192,6 +195,11 @@ namespace HocKyDauTien.Game.Chapter1
                 {
                     mainCamera.backgroundColor = new Color(0.09f, 0.16f, 0.24f, 1f);
                     mainCamera.orthographicSize = 6.0f; // Exact 1:1 outdoor character scale (no scale-down)
+                }
+                else if (zone == Chapter1Zone.LibraryInterior)
+                {
+                    mainCamera.backgroundColor = new Color(0.12f, 0.16f, 0.21f, 1f);
+                    mainCamera.orthographicSize = 6.0f; // Exact 1:1 outdoor character scale
                 }
                 else if (zone == Chapter1Zone.CourtyardArea01)
                 {
@@ -377,6 +385,11 @@ namespace HocKyDauTien.Game.Chapter1
             {
                 cx = Mathf.Clamp(target.x, 329.5f, 350.5f);
                 cy = Mathf.Clamp(target.y, -1.6f, 3.0f);
+            }
+            else if (currentZone == Chapter1Zone.LibraryInterior)
+            {
+                cx = Mathf.Clamp(target.x, 390.5f, 409.5f);
+                cy = Mathf.Clamp(target.y, -1.5f, 2.8f);
             }
             else
             {

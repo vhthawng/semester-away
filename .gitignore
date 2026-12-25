@@ -1,5 +1,6 @@
 # Unity generated folders (applies at root and inside src/)
-[Ll]ibrary/
+/[Ll]ibrary/
+/src/[Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
 [Bb]uild/

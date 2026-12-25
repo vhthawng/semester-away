@@ -6,6 +6,7 @@ using HocKyDauTien.Game.Chapter1;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Exploration;
+using HocKyDauTien.Game.Library;
 using HocKyDauTien.Game.Minigames.PersonA;
 using HocKyDauTien.Game.Minigames.PersonB;
 using HocKyDauTien.Game.Quests;
@@ -313,16 +314,22 @@ namespace HocKyDauTien.Game.Editor
             canteenCol.isTrigger = true;
             canteenCol.size = new Vector2(5.2f, 2.2f);
 
-            // 3. Thư viện thuộc Tòa C: Unified Library & Registration Hub (RQ-01 & RQ-04)
-            var libraryGo = SpawnQuestHub(
-                "Campus_LibraryHub", "HUB_CAMPUS_LIBRARY",
-                "Thư Viện & Đăng Ký Tín Chỉ (Tòa C)", "Học bài tăng Kiến thức (RQ-01) hoặc săn slot đăng ký tín chỉ (RQ-04)",
-                new[] { GameIds.RQ_01, GameIds.RQ_04 }, Array.Empty<LocationShopItemSpec>(),
-                null, new Vector3(-19.0f, -0.3f, 0f), 1.0f,
-                "Thư viện · Tòa C", labelFont, hubModal, beaconDiscSp, root, addCollider: false);
+            // 3. Thư viện KHTN (Tòa C): Cổng bước thẳng vào Nội thất Thư viện (RQ-01 tương tác kệ sách Dewey + RQ-04 góc máy tính ĐKTC)
+            Vector3 libraryEntrancePos = new Vector3(-19.0f, -0.3f, 0f);
+            var libraryGo = new GameObject("Portal_To_Library");
+            libraryGo.transform.SetParent(root, false);
+            libraryGo.transform.position = libraryEntrancePos;
+            libraryGo.AddComponent<AreaPortalInteractable>().Configure(
+                "PORTAL_TO_LIBRARY", "Vào Thư Viện KHTN — Tòa C (E / Click)",
+                Chapter1Zone.LibraryInterior, new Vector3(412.2f, -4.45f, 0f), chapter1);
             var libCol = libraryGo.AddComponent<BoxCollider2D>();
             libCol.isTrigger = true;
-            libCol.size = new Vector2(4.8f, 2.2f);
+            libCol.size = new Vector2(4.4f, 2.2f);
+            var libBeacon = libraryGo.AddComponent<WorldQuestBeacon>();
+            libBeacon.Configure(new[] { GameIds.RQ_01, GameIds.RQ_04 }, new Vector3(0f, 1.95f, -0.05f), labelFont, beaconDiscSp);
+            AddWorldLabel(libraryGo.transform, "Thư viện · Tòa C", labelFont, new Vector3(0f, 1.35f, 0f));
+
+            BuildLibraryInteriorZone(chapter1, catalog, labelFont, shadowSprite, beaconDiscSp, libraryEntrancePos, root);
 
             // 4. B204 chỉ dành cho cốt truyện. Buổi học theo lịch (RQ-03) bắt đầu ở cửa từng tòa.
             // Outdoor building entrances for Tòa A, B, C, D, E, F, G so students walk to the exact scheduled building
@@ -1082,6 +1089,46 @@ namespace HocKyDauTien.Game.Editor
                 }
                 if (changed) imp.SaveAndReimport();
             }
+
+            const string libDir = "Assets/Game/Resources/Library";
+            if (Directory.Exists(libDir))
+            {
+                foreach (string file in Directory.GetFiles(libDir, "*.png"))
+                {
+                    string assetPath = file.Replace('\\', '/');
+                    var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                    if (imp == null) continue;
+                    bool isTile = assetPath.EndsWith("lib-tile-floor.png")
+                        || assetPath.EndsWith("lib-wall-section.png");
+                    bool isBottomPivotProp = !isTile
+                        && !assetPath.EndsWith("lib-held-book.png")
+                        && !assetPath.EndsWith("lib-flag-bunting.png");
+                    bool changed = false;
+                    if (imp.textureType != TextureImporterType.Sprite) { imp.textureType = TextureImporterType.Sprite; changed = true; }
+                    if (imp.filterMode != FilterMode.Point) { imp.filterMode = FilterMode.Point; changed = true; }
+                    if (imp.textureCompression != TextureImporterCompression.Uncompressed) { imp.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+                    if (imp.mipmapEnabled) { imp.mipmapEnabled = false; changed = true; }
+                    if (Mathf.Abs(imp.spritePixelsPerUnit - 48f) > 0.1f) { imp.spritePixelsPerUnit = 48f; changed = true; }
+                    TextureWrapMode desiredWrap = isTile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                    if (imp.wrapMode != desiredWrap) { imp.wrapMode = desiredWrap; changed = true; }
+                    if (isBottomPivotProp)
+                    {
+                        var settings = new TextureImporterSettings();
+                        imp.ReadTextureSettings(settings);
+                        Vector2 desiredPivot = assetPath.EndsWith("lib-npc-librarian.png")
+                            ? new Vector2(0.5f, 2f / 84f)
+                            : new Vector2(0.5f, 0f);
+                        if (settings.spriteAlignment != (int)SpriteAlignment.Custom || (settings.spritePivot - desiredPivot).sqrMagnitude > 0.0001f)
+                        {
+                            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                            settings.spritePivot = desiredPivot;
+                            imp.SetTextureSettings(settings);
+                            changed = true;
+                        }
+                    }
+                    if (changed) imp.SaveAndReimport();
+                }
+            }
         }
 
         static void BuildGymnasiumInteriorZone(
@@ -1342,17 +1389,415 @@ namespace HocKyDauTien.Game.Editor
             col.size = new Vector2(3.6f, 2.0f);
             AddWorldLabel(go.transform, shortLabel, labelFont, new Vector3(0f, 1.35f, 0f));
         }
+
+        static void BuildLibraryInteriorZone(
+            Chapter1Controller chapter1,
+            CharacterAppearanceCatalog catalog,
+            TMP_FontAsset labelFont,
+            Sprite shadowSprite,
+            Sprite beaconDiscSp,
+            Vector3 exteriorReturnPos,
+            Transform parentRoot)
+        {
+            const float cx = 400f;
+            const string LibRes = "Assets/Game/Resources/Library/";
+            var rootGo = new GameObject("Zone_Library_Interior");
+            var root = rootGo.transform;
+            root.SetParent(parentRoot, false);
+
+            var quadMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            var tiledShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/CampusPrototype/Runtime/CampusTiledGround.shader")
+                ?? Shader.Find("Hidden/HocKyDauTien/CampusTiledGround")
+                ?? Shader.Find("Sprites/Default");
+
+            var shelfSp = AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-bookshelf.png");
+            var tableSp = AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-study-table.png");
+            var chairFrontSp = AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-chair-front.png");
+            var chairBackSp = AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-chair-back.png");
+            var counterSp = AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-counter-desk.png");
+            var librarianSp = AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-npc-librarian.png");
+            var laptopSp = AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-laptop-open.png");
+            var pcSp = AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-pc-station.png");
+            var bookSp = AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-held-book.png");
+            var buntingSp = AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-flag-bunting.png");
+            var bubbleSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Campus/Vehicles/thinking-bubble-32bit.png");
+            var seatedSps = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-seated-0.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-seated-1.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-seated-2.png"),
+                AssetDatabase.LoadAssetAtPath<Sprite>(LibRes + "lib-seated-3.png")
+            };
+
+            // 1. Bright KHTN Library Hall (32x13.6 tiled sage-gray floor + sunlit louvered-window north wall)
+            Chapter1SceneBuilder.PlaceSolidQuad(root, "Lib_OuterFrame", new Vector2(cx, 1.5f), new Vector2(36.0f, 19.6f),
+                new Color(0.12f, 0.16f, 0.21f, 1f), -9300, quadMesh);
+            Chapter1SceneBuilder.PlaceTiled(root, "Lib_CeramicFloor", new Vector2(cx, -0.3f), new Vector2(32.0f, 13.6f),
+                LibRes + "lib-tile-floor.png", new Vector2(8.0f, 3.4f), Color.white, -9000, quadMesh, tiledShader);
+            Chapter1SceneBuilder.PlaceTiled(root, "Lib_NorthWall", new Vector2(cx, 8.2f), new Vector2(32.0f, 4.6f),
+                LibRes + "lib-wall-section.png", new Vector2(3.0f, 1.0f), Color.white, -8500, quadMesh, tiledShader);
+
+            if (buntingSp != null)
+            {
+                float[] flagXs = { cx - 10.6f, cx, cx + 10.6f };
+                for (int i = 0; i < flagXs.Length; i++)
+                {
+                    var fg = new GameObject($"Lib_FlagBunting_{i}");
+                    fg.transform.SetParent(root, false);
+                    fg.transform.position = new Vector3(flagXs[i], 9.92f, 0f);
+                    fg.transform.localScale = new Vector3(1.50f, 1.50f, 1f);
+                    var fSr = fg.AddComponent<SpriteRenderer>();
+                    fSr.sprite = buntingSp;
+                    fSr.sortingOrder = -8320;
+                }
+            }
+
+            var libCtrl = rootGo.AddComponent<LibraryInteriorController>();
+
+            // =========================================================================
+            // EXACT USER LAYOUT DIAGRAM:
+            //   LEFT        : Vùng kệ sách (6 kệ Dewey, 3 hàng x 2 cột dọc mép trái)
+            //   CENTER      : Vùng bàn học cho sinh viên (2x2 cụm bàn trắng ghế xanh thẳng 0°)
+            //   TOP-RIGHT   : Vùng máy tính bàn (2 trạm PC thẳng 0° cho RQ-04)
+            //   MID-RIGHT   : Quầy Thủ thư (ngay cạnh cửa ra vào!)
+            //   BOT-RIGHT   : Cửa ra vào (sân Tòa C)
+            // =========================================================================
+
+            // 2. LEFT ZONE: 6 Steel Dewey Bookshelves (3 rows x 2 columns along the left side)
+            var shelfSpecs = new (Vector3 pos, string code, string label, int topicIdx)[]
+            {
+                (new Vector3(cx - 13.4f, 3.15f, 0f),  "004 - 006", "Kệ 004 - 006 (Lập trình)", 0),
+                (new Vector3(cx - 9.4f,  3.15f, 0f),  "005 - 007", "Kệ 005 - 007 (CTDL)", 1),
+                (new Vector3(cx - 13.4f, -0.75f, 0f), "515 - 536", "Kệ 515 - 536 (Giải tích)", 2),
+                (new Vector3(cx - 9.4f,  -0.75f, 0f), "537 - 571", "Kệ 537 - 571 (Mạng & OS)", 3),
+                (new Vector3(cx - 13.4f, -4.65f, 0f), "571 - 658", "Kệ 571 - 658 (OOP & SQL)", 4),
+                (new Vector3(cx - 9.4f,  -4.65f, 0f), "TRUYỆN",    "Kệ TRUYỆN", -1)
+            };
+
+            for (int i = 0; i < shelfSpecs.Length; i++)
+            {
+                var sp = shelfSpecs[i];
+                int sort = Mathf.RoundToInt(-sp.pos.y * 100f);
+                var shelfGo = SpawnLibrarySprite(root, $"Lib_Bookshelf_{i}", shelfSp, sp.pos, 0.94f, sort);
+                var sCol = shelfGo.AddComponent<BoxCollider2D>();
+                sCol.size = new Vector2(2.10f, 0.85f);
+                sCol.offset = new Vector2(0f, 0.48f);
+
+                // Crisp readable Dewey plate across top fascia
+                var pTxtGo = new GameObject("DeweyCode");
+                pTxtGo.transform.SetParent(shelfGo.transform, false);
+                pTxtGo.transform.localPosition = new Vector3(0f, 2.48f, -0.02f);
+                var pTmp = pTxtGo.AddComponent<TextMeshPro>();
+                if (labelFont != null) pTmp.font = labelFont;
+                pTmp.text = sp.code;
+                pTmp.fontSize = 2.65f;
+                pTmp.fontStyle = FontStyles.Bold;
+                pTmp.alignment = TextAlignmentOptions.Center;
+                pTmp.color = new Color(0.10f, 0.22f, 0.42f, 1f);
+                pTmp.outlineWidth = 0.24f;
+                pTmp.outlineColor = new Color32(246, 250, 255, 255);
+                pTmp.sortingOrder = sort + 15;
+
+                // Trigger covers both the shelf face (direct mouse click) AND floor directly in front (E interact)
+                var trigGo = new GameObject($"Station_Bookshelf_{i}");
+                trigGo.transform.SetParent(root, false);
+                trigGo.transform.position = new Vector3(sp.pos.x, sp.pos.y + 0.55f, 0f);
+                var marker = CreateLibraryTargetMarker(trigGo.transform, new Vector3(0f, 2.75f, -0.05f), labelFont, "SÁCH", beaconDiscSp);
+                var station = trigGo.AddComponent<LibraryInteractableStation>();
+                station.Configure($"LIB_SHELF_{i}", sp.label, LibraryStationKind.Bookshelf, sp.topicIdx, libCtrl, marker);
+                var tCol = trigGo.AddComponent<BoxCollider2D>();
+                tCol.isTrigger = true;
+                tCol.size = new Vector2(2.6f, 3.1f);
+                libCtrl.RegisterStation(station);
+            }
+
+            // 3. CENTER ZONE: 2x2 White Study Tables with Strictly Orthogonal Blue Chairs & Real Seated Students!
+            SpawnOccupiedLibraryTable(root, "Lib_OccupiedTable_TopLeft", new Vector3(cx - 2.6f, 2.55f, 0f),
+                tableSp, chairFrontSp, chairBackSp, laptopSp, seatedSps[0], seatedSps[1], 0.0f);
+
+            SpawnOccupiedLibraryTable(root, "Lib_OccupiedTable_TopRight", new Vector3(cx + 3.0f, 2.55f, 0f),
+                tableSp, chairFrontSp, chairBackSp, laptopSp, seatedSps[2], seatedSps[3], 1.2f);
+
+            SpawnEmptyStudyLaptopTable(root, "Lib_EmptyStudyTable_1", "LIB_STUDY_TABLE_1",
+                new Vector3(cx - 2.6f, -2.35f, 0f), tableSp, chairFrontSp, chairBackSp, laptopSp,
+                labelFont, beaconDiscSp, libCtrl);
+
+            SpawnEmptyStudyLaptopTable(root, "Lib_EmptyStudyTable_2", "LIB_STUDY_TABLE_2",
+                new Vector3(cx + 3.0f, -2.35f, 0f), tableSp, chairFrontSp, chairBackSp, laptopSp,
+                labelFont, beaconDiscSp, libCtrl);
+
+            // 4. TOP-RIGHT ZONE: Vùng Máy Tính Bàn (2 Strictly Orthogonal 0-degree Desktop PCs -> RQ-04)
+            float[] pcXs = { cx + 9.4f, cx + 13.0f };
+            for (int i = 0; i < pcXs.Length; i++)
+            {
+                Vector3 tPos = new Vector3(pcXs[i], 3.15f, 0f);
+                int tSort = Mathf.RoundToInt(-tPos.y * 100f);
+                var deskGo = SpawnLibrarySprite(root, $"Lib_PcTable_{i}", tableSp, tPos, 1.00f, tSort);
+                var dCol = deskGo.AddComponent<BoxCollider2D>();
+                dCol.size = new Vector2(2.6f, 0.95f);
+                dCol.offset = new Vector2(0f, 0.62f);
+
+                // Flat straight-on PC monitor + keyboard + mouse resting squarely on the white tabletop!
+                SpawnLibrarySprite(root, $"Lib_PcStation_{i}", pcSp, new Vector3(pcXs[i], 3.92f, 0f), 1.00f, tSort + 12);
+                // Straight-on back-facing royal-blue chair tucked neatly in front of the PC desk
+                SpawnLibrarySprite(root, $"Lib_PcChair_{i}", chairBackSp, new Vector3(pcXs[i], 2.58f, 0f), 0.94f, tSort + 22);
+            }
+            var pcTriggerGo = new GameObject("Station_Library_CourseRegPC");
+            pcTriggerGo.transform.SetParent(root, false);
+            pcTriggerGo.transform.position = new Vector3(cx + 11.2f, 3.25f, 0f);
+            var pcStation = pcTriggerGo.AddComponent<LibraryInteractableStation>();
+            pcStation.Configure("LIB_PC_DKTC", "Máy tính ĐKTC", LibraryStationKind.CourseRegPc, -1, libCtrl, null);
+            var pcTrigCol = pcTriggerGo.AddComponent<BoxCollider2D>();
+            pcTrigCol.isTrigger = true;
+            pcTrigCol.size = new Vector2(6.8f, 3.4f);
+            var pcBeacon = pcTriggerGo.AddComponent<WorldQuestBeacon>();
+            pcBeacon.Configure(new[] { GameIds.RQ_04 }, new Vector3(0f, 2.75f, -0.05f), labelFont, beaconDiscSp);
+            AddLibraryWorldLabel(pcTriggerGo.transform, "Máy tính ĐKTC · RQ-04", labelFont, new Vector3(0f, 2.15f, 0f));
+            libCtrl.RegisterStation(pcStation);
+
+            // 5. MID-RIGHT ZONE (right above the entrance door!): Quầy Thủ Thư + Cô Thủ Thư
+            Vector3 counterPos = new Vector3(cx + 11.4f, -1.65f, 0f);
+            int cSort = Mathf.RoundToInt(-counterPos.y * 100f);
+            var counterGo = SpawnLibrarySprite(root, "Lib_CounterDesk", counterSp, counterPos, 1.02f, cSort);
+            var counterCol = counterGo.AddComponent<BoxCollider2D>();
+            counterCol.size = new Vector2(3.15f, 0.80f);
+            counterCol.offset = new Vector2(0f, 0.48f);
+
+            Vector3 librarianPos = new Vector3(cx + 11.4f, -0.92f, 0f);
+            var librarianGo = SpawnLibrarySprite(root, "Lib_NPC_Librarian", librarianSp, librarianPos, 1.08f, cSort - 35);
+            AddLibraryWorldLabel(librarianGo.transform, "Cô Thủ Thư", labelFont, new Vector3(0f, 1.92f, 0f));
+
+            // Generous trigger covering BOTH Cô Thủ Thư's head/body (direct click!) AND the front of the counter (E key!)
+            var counterTrigger = new GameObject("Station_LibrarianCounter");
+            counterTrigger.transform.SetParent(root, false);
+            counterTrigger.transform.position = new Vector3(cx + 11.4f, -0.75f, 0f);
+            var counterMarker = CreateLibraryTargetMarker(counterTrigger.transform, new Vector3(0f, 3.05f, -0.05f), labelFont, "!", beaconDiscSp);
+            var counterStation = counterTrigger.AddComponent<LibraryInteractableStation>();
+            counterStation.Configure("LIB_COUNTER", "Quầy Thủ Thư", LibraryStationKind.LibrarianCounter, -1, libCtrl, counterMarker);
+            var counterTrigCol = counterTrigger.AddComponent<BoxCollider2D>();
+            counterTrigCol.isTrigger = true;
+            counterTrigCol.size = new Vector2(4.4f, 4.6f);
+            libCtrl.RegisterStation(counterStation);
+
+            libCtrl.Configure(chapter1, librarianGo.transform, bubbleSp, bookSp, labelFont);
+
+            // 6. BOTTOM-RIGHT ZONE: Cửa ra vào (sân Tòa C)
+            var exitGo = new GameObject("Portal_Library_Exit");
+            exitGo.transform.SetParent(root, false);
+            exitGo.transform.position = new Vector3(cx + 12.2f, -5.85f, 0f);
+            var matMarker = new GameObject("ExitFloorMarker");
+            matMarker.transform.SetParent(exitGo.transform, false);
+            var mSr = matMarker.AddComponent<SpriteRenderer>();
+            mSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.WoodButtonNormalPath);
+            mSr.color = new Color(0.95f, 0.78f, 0.36f, 0.92f);
+            mSr.sortingOrder = -8800;
+            exitGo.AddComponent<AreaPortalInteractable>().Configure(
+                "PORTAL_LIBRARY_EXIT", "Ra sân Tòa C (E / Click)",
+                Chapter1Zone.CourtyardArea01,
+                new Vector3(exteriorReturnPos.x, exteriorReturnPos.y - 1.2f, 0f), chapter1);
+            var exitCol = exitGo.AddComponent<BoxCollider2D>();
+            exitCol.isTrigger = true;
+            exitCol.size = new Vector2(4.0f, 1.6f);
+            AddLibraryWorldLabel(exitGo.transform, "Cửa ra sân Tòa C", labelFont, new Vector3(0f, 0.85f, 0f));
+
+            // 7. Solid perimeter walls matching 32x13.6 hall
+            CreateGymBoundary(root, "Lib_North", new Vector2(cx, 6.05f), new Vector2(34f, 1.0f));
+            CreateGymBoundary(root, "Lib_South", new Vector2(cx, -6.75f), new Vector2(34f, 1.0f));
+            CreateGymBoundary(root, "Lib_West", new Vector2(cx - 15.8f, 0f), new Vector2(1.0f, 15f));
+            CreateGymBoundary(root, "Lib_East", new Vector2(cx + 15.8f, 0f), new Vector2(1.0f, 15f));
+        }
+
+        static void AddLibraryWorldLabel(Transform parent, string text, TMP_FontAsset font, Vector3 localPos)
+        {
+            var go = new GameObject("Label_" + text);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var tmp = go.AddComponent<TextMeshPro>();
+            if (font != null) tmp.font = font;
+            tmp.text = text;
+            tmp.fontSize = 3.1f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = new Color(0.10f, 0.16f, 0.28f, 1f);
+            tmp.outlineWidth = 0.26f;
+            tmp.outlineColor = new Color32(246, 250, 255, 240);
+            tmp.sortingOrder = 8900;
+        }
+
+        static GameObject SpawnLibrarySprite(Transform parent, string name, Sprite sp, Vector3 pos, float scale, int sortingOrder)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            go.transform.localScale = new Vector3(scale, scale, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sp;
+            sr.sortingOrder = sortingOrder;
+            return go;
+        }
+
+        static GameObject CreateLibraryTargetMarker(Transform parent, Vector3 localOffset, TMP_FontAsset font, string label, Sprite discSp)
+        {
+            var go = new GameObject("TargetMarker");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localOffset;
+            if (discSp != null)
+            {
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = discSp;
+                sr.color = new Color(1f, 0.86f, 0.24f, 0.96f);
+                sr.sortingOrder = 9100;
+                go.transform.localScale = new Vector3(label.Length > 2 ? 1.55f : 0.95f, 0.95f, 1f);
+            }
+            var tGo = new GameObject("Txt");
+            tGo.transform.SetParent(go.transform, false);
+            tGo.transform.localScale = new Vector3(label.Length > 2 ? (1f / 1.55f) : 1f, 1f, 1f);
+            var tmp = tGo.AddComponent<TextMeshPro>();
+            if (font != null) tmp.font = font;
+            tmp.text = label;
+            tmp.fontSize = label.Length > 2 ? 2.5f : 4.2f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = new Color(0.18f, 0.10f, 0.04f, 1f);
+            tmp.sortingOrder = 9105;
+            go.SetActive(false);
+            return go;
+        }
+
+        static void SpawnOccupiedLibraryTable(
+            Transform parent, string name, Vector3 pos,
+            Sprite tableSp, Sprite chairFrontSp, Sprite chairBackSp, Sprite laptopSp,
+            Sprite seatedLeftSp, Sprite seatedRightSp, float phase)
+        {
+            int tSort = Mathf.RoundToInt(-pos.y * 100f);
+            var tableGo = SpawnLibrarySprite(parent, name, tableSp, pos, 1.12f, tSort);
+            var col = tableGo.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(2.85f, 1.00f);
+            col.offset = new Vector2(0f, 0.62f);
+
+            // Strictly orthogonal layering:
+            //   Back Blue Chair (tSort - 25) < White Table (tSort) < Seated Student elbows on table (tSort + 6) < Open Laptop (tSort + 14) < Front Blue Chair (tSort + 22)
+            float[] seatXs = { -0.76f, 0.76f };
+            Sprite[] seatedPair = { seatedLeftSp, seatedRightSp };
+            for (int i = 0; i < 2; i++)
+            {
+                SpawnLibrarySprite(parent, $"{name}_ChairBack_{i}", chairFrontSp,
+                    new Vector3(pos.x + seatXs[i], pos.y + 0.62f, 0f), 0.96f, tSort - 25);
+
+                var stGo = SpawnLibrarySprite(parent, $"{name}_SeatedStudent_{i}", seatedPair[i],
+                    new Vector3(pos.x + seatXs[i], pos.y + 1.12f, 0f), 1.04f, tSort + 6);
+                stGo.AddComponent<LibrarySeatedStudentIdle>().Configure(phase + i * 1.1f);
+
+                // Open straight laptop tucked slightly to the side/front of each seated student so face stays 100% clear
+                SpawnLibrarySprite(parent, $"{name}_Laptop_{i}", laptopSp,
+                    new Vector3(pos.x + seatXs[i] * 0.90f, pos.y + 0.86f, 0f), 0.72f, tSort + 14);
+            }
+            SpawnLibrarySprite(parent, $"{name}_ChairFront", chairBackSp,
+                new Vector3(pos.x + 0.72f, pos.y - 0.36f, 0f), 0.94f, tSort + 22);
+        }
+
+        static void SpawnEmptyStudyLaptopTable(
+            Transform parent, string name, string stationId, Vector3 pos,
+            Sprite tableSp, Sprite chairFrontSp, Sprite chairBackSp, Sprite laptopSp,
+            TMP_FontAsset labelFont, Sprite beaconDiscSp, LibraryInteriorController libCtrl)
+        {
+            int tSort = Mathf.RoundToInt(-pos.y * 100f);
+            var tableGo = SpawnLibrarySprite(parent, name, tableSp, pos, 1.12f, tSort);
+            var col = tableGo.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(2.85f, 1.00f);
+            col.offset = new Vector2(0f, 0.62f);
+
+            SpawnLibrarySprite(parent, $"{name}_ChairBackL", chairFrontSp, new Vector3(pos.x - 0.72f, pos.y + 0.62f, 0f), 0.96f, tSort - 25);
+            SpawnLibrarySprite(parent, $"{name}_ChairBackR", chairFrontSp, new Vector3(pos.x + 0.72f, pos.y + 0.62f, 0f), 0.96f, tSort - 25);
+            SpawnLibrarySprite(parent, $"{name}_Laptop", laptopSp, new Vector3(pos.x - 0.25f, pos.y + 0.95f, 0f), 0.86f, tSort + 12);
+            SpawnLibrarySprite(parent, $"{name}_ChairFront", chairBackSp, new Vector3(pos.x - 0.25f, pos.y - 0.36f, 0f), 0.94f, tSort + 22);
+
+            var trigGo = new GameObject($"Station_{name}");
+            trigGo.transform.SetParent(parent, false);
+            trigGo.transform.position = new Vector3(pos.x, pos.y + 0.55f, 0f);
+            var marker = CreateLibraryTargetMarker(trigGo.transform, new Vector3(0f, 2.05f, -0.05f), labelFont, "HỌC", beaconDiscSp);
+            var station = trigGo.AddComponent<LibraryInteractableStation>();
+            station.Configure(stationId, "Bàn tự học trống", LibraryStationKind.StudyLaptopTable, -1, libCtrl, marker);
+            var tCol = trigGo.AddComponent<BoxCollider2D>();
+            tCol.isTrigger = true;
+            tCol.size = new Vector2(3.8f, 3.0f);
+            AddLibraryWorldLabel(trigGo.transform, "Bàn tự học trống", labelFont, new Vector3(0f, 1.50f, 0f));
+            libCtrl.RegisterStation(station);
+        }
+
+        public static void CaptureLibraryScreenshotsBatch()
+        {
+            var scene = EditorSceneManager.OpenScene(CampusScenePath, OpenSceneMode.Single);
+            var cam = Object.FindAnyObjectByType<Camera>();
+            if (cam == null) { Debug.LogError("NO_CAMERA_FOR_LIB_SHOTS"); return; }
+
+            // Hide screen-space UI canvases temporarily so world shots show pure library interior
+            var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+            foreach (var c in canvases) c.enabled = false;
+
+            string outDir = @"C:\Users\Admin\.gemini\antigravity\brain\8cffa89e-64e0-4a87-a9ec-fd17cbe2f243\scratch";
+            Directory.CreateDirectory(outDir);
+
+            // Shot 1: Wide Library Interior overview (all 5 regions matching diagram)
+            cam.backgroundColor = new Color(0.12f, 0.16f, 0.21f, 1f);
+            cam.orthographicSize = 9.5f;
+            cam.transform.position = new Vector3(400f, 0.8f, -10f);
+            RenderCameraToPng(cam, 1440, 900, Path.Combine(outDir, "verify_lib_overview.png"));
+
+            // Shot 2: Close-up Center Study Tables (seated students + straight laptops + empty study table)
+            cam.orthographicSize = 4.6f;
+            cam.transform.position = new Vector3(400.2f, 0.4f, -10f);
+            RenderCameraToPng(cam, 1440, 900, Path.Combine(outDir, "verify_lib_tables.png"));
+
+            // Shot 3: Close-up Right Side (Top-Right straight PCs + Mid-Right Cô Thủ Thư + Bot-Right Exit)
+            cam.orthographicSize = 5.6f;
+            cam.transform.position = new Vector3(410.5f, 0.2f, -10f);
+            // Also spawn a sample centered speech bubble above Cô Thủ Thư to verify exact text centering!
+            var libCtrl = Object.FindAnyObjectByType<LibraryInteriorController>();
+            var counterSt = GameObject.Find("Station_LibrarianCounter")?.GetComponent<LibraryInteractableStation>();
+            var explorer = Object.FindAnyObjectByType<PlayerExplorer>();
+            if (libCtrl != null && counterSt != null && explorer != null)
+            {
+                libCtrl.HandleStationInteract(counterSt, explorer);
+                var tmps = libCtrl.GetComponentsInChildren<TextMeshPro>(true);
+                foreach (var t in tmps) t.ForceMeshUpdate(true, true);
+            }
+            RenderCameraToPng(cam, 1440, 900, Path.Combine(outDir, "verify_lib_right_bubble.png"));
+
+            Debug.Log("VERIFY_LIB_SCREENSHOTS_OK");
+        }
+
+        static void RenderCameraToPng(Camera cam, int w, int h, string path)
+        {
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            var prevTarget = cam.targetTexture;
+            var prevActive = RenderTexture.active;
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            cam.targetTexture = prevTarget;
+            RenderTexture.active = prevActive;
+            Object.DestroyImmediate(tex);
+            rt.Release();
+            Object.DestroyImmediate(rt);
+        }
     }
 
     /// <summary>
-    /// Đảm bảo các sprite vũ đạo Aerobic mới thêm vào Assets/Game/Resources/Minigames/Gym/dance-*.png
+    /// Đảm bảo các sprite vũ đạo Aerobic và nội thất Thư viện mới thêm vào Resources
     /// luôn tự động import ở chuẩn Sprite · Point · Uncompressed (48 PPU) ngay lần đầu mở Unity.
     /// </summary>
     sealed class GymDanceTexturePostprocessor : AssetPostprocessor
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith("Assets/Game/Resources/Minigames/Gym/dance-") || !assetPath.EndsWith(".png"))
+            bool isGymDance = assetPath.StartsWith("Assets/Game/Resources/Minigames/Gym/dance-") && assetPath.EndsWith(".png");
+            bool isLibrary = assetPath.StartsWith("Assets/Game/Resources/Library/") && assetPath.EndsWith(".png");
+            if (!isGymDance && !isLibrary)
                 return;
             var imp = assetImporter as TextureImporter;
             if (imp == null) return;
@@ -1363,6 +1808,21 @@ namespace HocKyDauTien.Game.Editor
             imp.mipmapEnabled = false;
             imp.alphaIsTransparency = true;
             imp.spritePixelsPerUnit = 48f;
+            if (isLibrary)
+            {
+                bool isTile = assetPath.EndsWith("lib-tile-floor.png") || assetPath.EndsWith("lib-wall-section.png");
+                imp.wrapMode = isTile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                if (!isTile && !assetPath.EndsWith("lib-held-book.png") && !assetPath.EndsWith("lib-flag-bunting.png"))
+                {
+                    var settings = new TextureImporterSettings();
+                    imp.ReadTextureSettings(settings);
+                    settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                    settings.spritePivot = assetPath.EndsWith("lib-npc-librarian.png")
+                        ? new Vector2(0.5f, 2f / 84f)
+                        : new Vector2(0.5f, 0f);
+                    imp.SetTextureSettings(settings);
+                }
+            }
         }
     }
 }
