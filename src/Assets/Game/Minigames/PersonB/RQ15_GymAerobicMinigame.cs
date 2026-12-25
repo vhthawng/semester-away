@@ -14,8 +14,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
     /// <summary>
     /// RQ-15: Nhà Thể Dục KHTN — Aerobic Dancing (Audition Style, Minimal UI).
     /// Đội hình cận cảnh 3 hàng x 5 sinh viên (= 15 người) hướng mặt về màn hình:
-    /// - Nhân vật chính ở giữa hàng đầu dùng đúng 1 trong 4 bộ 6 vũ đạo vẽ tay khớp kiểu tóc/giới tính người chơi đã tạo
-    ///   (Nam tóc cua · Nam tóc mềm · Nữ tóc bob · Nữ tóc dài).
+    /// - Nhân vật chính ở giữa hàng đầu dùng đúng 1 trong 4 bộ 9 tư thế (8 vũ đạo mới + 1 tư thế hụt nhịp giữ nguyên)
+    ///   khớp kiểu tóc/giới tính người chơi đã tạo (Nam tóc cua · Nam tóc mềm · Nữ tóc bob · Nữ tóc dài).
     /// - 14 bạn nhảy xung quanh trộn ngẫu nhiên 16 biến thể từ cả 4 khuôn mặt/kiểu tóc khác nhau.
     /// - Giao diện mũi tên & Beat Bar tối giản, phát trực tiếp Audio/aerobic-bgm.
     /// </summary>
@@ -38,6 +38,17 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         const int PlayerSlotIndex = 12; // Front row (row 2), center column (col 2)
         const int TotalRounds = 9;
         const int MaxArrows = 7;
+
+        const int PoseCount = 9;
+        const int PoseJog = 0;
+        const int PoseSquatDown = 1;
+        const int PoseFlexCheer = 2;
+        const int PosePointUp = 3;
+        const int PoseWaveLeft = 4;
+        const int PoseSaluteRight = 5;
+        const int PoseJazzOpen = 6;
+        const int PoseOohFlourish = 7;
+        const int PoseMiss = 8; // Preserved off-beat stumble pose
 
         // 0..3 are the 4 canonical player hairstyle/gender bases; 4..15 are diverse classmate variants across all 4 faces!
         static readonly string[] VariantPrefixes =
@@ -92,6 +103,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         float roundTimer;
         bool roundJudged;
         bool playerMissedThisRound;
+        int playerFinishPose = PoseJazzOpen;
         float burstTimer;
         float judgeFadeTimer;
         int lastBeatTick = -1;
@@ -113,8 +125,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         {
             for (int v = 0; v < VariantPrefixes.Length; v++)
             {
-                variantPoses[v] = new Sprite[6];
-                for (int p = 0; p < 6; p++)
+                variantPoses[v] = new Sprite[PoseCount];
+                for (int p = 0; p < PoseCount; p++)
                     variantPoses[v][p] = Resources.Load<Sprite>($"Minigames/Gym/{VariantPrefixes[v]}-{p}");
             }
 
@@ -157,7 +169,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             speakerLeftRt = PlaceProp(stageRoot, "SpeakerLeft", "Minigames/Gym/prop-speaker-mats", new Vector2(0.10f, 0.66f), new Vector2(106f, 124f));
             speakerRightRt = PlaceProp(stageRoot, "SpeakerRight", "Minigames/Gym/prop-speaker-mats", new Vector2(0.90f, 0.66f), new Vector2(106f, 124f));
 
-            // 2. CLOSE-UP 3x5 DANCING FORMATION (All 15 dancers including Player perform real 6-pose hand-drawn choreography!)
+            // 2. CLOSE-UP 3x5 DANCING FORMATION (All 15 dancers including Player perform real 8-pose choreography + preserved miss stumble!)
             float[] rowYs = { 0.525f, 0.388f, 0.240f };
             float[] colXs = { 0.17f, 0.335f, 0.50f, 0.665f, 0.83f };
             for (int r = 0; r < Rows; r++)
@@ -378,7 +390,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         {
             rng = new System.Random(Guid.NewGuid().GetHashCode());
 
-            // Player gets exact matching hand-drawn 6-pose dance character for their hairstyle & gender!
+            // Player gets exact matching 9-pose (8 dance + 1 miss) character for their hairstyle & gender!
             int playerVar = ResolvePlayerDanceVariant();
             dancerVariantIdx[PlayerSlotIndex] = playerVar;
 
@@ -422,8 +434,20 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         {
             if (dancerImgs[idx] == null) return;
             var bank = variantPoses[Mathf.Clamp(dancerVariantIdx[idx], 0, VariantPrefixes.Length - 1)];
-            var sp = bank != null ? bank[Mathf.Clamp(poseIdx, 0, 5)] : null;
+            var sp = bank != null ? bank[Mathf.Clamp(poseIdx, 0, PoseCount - 1)] : null;
             if (sp != null) dancerImgs[idx].sprite = sp;
+        }
+
+        static int PoseForDir(Dir dir)
+        {
+            switch (dir)
+            {
+                case Dir.Up: return PosePointUp;
+                case Dir.Down: return PoseSquatDown;
+                case Dir.Left: return PoseWaveLeft;
+                case Dir.Right: return PoseSaluteRight;
+                default: return PoseJog;
+            }
         }
 
         void ShowPlayerBubble(string text, Color textColor, float duration)
@@ -610,14 +634,14 @@ namespace HocKyDauTien.Game.Minigames.PersonB
                     {
                         arrowCursor++;
                         MinigameAudioController.EnsureInstance()?.PlayClick();
-                        SetDancerPose(PlayerSlotIndex, (int)pressed.Value + 1);
+                        SetDancerPose(PlayerSlotIndex, PoseForDir(pressed.Value));
                         LayoutArrows();
                     }
                     else
                     {
                         arrowCursor = 0;
                         MinigameAudioController.EnsureInstance()?.PlayFail();
-                        SetDancerPose(PlayerSlotIndex, 5);
+                        SetDancerPose(PlayerSlotIndex, PoseMiss);
                         LayoutArrows();
                     }
                 }
@@ -643,7 +667,11 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             }
         }
 
-        static readonly int[] ChoreoCycle = { 0, 3, 4, 2, 1, 3, 4, 1 };
+        static readonly int[] ChoreoCycle =
+        {
+            PoseJog, PoseWaveLeft, PoseSaluteRight, PoseSquatDown,
+            PoseFlexCheer, PosePointUp, PoseOohFlourish, PoseJazzOpen
+        };
 
         void AnimateDanceFormationOnBeat(int beatTick)
         {
@@ -652,9 +680,9 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             {
                 if (i == PlayerSlotIndex)
                 {
-                    if (playerMissedThisRound) SetDancerPose(i, 5);
-                    else if (roundJudged) SetDancerPose(i, burstTimer > 0f ? 1 : choreoPose);
-                    else if (arrowCursor == 0) SetDancerPose(i, (beatTick % 2 == 0) ? 0 : choreoPose);
+                    if (playerMissedThisRound) SetDancerPose(i, PoseMiss);
+                    else if (roundJudged) SetDancerPose(i, burstTimer > 0f ? playerFinishPose : choreoPose);
+                    else if (arrowCursor == 0) SetDancerPose(i, (beatTick % 2 == 0) ? PoseJog : choreoPose);
                 }
                 else
                 {
@@ -681,7 +709,8 @@ namespace HocKyDauTien.Game.Minigames.PersonB
                 successRounds++;
                 totalScore += basePts + Mathf.Min(60, (combo - 1) * 15);
                 burstTimer = 0.55f;
-                SetDancerPose(PlayerSlotIndex, 1);
+                playerFinishPose = basePts >= 150 ? PoseJazzOpen : (basePts >= 110 ? PoseFlexCheer : PoseOohFlourish);
+                SetDancerPose(PlayerSlotIndex, playerFinishPose);
                 MinigameAudioController.EnsureInstance()?.PlaySuccess();
                 if (combo >= 3)
                     ShowPlayerBubble($"Combo x{combo}!", new Color(0.12f, 0.50f, 0.22f, 1f), 0.90f);
@@ -689,7 +718,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             else
             {
                 combo = 0;
-                SetDancerPose(PlayerSlotIndex, 5);
+                SetDancerPose(PlayerSlotIndex, PoseMiss);
                 MinigameAudioController.EnsureInstance()?.PlayFail();
                 ShowPlayerBubble("Ối lệch nhịp!", new Color(0.75f, 0.16f, 0.14f, 1f), 1.0f);
             }

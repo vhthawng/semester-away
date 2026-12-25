@@ -1343,4 +1343,26 @@ namespace HocKyDauTien.Game.Editor
             AddWorldLabel(go.transform, shortLabel, labelFont, new Vector3(0f, 1.35f, 0f));
         }
     }
+
+    /// <summary>
+    /// Đảm bảo các sprite vũ đạo Aerobic mới thêm vào Assets/Game/Resources/Minigames/Gym/dance-*.png
+    /// luôn tự động import ở chuẩn Sprite · Point · Uncompressed (48 PPU) ngay lần đầu mở Unity.
+    /// </summary>
+    sealed class GymDanceTexturePostprocessor : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith("Assets/Game/Resources/Minigames/Gym/dance-") || !assetPath.EndsWith(".png"))
+                return;
+            var imp = assetImporter as TextureImporter;
+            if (imp == null) return;
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.filterMode = FilterMode.Point;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.mipmapEnabled = false;
+            imp.alphaIsTransparency = true;
+            imp.spritePixelsPerUnit = 48f;
+        }
+    }
 }
