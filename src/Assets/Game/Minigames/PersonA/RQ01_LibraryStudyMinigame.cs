@@ -299,7 +299,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             BuildKeyboardKeyLabels(stage, bodyBold);
         }
 
-        static void BuildKeyboardKeyLabels(RectTransform stage, TMP_FontAsset font)
+        internal static void BuildKeyboardKeyLabels(RectTransform stage, TMP_FontAsset font)
         {
             var layer = new GameObject("KeyboardKeyLabels", typeof(RectTransform));
             layer.transform.SetParent(stage, false);
@@ -579,7 +579,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         }
 
         // Exact pixel-matched mapping onto q1-library-stage.png's 5-row perspective keyboard (440x248 -> 1120x700)
-        static Vector2 KeyGridToStagePos(int row, int col, int colsInRow)
+        internal static Vector2 KeyGridToStagePos(int row, int col, int colsInRow)
         {
             float t0 = row / 5f;
             float yMid440 = 158f + row * 9f + 3.5f;
@@ -594,7 +594,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             return new Vector2(sx, sy);
         }
 
-        static bool TryMapCharToQwertyKey(char ch, out int row, out int col, out int colsInRow, out bool isSpace)
+        internal static bool TryMapCharToQwertyKey(char ch, out int row, out int col, out int colsInRow, out bool isSpace)
         {
             if (ch == ' ')
             {

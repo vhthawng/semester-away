@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Text;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
@@ -9,84 +11,169 @@ using HocKyDauTien.Game.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Random = UnityEngine.Random;
 
 namespace HocKyDauTien.Game.Minigames.PersonA
 {
     /// <summary>
-    /// RQ-04: Đăng ký Tín chỉ (1st-person Library Laptop — HCMUS Portal).
-    /// Uses the same 32-bit library desk &amp; laptop backdrop as RQ-01 (no overlaid hands).
-    /// Phase 1: Credentials are pre-filled; spam the Đăng nhập button (Click / Space / Enter / F5) to push through portal congestion.
-    /// Phase 2: HCMUS Portal course registration table with 20 courses and 5 randomly assigned target courses while seats drop continuously.
-    /// Completing locks RQ-04 for 60 in-game days (2 months) and unlocks those 5 courses inside RQ-03.
+    /// RQ-04: Bàn Săn Tín Chỉ (1120x700 Full-Bleed — Papers, Please style 3-zone desk + 100% authentic HCMUS Portal).
+    /// - Left prop: Handwritten Sticky Plan Note (rq04-desk-note) with 5 random target courses (Priority + Backup class/shift).
+    /// - Center laptop: Authentic 1-column HCMUS Portal UI with Login Timing Wave (429 lockout on overload), Search Code input,
+    ///   Dept Filter tabs (Tất cả/CSC/MTH/BAA/Khác), Batch Selection + Real Save Delay & Errors (40/40, Trùng lịch, 504 Timeout),
+    ///   and "Vét Slot 39/40" comeback mechanic so the player always has a fair, exciting clutch recovery.
+    /// - Right prop: Student Smartphone (rq04-desk-phone) with live class group chat alerts & interactive Wi-Fi <-> 4G Hotspot toggle.
+    /// Completing saves 5 registered courses into SaveSlotData (unlocking RQ-03 with 60-day cooldown).
     /// </summary>
     public sealed class RQ04_CourseRegistrationMinigame : MinigameBase
     {
         const string PreFilledUsername = "24120001";
         const string PreFilledPasswordMask = "••••••••••";
-        const float LagDrainPerSecond = 16.0f;
-        const float LagSpamGain = 12.5f;
-        const float SelectionDurationSeconds = 40.0f;
-        const float KeyFlashDuration = 0.14f;
         const int RequiredTargets = 5;
+        const int MaxCapacity = 40;
+        const float KeyFlashDuration = 0.14f;
         const float StageWidth = 1120f;
         const float StageHeight = 700f;
 
-        enum Phase { Intro, LoginSpam, CourseSelection, Result }
+        static readonly string[] AllShifts =
+        {
+            "T2 Sáng", "T2 Chiều",
+            "T3 Sáng", "T3 Chiều",
+            "T4 Sáng", "T4 Chiều",
+            "T5 Sáng", "T5 Chiều",
+            "T6 Sáng", "T6 Chiều"
+        };
+
+        enum Phase { Intro, LoginTiming, CourseSelection, Result }
+        enum DeptFilter { All, CSC, MTH, BAA, Other }
+
+        sealed class TargetPlanEntry
+        {
+            public CourseSpec spec;
+            public string priorityClassCode;
+            public string priorityShift;
+            public string backupClassCode;
+            public string backupShift;
+            public bool vetTriggered;
+            public float vetPendingTimer;
+            public TextMeshProUGUI lineText;
+        }
 
         sealed class CourseRowUi
         {
             public CourseSpec spec;
+            public string classCode;
+            public string shiftName;
+            public bool isTarget;
+            public bool isPriorityClass;
+
             public GameObject rowGo;
             public Image bgImg;
             public TextMeshProUGUI codeTxt;
             public TextMeshProUGUI nameTxt;
+            public TextMeshProUGUI classShiftTxt;
             public TextMeshProUGUI seatsTxt;
             public Button selectBtn;
             public Image selectBtnImg;
             public TextMeshProUGUI selectBtnTxt;
-            public float seatsFloat;
+
+            public float openSeatsFloat;
             public float drainRate;
-            public bool isTarget;
+            public bool pendingSelected;
             public bool registered;
+            public float vetFlashTimer;
         }
 
         MinigameStageShell shell;
 
-        // Keyboard highlight over the 5-row QWERTY keyboard (matching RQ-01)
+        // Keyboard highlight & visuals
         Image keyHighlightImg;
         RectTransform keyHighlightRt;
         float keyFlashTimer;
 
-        // Phase 1 UI (HCMUS Portal – Đăng nhập)
+        // Desk Left Prop: Handwritten Plan Note
+        Image deskNoteImg;
+        readonly List<TargetPlanEntry> targetPlans = new List<TargetPlanEntry>(RequiredTargets);
+
+        // Desk Right Prop: Smartphone Group Chat + Wi-Fi/4G Hotspot
+        Image deskPhoneImg;
+        TextMeshProUGUI phoneNetBadgeText;
+        TextMeshProUGUI phoneDataText;
+        Image phoneDataFillImg;
+        Button phoneToggle4GBtn;
+        Image phoneToggle4GBg;
+        TextMeshProUGUI phoneToggle4GLabel;
+        readonly TextMeshProUGUI[] phoneChatLines = new TextMeshProUGUI[3];
+        readonly Image[] phoneChatBubbles = new Image[3];
+        readonly List<string> chatHistory = new List<string>(8);
+
+        // Phase 1 UI (HCMUS Portal — Canh nhịp Đăng nhập)
         GameObject loginPanel;
         TextMeshProUGUI loginStatusText;
+        RectTransform timingGreenZoneRt;
+        RectTransform timingCursorRt;
         Image lagBarFill;
         TextMeshProUGUI lagBarPercentText;
         Button loginSubmitButton;
         RectTransform loginSubmitBtnRt;
         float loginBtnBounceTimer;
 
-        // Phase 2 UI (HCMUS Portal – Đăng Ký Học Phần)
+        // Phase 2 UI (HCMUS Portal — Đăng Ký Học Phần)
         GameObject courseListPanel;
+        TextMeshProUGUI portalProgressText;
+        TextMeshProUGUI portalNetText;
         TextMeshProUGUI portalOnlineText;
-        TextMeshProUGUI selectionSummaryLineText;
-        TextMeshProUGUI targetCoursesLineText;
+        TextMeshProUGUI searchDisplayText;
+        Image searchBoxBg;
+        readonly Button[] deptTabBtns = new Button[5];
+        readonly Image[] deptTabBgs = new Image[5];
+        readonly TextMeshProUGUI[] deptTabLabels = new TextMeshProUGUI[5];
+
         TextMeshProUGUI footerFeedbackText;
-        TextMeshProUGUI footerProgressBadgeText;
+        Button saveResultsBtn;
+        Image saveResultsBtnImg;
+        TextMeshProUGUI saveResultsBtnLabel;
+        Button refreshF5Btn;
         ScrollRect coursesScrollRect;
-        readonly List<CourseRowUi> courseRows = new List<CourseRowUi>(20);
-        readonly HashSet<string> targetCourseIdSet = new HashSet<string>();
+
+        readonly List<CourseRowUi> courseRows = new List<CourseRowUi>(32);
+        readonly Dictionary<string, TargetPlanEntry> planByCourseId = new Dictionary<string, TargetPlanEntry>();
         readonly List<string> registeredTargetOrder = new List<string>(RequiredTargets);
+        readonly Dictionary<string, string> savedClassByCourseId = new Dictionary<string, string>();
+        readonly Dictionary<string, string> savedShiftByCourseId = new Dictionary<string, string>();
 
         Phase phase;
-        float lagProgress;
-        float selectionTimeLeft;
+        DeptFilter activeDept = DeptFilter.All;
+        string searchQuery = "";
+        float caretBlinkTimer;
+
+        // Network & timing state
+        bool using4G;
+        float data4GPercent = 100f;
+        bool wifiOutageActive;
+        float wifiOutageTimer;
+        float nextOutageCooldown = 14f;
+
+        // Phase 1 state
+        float timingPhase;
+        float timingCursorNorm = 0.5f;
+        float loginProgress;
+        float loginLockoutTimer;
+        int lastLoginSpamFrame = -1;
+
+        // Phase 2 save & pacing state
+        bool savingInProgress;
+        float saveDelayTimer;
+        bool hotAlertSent;
+        float elapsedInSelection;
         float onlineJitterTimer;
         float feedbackResetTimer;
         int currentOnlineCount = 4912;
-        int lastLoginSpamFrame = -1;
+        int priorityRegisteredCount;
+        int errorCount;
+
         MinigameResult pendingResult;
 
+        // Verifier hooks (preserve 100% compatibility with MemberBB2Verifier & PersonAMvpVerifier)
         public int TotalCourseCount => CourseCatalog.AllCourses.Length;
         public int RequiredTargetCount => RequiredTargets;
         public bool IsInCourseListPhase => phase == Phase.CourseSelection;
@@ -114,17 +201,13 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 shell.StageBackground.preserveAspect = false;
             }
 
-            // Clean compact Esc button (no header banner or clutter!)
-            var escBtn = UiFactory.CreateCozyButton("BtnExitCourseReg", stage, "Esc",
-                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.1f, true);
-            var escRt = escBtn.GetComponent<RectTransform>();
-            escRt.anchorMin = new Vector2(0.91f, 0.92f);
-            escRt.anchorMax = new Vector2(0.985f, 0.98f);
-            escRt.offsetMin = Vector2.zero;
-            escRt.offsetMax = Vector2.zero;
-            escBtn.onClick.AddListener(CancelMinigame);
+            // 1. Left Desk Prop: Handwritten Sticky Plan Note
+            BuildDeskNoteUi(stage, bodyFont, bodyBold, roundedSp);
 
-            // 1. Laptop screen viewport framed flush inside q1-library-stage.png bezel (x=98..342, y=18..142 on 440x248)
+            // 2. Right Desk Prop: Student Smartphone (Group Chat + Wi-Fi/4G Toggle)
+            BuildDeskPhoneUi(stage, bodyFont, bodyBold, roundedSp);
+
+            // 3. Center Laptop Viewport flush inside q1-library-stage.png screen bezel
             var screenGo = new GameObject("PortalLaptopScreen", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             screenGo.transform.SetParent(stage, false);
             var screenRt = screenGo.GetComponent<RectTransform>();
@@ -137,14 +220,171 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             BuildLoginPhaseUi(screenRt, bodyFont, bodyBold, roundedSp);
             BuildCourseSelectionUi(screenRt, bodyFont, bodyBold, roundedSp);
 
-            // 2. Active keycap flash highlight + crisp QWERTY keyboard labels
+            // 4. Shared QWERTY Keyboard Labels + Keycap Flash Highlight
             keyHighlightImg = UiFactory.CreatePanel("ActiveKeyHighlight", stage, new Color(0.28f, 0.92f, 0.48f, 0f), null, false);
             keyHighlightRt = keyHighlightImg.rectTransform;
             keyHighlightRt.anchorMin = keyHighlightRt.anchorMax = new Vector2(0.5f, 0.5f);
-            keyHighlightRt.anchoredPosition = KeyGridToStagePos(4, 5, 11);
+            keyHighlightRt.anchoredPosition = RQ01_LibraryStudyMinigame.KeyGridToStagePos(4, 5, 11);
             keyHighlightRt.sizeDelta = new Vector2(228f, 21f);
+            RQ01_LibraryStudyMinigame.BuildKeyboardKeyLabels(stage, bodyBold);
 
-            BuildKeyboardKeyLabels(stage, bodyBold);
+            // 5. Compact Esc Button top-right cleanly above Smartphone
+            var escBtn = UiFactory.CreateCozyButton("BtnExitCourseReg", stage, "Esc",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.1f, true);
+            var escRt = escBtn.GetComponent<RectTransform>();
+            escRt.anchorMin = new Vector2(0.915f, 0.922f);
+            escRt.anchorMax = new Vector2(0.986f, 0.978f);
+            escRt.offsetMin = Vector2.zero;
+            escRt.offsetMax = Vector2.zero;
+            escBtn.onClick.AddListener(CancelMinigame);
+        }
+
+        void BuildDeskNoteUi(RectTransform stage, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold, Sprite roundedSp)
+        {
+            Sprite noteSp = Resources.Load<Sprite>("Minigames/CourseReg/rq04-desk-note");
+            deskNoteImg = UiFactory.CreatePanel("DeskNotePanel", stage,
+                noteSp != null ? Color.white : new Color(0.99f, 0.96f, 0.78f, 1f),
+                noteSp ?? roundedSp, false);
+            deskNoteImg.preserveAspect = false;
+            var rt = deskNoteImg.rectTransform;
+            rt.anchorMin = new Vector2(0.008f, 0.372f);
+            rt.anchorMax = new Vector2(0.214f, 0.935f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            var title = UiFactory.CreateText("NoteHeader", deskNoteImg.transform, "KẾ HOẠCH ĐKHP",
+                bodyBold, 12.5f, new Color(0.44f, 0.24f, 0.08f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
+            title.rectTransform.anchorMin = new Vector2(0.08f, 0.745f);
+            title.rectTransform.anchorMax = new Vector2(0.92f, 0.810f);
+            title.rectTransform.offsetMin = Vector2.zero;
+            title.rectTransform.offsetMax = Vector2.zero;
+
+            targetPlans.Clear();
+            const float topY = 0.732f;
+            const float stepY = 0.125f;
+            for (int i = 0; i < RequiredTargets; i++)
+            {
+                float yMax = topY - i * stepY;
+                float yMin = yMax - 0.118f;
+                var lineTxt = UiFactory.CreateText($"TargetNoteLine_{i}", deskNoteImg.transform, "",
+                    bodyBold, 10.2f, new Color(0.18f, 0.16f, 0.14f, 1f), TextAlignmentOptions.TopLeft);
+                lineTxt.richText = true;
+                lineTxt.lineSpacing = 2f;
+                lineTxt.rectTransform.anchorMin = new Vector2(0.085f, yMin);
+                lineTxt.rectTransform.anchorMax = new Vector2(0.92f, yMax);
+                lineTxt.rectTransform.offsetMin = Vector2.zero;
+                lineTxt.rectTransform.offsetMax = Vector2.zero;
+                targetPlans.Add(new TargetPlanEntry { lineText = lineTxt });
+            }
+        }
+
+        void BuildDeskPhoneUi(RectTransform stage, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold, Sprite roundedSp)
+        {
+            Sprite phoneSp = Resources.Load<Sprite>("Minigames/CourseReg/rq04-desk-phone");
+            deskPhoneImg = UiFactory.CreatePanel("DeskPhonePanel", stage,
+                phoneSp != null ? Color.white : new Color(0.14f, 0.16f, 0.22f, 1f),
+                phoneSp ?? roundedSp, false);
+            deskPhoneImg.preserveAspect = false;
+            var rt = deskPhoneImg.rectTransform;
+            rt.anchorMin = new Vector2(0.790f, 0.295f);
+            rt.anchorMax = new Vector2(0.986f, 0.895f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            var viewportGo = new GameObject("PhoneScreenViewport", typeof(RectTransform), typeof(RectMask2D));
+            viewportGo.transform.SetParent(deskPhoneImg.transform, false);
+            var vpRt = viewportGo.GetComponent<RectTransform>();
+            vpRt.anchorMin = new Vector2(0.085f, 0.065f);
+            vpRt.anchorMax = new Vector2(0.905f, 0.915f);
+            vpRt.offsetMin = Vector2.zero;
+            vpRt.offsetMax = Vector2.zero;
+
+            // Top status bar
+            var bar = UiFactory.CreatePanel("PhoneTopBar", vpRt, new Color(0.12f, 0.16f, 0.24f, 1f), null, false);
+            bar.rectTransform.anchorMin = new Vector2(0f, 0.885f);
+            bar.rectTransform.anchorMax = new Vector2(1f, 1f);
+            bar.rectTransform.offsetMin = Vector2.zero;
+            bar.rectTransform.offsetMax = Vector2.zero;
+
+            var groupTxt = UiFactory.CreateText("GroupTitle", bar.transform, "Nhóm KHTN-24",
+                bodyBold, 10.5f, new Color(0.90f, 0.94f, 1f, 1f), TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            groupTxt.rectTransform.anchorMin = new Vector2(0.06f, 0f);
+            groupTxt.rectTransform.anchorMax = new Vector2(0.62f, 1f);
+            groupTxt.rectTransform.offsetMin = Vector2.zero;
+            groupTxt.rectTransform.offsetMax = Vector2.zero;
+
+            phoneNetBadgeText = UiFactory.CreateText("PhoneNetBadge", bar.transform, "Wi-Fi",
+                bodyBold, 10f, new Color(0.46f, 0.94f, 0.62f, 1f), TextAlignmentOptions.MidlineRight, FontStyles.Bold);
+            phoneNetBadgeText.rectTransform.anchorMin = new Vector2(0.60f, 0f);
+            phoneNetBadgeText.rectTransform.anchorMax = new Vector2(0.94f, 1f);
+            phoneNetBadgeText.rectTransform.offsetMin = Vector2.zero;
+            phoneNetBadgeText.rectTransform.offsetMax = Vector2.zero;
+
+            // 3 Compact Group Chat Bubbles
+            const float chatTop = 0.865f;
+            const float chatStep = 0.195f;
+            for (int i = 0; i < 3; i++)
+            {
+                float yMax = chatTop - i * chatStep;
+                float yMin = yMax - 0.180f;
+                var bubble = UiFactory.CreatePanel($"ChatBubble_{i}", vpRt, new Color(0.18f, 0.23f, 0.32f, 0.96f), roundedSp, false);
+                bubble.rectTransform.anchorMin = new Vector2(0.05f, yMin);
+                bubble.rectTransform.anchorMax = new Vector2(0.95f, yMax);
+                bubble.rectTransform.offsetMin = Vector2.zero;
+                bubble.rectTransform.offsetMax = Vector2.zero;
+                phoneChatBubbles[i] = bubble;
+
+                var cTxt = UiFactory.CreateText($"Msg_{i}", bubble.transform, "",
+                    bodyFont, 9.6f, new Color(0.92f, 0.95f, 0.99f, 1f), TextAlignmentOptions.MidlineLeft);
+                cTxt.richText = true;
+                cTxt.enableAutoSizing = true;
+                cTxt.fontSizeMin = 8f;
+                cTxt.fontSizeMax = 10f;
+                UiFactory.StretchFill(cTxt.rectTransform, 6f, 3f, 6f, 3f);
+                phoneChatLines[i] = cTxt;
+            }
+
+            // Bottom 4G Hotspot Toggle + Data Gauge
+            var controlCard = UiFactory.CreatePanel("PhoneNetControls", vpRt, new Color(0.13f, 0.17f, 0.25f, 1f), roundedSp, false);
+            controlCard.rectTransform.anchorMin = new Vector2(0.05f, 0.02f);
+            controlCard.rectTransform.anchorMax = new Vector2(0.95f, 0.255f);
+            controlCard.rectTransform.offsetMin = Vector2.zero;
+            controlCard.rectTransform.offsetMax = Vector2.zero;
+
+            phoneDataText = UiFactory.CreateText("DataLabel", controlCard.transform, "Data 4G: 100%",
+                bodyBold, 9.5f, new Color(0.76f, 0.88f, 0.98f, 1f), TextAlignmentOptions.MidlineLeft);
+            phoneDataText.rectTransform.anchorMin = new Vector2(0.06f, 0.72f);
+            phoneDataText.rectTransform.anchorMax = new Vector2(0.94f, 0.96f);
+            phoneDataText.rectTransform.offsetMin = Vector2.zero;
+            phoneDataText.rectTransform.offsetMax = Vector2.zero;
+
+            var dTrack = UiFactory.CreatePanel("DataTrack", controlCard.transform, new Color(0.06f, 0.08f, 0.12f, 1f), roundedSp, false);
+            dTrack.rectTransform.anchorMin = new Vector2(0.06f, 0.56f);
+            dTrack.rectTransform.anchorMax = new Vector2(0.94f, 0.70f);
+            dTrack.rectTransform.offsetMin = Vector2.zero;
+            dTrack.rectTransform.offsetMax = Vector2.zero;
+
+            phoneDataFillImg = UiFactory.CreatePanel("DataFill", dTrack.transform, new Color(0.24f, 0.76f, 0.96f, 1f), roundedSp, false);
+            phoneDataFillImg.rectTransform.anchorMin = Vector2.zero;
+            phoneDataFillImg.rectTransform.anchorMax = Vector2.one;
+            phoneDataFillImg.rectTransform.offsetMin = Vector2.zero;
+            phoneDataFillImg.rectTransform.offsetMax = Vector2.zero;
+
+            phoneToggle4GBg = UiFactory.CreatePanel("BtnToggle4G", controlCard.transform, new Color(0.22f, 0.44f, 0.76f, 1f), roundedSp, true);
+            phoneToggle4GBg.rectTransform.anchorMin = new Vector2(0.06f, 0.08f);
+            phoneToggle4GBg.rectTransform.anchorMax = new Vector2(0.94f, 0.48f);
+            phoneToggle4GBg.rectTransform.offsetMin = Vector2.zero;
+            phoneToggle4GBg.rectTransform.offsetMax = Vector2.zero;
+            phoneToggle4GBtn = phoneToggle4GBg.gameObject.AddComponent<Button>();
+            phoneToggle4GBtn.targetGraphic = phoneToggle4GBg;
+            phoneToggle4GBtn.onClick.AddListener(ToggleHotspot4G);
+
+            phoneToggle4GLabel = UiFactory.CreateText("Toggle4GLabel", phoneToggle4GBg.transform, "BẬT 4G HOTSPOT [TAB]",
+                bodyBold, 10f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            phoneToggle4GLabel.enableAutoSizing = true;
+            phoneToggle4GLabel.fontSizeMin = 8.5f;
+            phoneToggle4GLabel.fontSizeMax = 10.5f;
+            UiFactory.StretchFill(phoneToggle4GLabel.rectTransform, 4f, 2f, 4f, 2f);
         }
 
         void BuildLoginPhaseUi(Transform parent, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold, Sprite roundedSp)
@@ -153,75 +393,92 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             loginPanel.transform.SetParent(parent, false);
             UiFactory.StretchFill(loginPanel.GetComponent<RectTransform>());
 
-            // Clean minimal HCMUS Portal header + light neutral backdrop (no fake links/checkbox clutter!)
             var bg = UiFactory.CreatePanel("LoginBg", loginPanel.transform, new Color(0.92f, 0.94f, 0.96f, 1f), null, false);
             UiFactory.StretchFill(bg.rectTransform);
 
             var topBar = UiFactory.CreatePanel("MaroonHeaderBg", loginPanel.transform, new Color(0.50f, 0.09f, 0.15f, 1f), null, false);
-            topBar.rectTransform.anchorMin = new Vector2(0f, 0.84f);
+            topBar.rectTransform.anchorMin = new Vector2(0f, 0.85f);
             topBar.rectTransform.anchorMax = new Vector2(1f, 1f);
             topBar.rectTransform.offsetMin = Vector2.zero;
             topBar.rectTransform.offsetMax = Vector2.zero;
 
-            var portalTitle = UiFactory.CreateText("PortalLoginTitle", topBar.transform, "HCMUS Portal · Đăng nhập",
-                bodyBold, 15f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            var portalTitle = UiFactory.CreateText("PortalLoginTitle", topBar.transform, "HCMUS Portal · Đăng nhập ĐKHP",
+                bodyBold, 14.5f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
             UiFactory.StretchFill(portalTitle.rectTransform);
 
-            // Clean centered Login Card (spacious, readable, zero redundant text)
             var formCard = UiFactory.CreatePanel("LoginFormCard", loginPanel.transform, Color.white, roundedSp, false);
-            formCard.rectTransform.anchorMin = new Vector2(0.14f, 0.10f);
-            formCard.rectTransform.anchorMax = new Vector2(0.86f, 0.78f);
+            formCard.rectTransform.anchorMin = new Vector2(0.09f, 0.08f);
+            formCard.rectTransform.anchorMax = new Vector2(0.91f, 0.80f);
             formCard.rectTransform.offsetMin = Vector2.zero;
             formCard.rectTransform.offsetMax = Vector2.zero;
 
             CreatePrefilledFieldBox(formCard.transform, "PrefilledUsername", $"MSSV: {PreFilledUsername}", bodyBold,
-                new Vector2(0.06f, 0.72f), new Vector2(0.56f, 0.90f));
+                new Vector2(0.05f, 0.75f), new Vector2(0.54f, 0.92f));
             CreatePrefilledFieldBox(formCard.transform, "PrefilledPassword", $"MK: {PreFilledPasswordMask}", bodyBold,
-                new Vector2(0.58f, 0.72f), new Vector2(0.94f, 0.90f));
+                new Vector2(0.56f, 0.75f), new Vector2(0.95f, 0.92f));
 
             loginStatusText = UiFactory.CreateText("LoginStatusText", formCard.transform,
-                "Cổng đang nghẽn (4,912 SV)",
-                bodyBold, 11.5f, new Color(0.74f, 0.16f, 0.14f, 1f), TextAlignmentOptions.Center);
-            loginStatusText.rectTransform.anchorMin = new Vector2(0.06f, 0.54f);
-            loginStatusText.rectTransform.anchorMax = new Vector2(0.94f, 0.69f);
+                "Canh kim vào VÙNG XANH để vào cổng!",
+                bodyBold, 11.5f, new Color(0.14f, 0.36f, 0.62f, 1f), TextAlignmentOptions.Center);
+            loginStatusText.rectTransform.anchorMin = new Vector2(0.05f, 0.58f);
+            loginStatusText.rectTransform.anchorMax = new Vector2(0.95f, 0.72f);
             loginStatusText.rectTransform.offsetMin = Vector2.zero;
             loginStatusText.rectTransform.offsetMax = Vector2.zero;
 
-            var lagTrack = UiFactory.CreatePanel("LagBarTrack", formCard.transform, new Color(0.15f, 0.19f, 0.25f, 1f), roundedSp, false);
-            lagTrack.rectTransform.anchorMin = new Vector2(0.06f, 0.34f);
-            lagTrack.rectTransform.anchorMax = new Vector2(0.94f, 0.52f);
+            // Timing Wave Bar (Red overload ends + Center Green open window + Sliding needle)
+            var timingTrack = UiFactory.CreatePanel("TimingWaveTrack", formCard.transform, new Color(0.76f, 0.22f, 0.20f, 1f), roundedSp, false);
+            timingTrack.rectTransform.anchorMin = new Vector2(0.05f, 0.41f);
+            timingTrack.rectTransform.anchorMax = new Vector2(0.95f, 0.55f);
+            timingTrack.rectTransform.offsetMin = Vector2.zero;
+            timingTrack.rectTransform.offsetMax = Vector2.zero;
+
+            var greenZone = UiFactory.CreatePanel("TimingGreenZone", timingTrack.transform, new Color(0.18f, 0.72f, 0.38f, 1f), roundedSp, false);
+            timingGreenZoneRt = greenZone.rectTransform;
+            timingGreenZoneRt.anchorMin = new Vector2(0.34f, 0.08f);
+            timingGreenZoneRt.anchorMax = new Vector2(0.66f, 0.92f);
+            timingGreenZoneRt.offsetMin = Vector2.zero;
+            timingGreenZoneRt.offsetMax = Vector2.zero;
+
+            var gzTxt = UiFactory.CreateText("ZoneTxt", greenZone.transform, "LUỒNG THOÁNG",
+                bodyBold, 9.5f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(gzTxt.rectTransform);
+
+            var cursor = UiFactory.CreatePanel("TimingCursor", timingTrack.transform, new Color(1f, 0.96f, 0.55f, 1f), null, false);
+            timingCursorRt = cursor.rectTransform;
+            timingCursorRt.anchorMin = new Vector2(0.5f, 0f);
+            timingCursorRt.anchorMax = new Vector2(0.5f, 1f);
+            timingCursorRt.sizeDelta = new Vector2(6f, 6f);
+
+            // Progress Track
+            var lagTrack = UiFactory.CreatePanel("LagBarTrack", formCard.transform, new Color(0.16f, 0.20f, 0.27f, 1f), roundedSp, false);
+            lagTrack.rectTransform.anchorMin = new Vector2(0.05f, 0.25f);
+            lagTrack.rectTransform.anchorMax = new Vector2(0.95f, 0.37f);
             lagTrack.rectTransform.offsetMin = Vector2.zero;
             lagTrack.rectTransform.offsetMax = Vector2.zero;
 
             lagBarFill = UiFactory.CreatePanel("LagBarFill", lagTrack.transform, new Color(0.20f, 0.56f, 0.84f, 1f), roundedSp, false);
             lagBarFill.rectTransform.anchorMin = Vector2.zero;
-            lagBarFill.rectTransform.anchorMax = new Vector2(0.12f, 1f);
+            lagBarFill.rectTransform.anchorMax = new Vector2(0.10f, 1f);
             lagBarFill.rectTransform.offsetMin = new Vector2(2f, 2f);
             lagBarFill.rectTransform.offsetMax = new Vector2(-2f, -2f);
 
-            lagBarPercentText = UiFactory.CreateText("LagPct", lagTrack.transform, "12%",
-                bodyBold, 12f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            lagBarPercentText = UiFactory.CreateText("LagPct", lagTrack.transform, "ĐANG VÀO PORTAL: 0%",
+                bodyBold, 11f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
             UiFactory.StretchFill(lagBarPercentText.rectTransform);
 
-            var btnImg = UiFactory.CreatePanel("BtnLoginSubmit", formCard.transform, new Color(0.15f, 0.42f, 0.72f, 1f), roundedSp, true);
+            var btnImg = UiFactory.CreatePanel("BtnLoginSubmit", formCard.transform, new Color(0.14f, 0.42f, 0.74f, 1f), roundedSp, true);
             loginSubmitBtnRt = btnImg.rectTransform;
-            loginSubmitBtnRt.anchorMin = new Vector2(0.22f, 0.08f);
-            loginSubmitBtnRt.anchorMax = new Vector2(0.78f, 0.28f);
+            loginSubmitBtnRt.anchorMin = new Vector2(0.20f, 0.04f);
+            loginSubmitBtnRt.anchorMax = new Vector2(0.80f, 0.21f);
             loginSubmitBtnRt.offsetMin = Vector2.zero;
             loginSubmitBtnRt.offsetMax = Vector2.zero;
 
             loginSubmitButton = btnImg.gameObject.AddComponent<Button>();
             loginSubmitButton.targetGraphic = btnImg;
-            var btnColors = loginSubmitButton.colors;
-            btnColors.normalColor = Color.white;
-            btnColors.highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
-            btnColors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
-            btnColors.selectedColor = Color.white;
-            loginSubmitButton.colors = btnColors;
-            loginSubmitButton.onClick.AddListener(HandleLoginSpamPressed);
+            loginSubmitButton.onClick.AddListener(HandleLoginTimingPressed);
 
             var btnTxt = UiFactory.CreateText("Label", btnImg.transform, "ĐĂNG NHẬP [SPACE]",
-                bodyBold, 13f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+                bodyBold, 12.5f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
             UiFactory.StretchFill(btnTxt.rectTransform, 6f, 2f, 6f, 2f);
         }
 
@@ -235,8 +492,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             inner.rectTransform.offsetMax = Vector2.zero;
 
             var txt = UiFactory.CreateText("Value", inner.transform, value,
-                font, 11.5f, new Color(0.12f, 0.18f, 0.28f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(txt.rectTransform, 6f, 0f, 6f, 0f);
+                font, 11f, new Color(0.12f, 0.18f, 0.28f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(txt.rectTransform, 4f, 0f, 4f, 0f);
         }
 
         void BuildCourseSelectionUi(Transform parent, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold, Sprite roundedSp)
@@ -248,60 +505,123 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             var panelBg = UiFactory.CreatePanel("CoursePanelBg", courseListPanel.transform, Color.white, null, false);
             UiFactory.StretchFill(panelBg.rectTransform);
 
-            // Clean full-width maroon top bar (timer + progress + online count, NO fake sidebar!)
+            // 1. Authentic HCMUS Maroon Header
             var topBar = UiFactory.CreatePanel("PortalTopBar", courseListPanel.transform, new Color(0.48f, 0.08f, 0.14f, 1f), null, false);
-            topBar.rectTransform.anchorMin = new Vector2(0f, 0.875f);
+            topBar.rectTransform.anchorMin = new Vector2(0f, 0.87f);
             topBar.rectTransform.anchorMax = new Vector2(1f, 1f);
             topBar.rectTransform.offsetMin = Vector2.zero;
             topBar.rectTransform.offsetMax = Vector2.zero;
 
-            selectionSummaryLineText = UiFactory.CreateText("SummaryLine", topBar.transform, "00:40 · 0/5 môn",
-                bodyBold, 13.5f, Color.white, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-            selectionSummaryLineText.richText = true;
-            selectionSummaryLineText.rectTransform.anchorMin = new Vector2(0.03f, 0f);
-            selectionSummaryLineText.rectTransform.anchorMax = new Vector2(0.62f, 1f);
-            selectionSummaryLineText.rectTransform.offsetMin = Vector2.zero;
-            selectionSummaryLineText.rectTransform.offsetMax = Vector2.zero;
+            portalProgressText = UiFactory.CreateText("PortalProgress", topBar.transform, "HCMUS Portal · ĐKHP · Chốt: 0/5",
+                bodyBold, 12.5f, Color.white, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            portalProgressText.richText = true;
+            portalProgressText.rectTransform.anchorMin = new Vector2(0.025f, 0f);
+            portalProgressText.rectTransform.anchorMax = new Vector2(0.60f, 1f);
+            portalProgressText.rectTransform.offsetMin = Vector2.zero;
+            portalProgressText.rectTransform.offsetMax = Vector2.zero;
 
-            portalOnlineText = UiFactory.CreateText("OnlineCount", topBar.transform, "4,912 SV",
-                bodyBold, 11.5f, new Color(0.68f, 1f, 0.76f, 1f), TextAlignmentOptions.MidlineRight);
-            portalOnlineText.rectTransform.anchorMin = new Vector2(0.62f, 0f);
-            portalOnlineText.rectTransform.anchorMax = new Vector2(0.97f, 1f);
+            portalNetText = UiFactory.CreateText("PortalNet", topBar.transform, "Wi-Fi",
+                bodyBold, 11f, new Color(0.55f, 0.98f, 0.68f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
+            portalNetText.rectTransform.anchorMin = new Vector2(0.60f, 0f);
+            portalNetText.rectTransform.anchorMax = new Vector2(0.76f, 1f);
+            portalNetText.rectTransform.offsetMin = Vector2.zero;
+            portalNetText.rectTransform.offsetMax = Vector2.zero;
+
+            portalOnlineText = UiFactory.CreateText("OnlineCount", topBar.transform, "● 4,912 SV",
+                bodyBold, 11f, new Color(0.92f, 0.96f, 0.98f, 1f), TextAlignmentOptions.MidlineRight);
+            portalOnlineText.rectTransform.anchorMin = new Vector2(0.76f, 0f);
+            portalOnlineText.rectTransform.anchorMax = new Vector2(0.975f, 1f);
             portalOnlineText.rectTransform.offsetMin = Vector2.zero;
             portalOnlineText.rectTransform.offsetMax = Vector2.zero;
 
-            // Compact target courses strip (single clean light-gold bar — easy to scan!)
-            var infoBox = UiFactory.CreatePanel("InfoBanner", courseListPanel.transform, new Color(0.96f, 0.97f, 0.99f, 1f), null, false);
-            infoBox.rectTransform.anchorMin = new Vector2(0f, 0.745f);
-            infoBox.rectTransform.anchorMax = new Vector2(1f, 0.875f);
-            infoBox.rectTransform.offsetMin = Vector2.zero;
-            infoBox.rectTransform.offsetMax = Vector2.zero;
+            // 2. Search Code Bar + Department Filter Tabs
+            var filterStrip = UiFactory.CreatePanel("FilterStrip", courseListPanel.transform, new Color(0.95f, 0.96f, 0.98f, 1f), null, false);
+            filterStrip.rectTransform.anchorMin = new Vector2(0f, 0.742f);
+            filterStrip.rectTransform.anchorMax = new Vector2(1f, 0.87f);
+            filterStrip.rectTransform.offsetMin = Vector2.zero;
+            filterStrip.rectTransform.offsetMax = Vector2.zero;
 
-            targetCoursesLineText = UiFactory.CreateText("TargetsLine", infoBox.transform, "",
-                bodyBold, 10.5f, new Color(0.16f, 0.22f, 0.30f, 1f), TextAlignmentOptions.MidlineLeft);
-            targetCoursesLineText.richText = true;
-            targetCoursesLineText.rectTransform.anchorMin = new Vector2(0.025f, 0.05f);
-            targetCoursesLineText.rectTransform.anchorMax = new Vector2(0.975f, 0.95f);
-            targetCoursesLineText.rectTransform.offsetMin = Vector2.zero;
-            targetCoursesLineText.rectTransform.offsetMax = Vector2.zero;
+            searchBoxBg = UiFactory.CreatePanel("SearchBoxBg", filterStrip.transform, Color.white, roundedSp, true);
+            searchBoxBg.rectTransform.anchorMin = new Vector2(0.015f, 0.14f);
+            searchBoxBg.rectTransform.anchorMax = new Vector2(0.395f, 0.86f);
+            searchBoxBg.rectTransform.offsetMin = Vector2.zero;
+            searchBoxBg.rectTransform.offsetMax = Vector2.zero;
+            var sBtn = searchBoxBg.gameObject.AddComponent<Button>();
+            sBtn.targetGraphic = searchBoxBg;
+            sBtn.onClick.AddListener(() => ShowPortalFeedback("Gõ trực tiếp bàn phím để lọc mã môn!", new Color(0.16f, 0.40f, 0.72f, 1f)));
 
-            // Clean full-width Table Header
-            var tableHeader = UiFactory.CreatePanel("TableHeader", courseListPanel.transform, new Color(0.90f, 0.92f, 0.95f, 1f), null, false);
+            searchDisplayText = UiFactory.CreateText("SearchQuery", searchBoxBg.transform, "Gõ mã HP...",
+                bodyBold, 11f, new Color(0.46f, 0.50f, 0.58f, 1f), TextAlignmentOptions.MidlineLeft);
+            searchDisplayText.rectTransform.anchorMin = new Vector2(0.05f, 0f);
+            searchDisplayText.rectTransform.anchorMax = new Vector2(0.84f, 1f);
+            searchDisplayText.rectTransform.offsetMin = Vector2.zero;
+            searchDisplayText.rectTransform.offsetMax = Vector2.zero;
+
+            var clearBg = UiFactory.CreatePanel("BtnClearSearch", searchBoxBg.transform, new Color(0.88f, 0.90f, 0.94f, 1f), roundedSp, true);
+            clearBg.rectTransform.anchorMin = new Vector2(0.85f, 0.14f);
+            clearBg.rectTransform.anchorMax = new Vector2(0.97f, 0.86f);
+            clearBg.rectTransform.offsetMin = Vector2.zero;
+            clearBg.rectTransform.offsetMax = Vector2.zero;
+            var clearBtn = clearBg.gameObject.AddComponent<Button>();
+            clearBtn.targetGraphic = clearBg;
+            clearBtn.onClick.AddListener(() =>
+            {
+                searchQuery = "";
+                RefreshFilterAndRowsVisibility();
+            });
+            var clearTxt = UiFactory.CreateText("X", clearBg.transform, "×", bodyBold, 12f, new Color(0.26f, 0.30f, 0.38f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(clearTxt.rectTransform);
+
+            string[] tabLabels = { "Tất cả", "CSC", "MTH", "BAA", "Khác" };
+            const float tabsLeft = 0.410f;
+            const float tabWidth = 0.112f;
+            for (int t = 0; t < 5; t++)
+            {
+                int capturedIdx = t;
+                float x0 = tabsLeft + t * (tabWidth + 0.005f);
+                var tabBg = UiFactory.CreatePanel($"Tab_{tabLabels[t]}", filterStrip.transform, Color.white, roundedSp, true);
+                tabBg.rectTransform.anchorMin = new Vector2(x0, 0.14f);
+                tabBg.rectTransform.anchorMax = new Vector2(x0 + tabWidth, 0.86f);
+                tabBg.rectTransform.offsetMin = Vector2.zero;
+                tabBg.rectTransform.offsetMax = Vector2.zero;
+
+                var tabBtn = tabBg.gameObject.AddComponent<Button>();
+                tabBtn.targetGraphic = tabBg;
+                tabBtn.onClick.AddListener(() =>
+                {
+                    MinigameAudioController.EnsureInstance()?.PlayClick();
+                    activeDept = (DeptFilter)capturedIdx;
+                    RefreshDeptTabVisuals();
+                    RefreshFilterAndRowsVisibility();
+                });
+
+                var tabTxt = UiFactory.CreateText("Txt", tabBg.transform, tabLabels[t],
+                    bodyBold, 10.5f, new Color(0.20f, 0.24f, 0.32f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
+                UiFactory.StretchFill(tabTxt.rectTransform, 2f, 0f, 2f, 0f);
+
+                deptTabBtns[t] = tabBtn;
+                deptTabBgs[t] = tabBg;
+                deptTabLabels[t] = tabTxt;
+            }
+
+            // 3. Authentic Portal Table Header
+            var tableHeader = UiFactory.CreatePanel("TableHeader", courseListPanel.transform, new Color(0.89f, 0.91f, 0.95f, 1f), null, false);
             tableHeader.rectTransform.anchorMin = new Vector2(0f, 0.665f);
-            tableHeader.rectTransform.anchorMax = new Vector2(1f, 0.745f);
+            tableHeader.rectTransform.anchorMax = new Vector2(1f, 0.742f);
             tableHeader.rectTransform.offsetMin = Vector2.zero;
             tableHeader.rectTransform.offsetMax = Vector2.zero;
 
-            CreateTableHeaderCell(tableHeader.transform, "Mã HP", bodyBold, 0.025f, 0.20f, TextAlignmentOptions.MidlineLeft);
-            CreateTableHeaderCell(tableHeader.transform, "Tên học phần", bodyBold, 0.21f, 0.72f, TextAlignmentOptions.MidlineLeft);
-            CreateTableHeaderCell(tableHeader.transform, "Slot", bodyBold, 0.73f, 0.86f, TextAlignmentOptions.Center);
-            CreateTableHeaderCell(tableHeader.transform, "Chọn", bodyBold, 0.87f, 0.98f, TextAlignmentOptions.Center);
+            CreateTableHeaderCell(tableHeader.transform, "Mã HP", bodyBold, 0.02f, 0.175f, TextAlignmentOptions.MidlineLeft);
+            CreateTableHeaderCell(tableHeader.transform, "Tên học phần", bodyBold, 0.18f, 0.54f, TextAlignmentOptions.MidlineLeft);
+            CreateTableHeaderCell(tableHeader.transform, "Lớp · Ca", bodyBold, 0.545f, 0.78f, TextAlignmentOptions.MidlineLeft);
+            CreateTableHeaderCell(tableHeader.transform, "SL", bodyBold, 0.785f, 0.89f, TextAlignmentOptions.Center);
+            CreateTableHeaderCell(tableHeader.transform, "Chọn", bodyBold, 0.895f, 0.985f, TextAlignmentOptions.Center);
 
-            // Spacious ScrollRect filling the bottom 66% of the screen (no bloated footer!)
+            // 4. Scrollable Portal Course Rows
             var scrollGo = new GameObject("CoursesScroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
             scrollGo.transform.SetParent(courseListPanel.transform, false);
             var sRt = scrollGo.GetComponent<RectTransform>();
-            sRt.anchorMin = new Vector2(0f, 0.01f);
+            sRt.anchorMin = new Vector2(0f, 0.142f);
             sRt.anchorMax = new Vector2(1f, 0.662f);
             sRt.offsetMin = Vector2.zero;
             sRt.offsetMax = Vector2.zero;
@@ -322,7 +642,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             cRt.sizeDelta = Vector2.zero;
 
             var vlg = content.GetComponent<VerticalLayoutGroup>();
-            vlg.spacing = 2f;
+            vlg.spacing = 1f;
             vlg.padding = new RectOffset(0, 0, 2, 4);
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
@@ -337,84 +657,135 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             coursesScrollRect.content = cRt;
             coursesScrollRect.horizontal = false;
             coursesScrollRect.vertical = true;
-            coursesScrollRect.scrollSensitivity = 32f;
+            coursesScrollRect.scrollSensitivity = 34f;
 
+            // Build reusable row container reference
             courseRows.Clear();
+            // Create max pool rows (20 courses + up to 5 backup target rows = 25 rows)
             var all = CourseCatalog.AllCourses;
-            for (int i = 0; i < all.Length; i++)
+            for (int i = 0; i < all.Length + RequiredTargets; i++)
             {
-                CourseSpec spec = all[i];
-                var rowBg = UiFactory.CreatePanel($"CourseRow_{spec.courseId}", cRt, Color.white, null, false);
-                rowBg.rectTransform.sizeDelta = new Vector2(0f, 30f);
+                var rowBg = UiFactory.CreatePanel($"CourseRow_{i}", cRt, Color.white, null, false);
+                rowBg.rectTransform.sizeDelta = new Vector2(0f, 29f);
                 var rowLe = rowBg.gameObject.AddComponent<LayoutElement>();
-                rowLe.minHeight = 30f;
-                rowLe.preferredHeight = 30f;
+                rowLe.minHeight = 29f;
+                rowLe.preferredHeight = 29f;
 
-                var divider = UiFactory.CreatePanel("Divider", rowBg.transform, new Color(0.89f, 0.91f, 0.94f, 1f), null, false);
+                var divider = UiFactory.CreatePanel("Divider", rowBg.transform, new Color(0.90f, 0.92f, 0.95f, 1f), null, false);
                 divider.rectTransform.anchorMin = new Vector2(0f, 0f);
                 divider.rectTransform.anchorMax = new Vector2(1f, 0.04f);
                 divider.rectTransform.offsetMin = Vector2.zero;
                 divider.rectTransform.offsetMax = Vector2.zero;
 
-                var codeTxt = UiFactory.CreateText("Code", rowBg.transform, spec.courseCode,
-                    bodyBold, 11f, new Color(0.18f, 0.22f, 0.28f, 1f), TextAlignmentOptions.MidlineLeft);
-                codeTxt.rectTransform.anchorMin = new Vector2(0.025f, 0.04f);
-                codeTxt.rectTransform.anchorMax = new Vector2(0.20f, 0.98f);
+                var codeTxt = UiFactory.CreateText("Code", rowBg.transform, "",
+                    bodyBold, 10.5f, new Color(0.18f, 0.22f, 0.28f, 1f), TextAlignmentOptions.MidlineLeft);
+                codeTxt.rectTransform.anchorMin = new Vector2(0.02f, 0.04f);
+                codeTxt.rectTransform.anchorMax = new Vector2(0.175f, 0.98f);
                 codeTxt.rectTransform.offsetMin = Vector2.zero;
                 codeTxt.rectTransform.offsetMax = Vector2.zero;
 
-                var nameTxt = UiFactory.CreateText("CourseName", rowBg.transform, spec.courseName,
-                    bodyFont, 11f, new Color(0.14f, 0.18f, 0.24f, 1f), TextAlignmentOptions.MidlineLeft);
+                var nameTxt = UiFactory.CreateText("CourseName", rowBg.transform, "",
+                    bodyFont, 10.5f, new Color(0.14f, 0.18f, 0.24f, 1f), TextAlignmentOptions.MidlineLeft);
                 nameTxt.overflowMode = TextOverflowModes.Ellipsis;
                 nameTxt.textWrappingMode = TextWrappingModes.NoWrap;
-                nameTxt.rectTransform.anchorMin = new Vector2(0.21f, 0.04f);
-                nameTxt.rectTransform.anchorMax = new Vector2(0.72f, 0.98f);
+                nameTxt.rectTransform.anchorMin = new Vector2(0.18f, 0.04f);
+                nameTxt.rectTransform.anchorMax = new Vector2(0.54f, 0.98f);
                 nameTxt.rectTransform.offsetMin = Vector2.zero;
                 nameTxt.rectTransform.offsetMax = Vector2.zero;
 
+                var classShiftTxt = UiFactory.CreateText("ClassShift", rowBg.transform, "",
+                    bodyFont, 10f, new Color(0.22f, 0.28f, 0.36f, 1f), TextAlignmentOptions.MidlineLeft);
+                classShiftTxt.overflowMode = TextOverflowModes.Ellipsis;
+                classShiftTxt.textWrappingMode = TextWrappingModes.NoWrap;
+                classShiftTxt.rectTransform.anchorMin = new Vector2(0.545f, 0.04f);
+                classShiftTxt.rectTransform.anchorMax = new Vector2(0.78f, 0.98f);
+                classShiftTxt.rectTransform.offsetMin = Vector2.zero;
+                classShiftTxt.rectTransform.offsetMax = Vector2.zero;
+
                 var seatsTxt = UiFactory.CreateText("Seats", rowBg.transform, "25/40",
-                    bodyBold, 10.8f, new Color(0.18f, 0.44f, 0.24f, 1f), TextAlignmentOptions.Center);
-                seatsTxt.rectTransform.anchorMin = new Vector2(0.73f, 0.04f);
-                seatsTxt.rectTransform.anchorMax = new Vector2(0.86f, 0.98f);
+                    bodyBold, 10.5f, new Color(0.18f, 0.44f, 0.24f, 1f), TextAlignmentOptions.Center);
+                seatsTxt.rectTransform.anchorMin = new Vector2(0.785f, 0.04f);
+                seatsTxt.rectTransform.anchorMax = new Vector2(0.89f, 0.98f);
                 seatsTxt.rectTransform.offsetMin = Vector2.zero;
                 seatsTxt.rectTransform.offsetMax = Vector2.zero;
 
-                // Generous, crisp clickable checkbox button
                 var checkBorder = UiFactory.CreatePanel("BtnRegBorder", rowBg.transform, new Color(0.42f, 0.50f, 0.62f, 1f), null, false);
-                checkBorder.rectTransform.anchorMin = checkBorder.rectTransform.anchorMax = new Vector2(0.925f, 0.52f);
-                checkBorder.rectTransform.sizeDelta = new Vector2(20f, 20f);
+                checkBorder.rectTransform.anchorMin = checkBorder.rectTransform.anchorMax = new Vector2(0.94f, 0.52f);
+                checkBorder.rectTransform.sizeDelta = new Vector2(19f, 19f);
                 checkBorder.rectTransform.anchoredPosition = Vector2.zero;
 
                 var btnImg = UiFactory.CreatePanel("BtnReg", checkBorder.transform, Color.white, null, true);
                 UiFactory.StretchFill(btnImg.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
                 var btn = btnImg.gameObject.AddComponent<Button>();
                 btn.targetGraphic = btnImg;
-                var cb = btn.colors;
-                cb.normalColor = Color.white;
-                cb.highlightedColor = new Color(0.88f, 0.95f, 1f, 1f);
-                cb.pressedColor = new Color(0.74f, 0.86f, 0.98f, 1f);
-                cb.disabledColor = new Color(0.86f, 0.88f, 0.90f, 1f);
-                btn.colors = cb;
 
                 var btnTxt = UiFactory.CreateText("Mark", btnImg.transform, "",
-                    bodyBold, 11.5f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+                    bodyBold, 11f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
                 UiFactory.StretchFill(btnTxt.rectTransform);
 
                 var row = new CourseRowUi
                 {
-                    spec = spec,
                     rowGo = rowBg.gameObject,
                     bgImg = rowBg,
                     codeTxt = codeTxt,
                     nameTxt = nameTxt,
+                    classShiftTxt = classShiftTxt,
                     seatsTxt = seatsTxt,
                     selectBtn = btn,
                     selectBtnImg = btnImg,
                     selectBtnTxt = btnTxt
                 };
-                btn.onClick.AddListener(() => HandleCourseRegisterClicked(row));
+                btn.onClick.AddListener(() => HandleCourseCheckToggled(row));
                 courseRows.Add(row);
             }
+
+            // 5. Authentic Portal Footer Bar (Status feedback + F5 + Lưu kết quả)
+            var footer = UiFactory.CreatePanel("PortalFooterBar", courseListPanel.transform, new Color(0.93f, 0.95f, 0.98f, 1f), null, false);
+            footer.rectTransform.anchorMin = Vector2.zero;
+            footer.rectTransform.anchorMax = new Vector2(1f, 0.142f);
+            footer.rectTransform.offsetMin = Vector2.zero;
+            footer.rectTransform.offsetMax = Vector2.zero;
+
+            var topBorder = UiFactory.CreatePanel("FooterTopBorder", footer.transform, new Color(0.80f, 0.84f, 0.90f, 1f), null, false);
+            topBorder.rectTransform.anchorMin = new Vector2(0f, 0.96f);
+            topBorder.rectTransform.anchorMax = Vector2.one;
+            topBorder.rectTransform.offsetMin = Vector2.zero;
+            topBorder.rectTransform.offsetMax = Vector2.zero;
+
+            footerFeedbackText = UiFactory.CreateText("FooterFeedback", footer.transform,
+                "Tích chọn theo giấy note rồi bấm Lưu kết quả", bodyBold, 10.5f,
+                new Color(0.24f, 0.28f, 0.36f, 1f), TextAlignmentOptions.MidlineLeft);
+            footerFeedbackText.enableAutoSizing = true;
+            footerFeedbackText.fontSizeMin = 9f;
+            footerFeedbackText.fontSizeMax = 11f;
+            footerFeedbackText.rectTransform.anchorMin = new Vector2(0.02f, 0.04f);
+            footerFeedbackText.rectTransform.anchorMax = new Vector2(0.60f, 0.94f);
+            footerFeedbackText.rectTransform.offsetMin = Vector2.zero;
+            footerFeedbackText.rectTransform.offsetMax = Vector2.zero;
+
+            var f5Img = UiFactory.CreatePanel("BtnF5", footer.transform, new Color(0.82f, 0.86f, 0.92f, 1f), roundedSp, true);
+            f5Img.rectTransform.anchorMin = new Vector2(0.61f, 0.14f);
+            f5Img.rectTransform.anchorMax = new Vector2(0.69f, 0.86f);
+            f5Img.rectTransform.offsetMin = Vector2.zero;
+            f5Img.rectTransform.offsetMax = Vector2.zero;
+            refreshF5Btn = f5Img.gameObject.AddComponent<Button>();
+            refreshF5Btn.targetGraphic = f5Img;
+            refreshF5Btn.onClick.AddListener(HandleRefreshF5);
+            var f5Txt = UiFactory.CreateText("Label", f5Img.transform, "F5", bodyBold, 11f, new Color(0.16f, 0.22f, 0.32f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(f5Txt.rectTransform);
+
+            saveResultsBtnImg = UiFactory.CreatePanel("BtnSaveResults", footer.transform, new Color(0.13f, 0.42f, 0.74f, 1f), roundedSp, true);
+            saveResultsBtnImg.rectTransform.anchorMin = new Vector2(0.705f, 0.14f);
+            saveResultsBtnImg.rectTransform.anchorMax = new Vector2(0.985f, 0.86f);
+            saveResultsBtnImg.rectTransform.offsetMin = Vector2.zero;
+            saveResultsBtnImg.rectTransform.offsetMax = Vector2.zero;
+            saveResultsBtn = saveResultsBtnImg.gameObject.AddComponent<Button>();
+            saveResultsBtn.targetGraphic = saveResultsBtnImg;
+            saveResultsBtn.onClick.AddListener(BeginSavePendingSelection);
+
+            saveResultsBtnLabel = UiFactory.CreateText("Label", saveResultsBtnImg.transform, "Lưu kết quả (0)",
+                bodyBold, 11.5f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(saveResultsBtnLabel.rectTransform, 4f, 2f, 4f, 2f);
 
             courseListPanel.SetActive(false);
         }
@@ -423,183 +794,308 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             float xMin, float xMax, TextAlignmentOptions align)
         {
             var txt = UiFactory.CreateText("Hdr_" + label, parent, label,
-                font, 11f, new Color(0.16f, 0.20f, 0.26f, 1f), align, FontStyles.Bold);
+                font, 10.5f, new Color(0.16f, 0.20f, 0.26f, 1f), align, FontStyles.Bold);
             txt.rectTransform.anchorMin = new Vector2(xMin, 0f);
             txt.rectTransform.anchorMax = new Vector2(xMax, 1f);
             txt.rectTransform.offsetMin = Vector2.zero;
             txt.rectTransform.offsetMax = Vector2.zero;
         }
 
-        static void BuildKeyboardKeyLabels(RectTransform stage, TMP_FontAsset font)
-        {
-            var layer = new GameObject("KeyboardKeyLabels", typeof(RectTransform));
-            layer.transform.SetParent(stage, false);
-            UiFactory.StretchFill(layer.GetComponent<RectTransform>());
-
-            string[] row0 = { "`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "BS" };
-            string[] row1 = { "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[" };
-            string[] row2 = { "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "ENT" };
-            string[] row3 = { "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/", "'" };
-
-            for (int c = 0; c < row0.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row0[c], KeyGridToStagePos(0, c, row0.Length), row0[c].Length > 1 ? 10.5f : 12.2f, 46f);
-            for (int c = 0; c < row1.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row1[c], KeyGridToStagePos(1, c, row1.Length), 12.2f, 48f);
-            for (int c = 0; c < row2.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row2[c], KeyGridToStagePos(2, c, row2.Length), row2[c].Length > 1 ? 10.5f : 12.2f, 48f);
-            for (int c = 0; c < row3.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row3[c], KeyGridToStagePos(3, c, row3.Length), 12.2f, 50f);
-
-            float[] botFracs = { 0.07f, 0.205f, 0.50f, 0.795f, 0.93f };
-            string[] botLabels = { "CTRL", "ALT", "SPACE", "ALT", "FN" };
-            float[] botWidths = { 68f, 60f, 228f, 60f, 68f };
-            for (int i = 0; i < botLabels.Length; i++)
-            {
-                Vector2 pos = BottomRowFracToStagePos(botFracs[i]);
-                SpawnKeyLabel(layer.transform, font, botLabels[i], pos, botLabels[i] == "SPACE" ? 11.5f : 9.8f, botWidths[i]);
-            }
-        }
-
-        static void SpawnKeyLabel(Transform parent, TMP_FontAsset font, string label, Vector2 stagePos, float fontSize, float boxWidth)
-        {
-            var txt = UiFactory.CreateText("Key_" + label, parent, label, font, fontSize,
-                new Color(0.88f, 0.92f, 0.96f, 0.95f), TextAlignmentOptions.Center, FontStyles.Bold);
-            txt.raycastTarget = false;
-            txt.rectTransform.anchorMin = txt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            txt.rectTransform.anchoredPosition = stagePos;
-            txt.rectTransform.sizeDelta = new Vector2(boxWidth, 22f);
-        }
-
-        static Vector2 KeyGridToStagePos(int row, int col, int colsInRow)
-        {
-            float t0 = row / 5f;
-            float yMid440 = 158f + row * 9f + 3.5f;
-            float lx0 = 106f - t0 * 18f;
-            float rx0 = 334f + t0 * 18f;
-            float xMid440 = row == 4
-                ? 220f
-                : lx0 + (col + 0.5f) * (rx0 - lx0) / Mathf.Max(1, colsInRow);
-
-            float sx = (xMid440 - 220f) * (StageWidth / 440f);
-            float sy = (124f - yMid440) * (StageHeight / 248f);
-            return new Vector2(sx, sy);
-        }
-
-        static Vector2 BottomRowFracToStagePos(float frac)
-        {
-            const float t0 = 4f / 5f;
-            float yMid440 = 158f + 4f * 9f + 3.5f;
-            float lx0 = 106f - t0 * 18f;
-            float rx0 = 334f + t0 * 18f;
-            float xMid440 = lx0 + frac * (rx0 - lx0);
-            return new Vector2((xMid440 - 220f) * (StageWidth / 440f), (124f - yMid440) * (StageHeight / 248f));
-        }
-
-        void FlashKeyboardKey(int row, int col, int colsInRow, bool isSpace)
-        {
-            if (keyHighlightRt == null || keyHighlightImg == null) return;
-            keyHighlightRt.anchoredPosition = isSpace
-                ? KeyGridToStagePos(4, 5, 11)
-                : KeyGridToStagePos(row, col, colsInRow);
-            keyHighlightRt.sizeDelta = isSpace ? new Vector2(228f, 21f) : new Vector2(46f, 21f);
-            keyHighlightImg.color = new Color(0.28f, 0.92f, 0.48f, 0.80f);
-            keyFlashTimer = KeyFlashDuration;
-        }
-
         public void EnterCourseSelectionForTesting()
         {
             if (!IsRunning) return;
             if (shell != null && shell.IsIntroVisible) shell.HideIntro();
-            EnsureRandomTargetsInitialized();
+            EnsureSessionInitialized();
             EnterCourseSelectionPhase();
+        }
+
+        public void PrepareShowcaseForTesting(bool courseSelectionPhase = true, string sampleFilter = "CSC")
+        {
+            if (!IsRunning) return;
+            if (shell != null && shell.IsIntroVisible) shell.HideIntro();
+            EnsureSessionInitialized();
+            if (!courseSelectionPhase)
+            {
+                BeginLoginTimingPhase();
+                timingCursorNorm = 0.50f;
+                loginProgress = 58f;
+                RefreshLoginTimingUi();
+                return;
+            }
+            EnterCourseSelectionPhase();
+            searchQuery = sampleFilter ?? "";
+            if (courseRows.Count > 0 && courseRows[0].isTarget)
+            {
+                var r0 = courseRows[0];
+                r0.registered = true;
+                registeredTargetOrder.Add(r0.spec.courseId);
+                savedClassByCourseId[r0.spec.courseId] = r0.classCode;
+                savedShiftByCourseId[r0.spec.courseId] = r0.shiftName;
+                priorityRegisteredCount = 1;
+            }
+            PushPhoneMessage("<color=#FFD966><b>Lớp:</b></color> Nhanh tay chốt lớp ưu tiên trước kẻo full!", isUrgent: false);
+            RefreshDeskNoteUi();
+            RefreshPhoneUi();
+            RefreshFilterAndRowsVisibility();
+            RefreshCourseListUi();
         }
 
         public void CompleteForTesting()
         {
             if (!IsRunning) return;
-            EnsureRandomTargetsInitialized();
+            EnsureSessionInitialized();
             registeredTargetOrder.Clear();
-            for (int i = 0; i < courseRows.Count; i++)
+            priorityRegisteredCount = 0;
+            foreach (var plan in targetPlans)
             {
-                if (courseRows[i].isTarget)
-                {
-                    courseRows[i].registered = true;
-                    registeredTargetOrder.Add(courseRows[i].spec.courseId);
-                }
+                if (plan.spec == null) continue;
+                registeredTargetOrder.Add(plan.spec.courseId);
+                savedClassByCourseId[plan.spec.courseId] = plan.priorityClassCode;
+                savedShiftByCourseId[plan.spec.courseId] = plan.priorityShift;
+                priorityRegisteredCount++;
             }
-            FinishRegistration(won: true);
+            FinishRegistration();
             shell?.ConfirmResultForTesting();
         }
 
         protected override void OnMinigameStart(RepeatableQuestDataSO questData)
         {
-            EnsureRandomTargetsInitialized();
+            EnsureSessionInitialized();
 
             phase = Phase.Intro;
-            lagProgress = 12f;
-            selectionTimeLeft = SelectionDurationSeconds;
+            using4G = false;
+            data4GPercent = 100f;
+            wifiOutageActive = false;
+            wifiOutageTimer = 0f;
+            nextOutageCooldown = Random.Range(14f, 20f);
+            savingInProgress = false;
+            hotAlertSent = false;
+            elapsedInSelection = 0f;
+            searchQuery = "";
+            activeDept = DeptFilter.All;
+            loginProgress = 0f;
+            loginLockoutTimer = 0f;
+            timingPhase = 0f;
             feedbackResetTimer = 0f;
             keyFlashTimer = 0f;
             loginBtnBounceTimer = 0f;
+            errorCount = 0;
+            priorityRegisteredCount = 0;
             registeredTargetOrder.Clear();
+            savedClassByCourseId.Clear();
+            savedShiftByCourseId.Clear();
+
+            chatHistory.Clear();
+            PushPhoneMessage("<b>Bí thư:</b> Cổng sắp mở rồi đó, canh vạch xanh bấm Đăng nhập!", false);
+            PushPhoneMessage("<b>Bạn cùng phòng:</b> Wi-Fi thư viện lag thì bật <b>4G Hotspot</b> nha!", false);
 
             if (keyHighlightImg != null) keyHighlightImg.color = new Color(0.28f, 0.92f, 0.48f, 0f);
             if (loginPanel != null) loginPanel.SetActive(true);
             if (courseListPanel != null) courseListPanel.SetActive(false);
-            RefreshLoginSpamUi();
+
+            RefreshDeskNoteUi();
+            RefreshPhoneUi();
+            RefreshLoginTimingUi();
 
             shell.ShowIntro(
-                "ĐĂNG KÝ TÍN CHỈ · HCMUS PORTAL",
-                "• <b>Pha 1:</b> Spam <b>Đăng nhập</b> (Click / Space) vượt nghẽn mạng\n" +
-                "• <b>Pha 2:</b> Tích đủ <b>5 môn đánh dấu (*)</b> trước khi hết chỗ",
-                BeginLoginSpamPhase);
+                "BÀN SĂN TÍN CHỈ · HCMUS PORTAL",
+                "• <b>Pha 1:</b> Canh kim vào vùng xanh để <b>Đăng nhập</b> (spam bừa sẽ bị khóa 429)\n" +
+                "• <b>Pha 2:</b> Xem <b>Giấy Note</b> bên trái → gõ mã/lọc khoa → tích chọn & bấm <b>Lưu kết quả</b>\n" +
+                "• <b>Mẹo:</b> Theo dõi <b>Điện thoại</b> bên phải để xoay <b>4G</b> khi rớt Wi-Fi & <b>Vét Slot</b>!",
+                BeginLoginTimingPhase);
         }
 
-        void EnsureRandomTargetsInitialized()
+        void EnsureSessionInitialized()
         {
-            targetCourseIdSet.Clear();
-            var picked = CourseCatalog.PickRandomTargetCourseIds(RequiredTargets);
-            for (int i = 0; i < picked.Count; i++)
-                targetCourseIdSet.Add(picked[i]);
+            planByCourseId.Clear();
+            var pickedIds = CourseCatalog.PickRandomTargetCourseIds(RequiredTargets);
+            var targetSet = new HashSet<string>(pickedIds);
+
+            // Shuffle 10 weekly shifts so all 5 Priority classes NEVER conflict with each other
+            var shifts = new List<string>(AllShifts);
+            for (int i = shifts.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (shifts[i], shifts[j]) = (shifts[j], shifts[i]);
+            }
+
+            for (int i = 0; i < RequiredTargets; i++)
+            {
+                var spec = CourseCatalog.FindById(pickedIds[i]);
+                string dept = GetDeptPrefix(spec != null ? spec.courseCode : "CSC10001");
+                string priCode = $"24{dept}1";
+                string bakCode = $"24{dept}2";
+                string priShift = shifts[i];
+                // Backup shifts: 3 safe distinct shifts, 2 intentionally overlapping another priority shift for tactical awareness
+                string bakShift = i < 3 ? shifts[5 + i] : shifts[(i + 1) % 3];
+
+                var entry = targetPlans[i];
+                entry.spec = spec;
+                entry.priorityClassCode = priCode;
+                entry.priorityShift = priShift;
+                entry.backupClassCode = bakCode;
+                entry.backupShift = bakShift;
+                entry.vetTriggered = false;
+                entry.vetPendingTimer = 0f;
+                if (spec != null)
+                    planByCourseId[spec.courseId] = entry;
+            }
+
+            // Populate scrollable course row pool: targets appear in two classes (Priority + Backup), non-targets in 1 class
+            var builtSpecs = new List<(CourseSpec spec, string cls, string shift, bool isTarget, bool isPri)>(25);
+            var all = CourseCatalog.AllCourses;
+            for (int i = 0; i < all.Length; i++)
+            {
+                var sp = all[i];
+                if (planByCourseId.TryGetValue(sp.courseId, out var plan))
+                {
+                    builtSpecs.Add((sp, plan.priorityClassCode, plan.priorityShift, true, true));
+                    builtSpecs.Add((sp, plan.backupClassCode, plan.backupShift, true, false));
+                }
+                else
+                {
+                    string d = GetDeptPrefix(sp.courseCode);
+                    builtSpecs.Add((sp, $"24{d}3", AllShifts[Random.Range(0, AllShifts.Length)], false, false));
+                }
+            }
 
             for (int i = 0; i < courseRows.Count; i++)
             {
-                var r = courseRows[i];
-                r.isTarget = targetCourseIdSet.Contains(r.spec.courseId);
-                r.registered = false;
-                r.seatsFloat = r.isTarget ? Random.Range(24f, 34f) : Random.Range(14f, 30f);
-                r.drainRate = r.isTarget ? Random.Range(0.95f, 1.45f) : Random.Range(0.75f, 1.35f);
+                var row = courseRows[i];
+                if (i >= builtSpecs.Count)
+                {
+                    row.spec = null;
+                    row.rowGo.SetActive(false);
+                    continue;
+                }
+                var info = builtSpecs[i];
+                row.spec = info.spec;
+                row.classCode = info.cls;
+                row.shiftName = info.shift;
+                row.isTarget = info.isTarget;
+                row.isPriorityClass = info.isPri;
+                row.pendingSelected = false;
+                row.registered = false;
+                row.vetFlashTimer = 0f;
+
+                if (info.isTarget && info.isPri)
+                {
+                    // Hot priority classes have tighter remaining seats
+                    row.openSeatsFloat = Random.Range(9f, 18f);
+                    row.drainRate = Random.Range(0.28f, 0.56f);
+                }
+                else if (info.isTarget)
+                {
+                    row.openSeatsFloat = Random.Range(16f, 26f);
+                    row.drainRate = Random.Range(0.14f, 0.30f);
+                }
+                else
+                {
+                    row.openSeatsFloat = Random.Range(6f, 24f);
+                    row.drainRate = Random.Range(0.12f, 0.38f);
+                }
+
+                row.codeTxt.text = row.spec.courseCode;
+                row.nameTxt.text = row.spec.courseName;
+                row.classShiftTxt.text = $"{row.classCode} · {ShortShift(row.shiftName)}";
+                row.rowGo.SetActive(true);
             }
         }
 
-        void BeginLoginSpamPhase()
+        static string GetDeptPrefix(string courseCode)
+        {
+            if (string.IsNullOrEmpty(courseCode) || courseCode.Length < 3) return "CSC";
+            return courseCode.Substring(0, 3).ToUpperInvariant();
+        }
+
+        static string ShortShift(string fullShift)
+        {
+            if (string.IsNullOrEmpty(fullShift)) return "";
+            return fullShift.Replace(" Sáng", " S").Replace(" Chiều", " C");
+        }
+
+        void BeginLoginTimingPhase()
         {
             shell.HideIntro();
-            phase = Phase.LoginSpam;
-            lagProgress = 12f;
+            phase = Phase.LoginTiming;
+            loginProgress = 0f;
+            loginLockoutTimer = 0f;
+            timingPhase = 0.25f;
             lastLoginSpamFrame = Time.frameCount;
             if (loginPanel != null) loginPanel.SetActive(true);
             if (courseListPanel != null) courseListPanel.SetActive(false);
-            RefreshLoginSpamUi();
+            RefreshLoginTimingUi();
+            RefreshPhoneUi();
         }
 
         void EnterCourseSelectionPhase()
         {
             phase = Phase.CourseSelection;
-            selectionTimeLeft = SelectionDurationSeconds;
+            savingInProgress = false;
+            saveDelayTimer = 0f;
+            elapsedInSelection = 0f;
             feedbackResetTimer = 0f;
+            searchQuery = "";
+            activeDept = DeptFilter.All;
             if (loginPanel != null) loginPanel.SetActive(false);
             if (courseListPanel != null) courseListPanel.SetActive(true);
             if (coursesScrollRect != null) coursesScrollRect.verticalNormalizedPosition = 1f;
+            PushPhoneMessage("<b>Portal đã mở!</b> Đọc tờ Note bên trái, lọc mã HP rồi bấm <b>Lưu kết quả</b>!", false);
             ResetFooterFeedback();
+            RefreshDeptTabVisuals();
+            RefreshFilterAndRowsVisibility();
+            RefreshDeskNoteUi();
+            RefreshPhoneUi();
             RefreshCourseListUi();
         }
 
-        void ResetFooterFeedback()
+        void ToggleHotspot4G()
         {
-            if (footerFeedbackText == null) return;
-            footerFeedbackText.text = "Cuộn bảng & tích chọn đủ 5 môn mục tiêu (*)";
-            footerFeedbackText.color = new Color(0.32f, 0.36f, 0.42f, 1f);
+            if (phase != Phase.LoginTiming && phase != Phase.CourseSelection) return;
+            MinigameAudioController.EnsureInstance()?.PlayClick();
+            if (!using4G && data4GPercent < 12f)
+            {
+                PushPhoneMessage("<color=#FFD966><b>4G sắp cạn:</b></color> Chờ nạp lại chút nhé!", true);
+                RefreshPhoneUi();
+                return;
+            }
+            using4G = !using4G;
+            if (using4G && wifiOutageActive)
+            {
+                wifiOutageActive = false;
+                if (phase == Phase.CourseSelection)
+                    ShowPortalFeedback("Đã chuyển 4G LTE! Kết nối ổn định trở lại.", new Color(0.10f, 0.54f, 0.42f, 1f));
+            }
+            RefreshPhoneUi();
+            if (phase == Phase.LoginTiming) RefreshLoginTimingUi();
+            else if (phase == Phase.CourseSelection) RefreshCourseListUi();
+        }
+
+        void PushPhoneMessage(string msg, bool isUrgent)
+        {
+            if (!string.IsNullOrEmpty(msg))
+            {
+                chatHistory.Add(msg);
+                while (chatHistory.Count > 3)
+                    chatHistory.RemoveAt(0);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                if (phoneChatLines[i] == null || phoneChatBubbles[i] == null) continue;
+                if (i < chatHistory.Count)
+                {
+                    phoneChatBubbles[i].gameObject.SetActive(true);
+                    phoneChatLines[i].text = chatHistory[i];
+                    bool newest = i == chatHistory.Count - 1;
+                    phoneChatBubbles[i].color = newest && isUrgent
+                        ? new Color(0.36f, 0.16f, 0.18f, 0.98f)
+                        : (newest ? new Color(0.20f, 0.30f, 0.44f, 0.98f) : new Color(0.17f, 0.22f, 0.31f, 0.90f));
+                }
+                else
+                {
+                    phoneChatBubbles[i].gameObject.SetActive(false);
+                }
+            }
         }
 
         void Update()
@@ -635,204 +1131,723 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 }
             }
 
+            // Update 4G data resource (available across LoginTiming + CourseSelection)
+            if (phase == Phase.LoginTiming || phase == Phase.CourseSelection)
+            {
+                if (Input.GetKeyDown(KeyCode.Tab))
+                    ToggleHotspot4G();
+
+                if (using4G)
+                {
+                    data4GPercent = Mathf.Max(0f, data4GPercent - 8.5f * dt);
+                    if (data4GPercent <= 0.01f)
+                    {
+                        using4G = false;
+                        PushPhoneMessage("<color=#FFD966><b>4G hết dung lượng tạm!</b></color> Đang nạp lại pin sóng...", true);
+                    }
+                }
+                else
+                {
+                    data4GPercent = Mathf.Min(100f, data4GPercent + 10.5f * dt);
+                }
+                RefreshPhoneDataUiOnly();
+            }
+
             onlineJitterTimer -= dt;
             if (onlineJitterTimer <= 0f)
             {
-                onlineJitterTimer = 0.38f;
-                currentOnlineCount = Random.Range(4750, 5220);
+                onlineJitterTimer = 0.42f;
+                currentOnlineCount = Random.Range(4740, 5260);
                 if (portalOnlineText != null)
-                    portalOnlineText.text = $"● {currentOnlineCount:N0} SV online";
-                if (phase == Phase.LoginSpam)
-                    RefreshLoginSpamUi();
+                    portalOnlineText.text = $"● {currentOnlineCount:N0} SV";
             }
 
-            if (phase == Phase.LoginSpam)
-            {
-                lagProgress = Mathf.Max(0f, lagProgress - LagDrainPerSecond * dt);
-
-                if (Input.GetKeyDown(KeyCode.Space))
-                {
-                    FlashKeyboardKey(4, 5, 11, isSpace: true);
-                    HandleLoginSpamPressed();
-                }
-                else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-                {
-                    FlashKeyboardKey(2, 10, 11, isSpace: false);
-                    HandleLoginSpamPressed();
-                }
-                else if (Input.GetKeyDown(KeyCode.F5))
-                {
-                    FlashKeyboardKey(0, 5, 12, isSpace: false);
-                    HandleLoginSpamPressed();
-                }
-
-                if (phase == Phase.LoginSpam)
-                    RefreshLoginSpamUi();
-            }
+            if (phase == Phase.LoginTiming)
+                TickLoginTiming(dt);
             else if (phase == Phase.CourseSelection)
-            {
-                if (feedbackResetTimer > 0f)
-                {
-                    feedbackResetTimer -= dt;
-                    if (feedbackResetTimer <= 0f)
-                        ResetFooterFeedback();
-                }
-
-                selectionTimeLeft = Mathf.Max(0f, selectionTimeLeft - dt);
-                for (int i = 0; i < courseRows.Count; i++)
-                {
-                    var r = courseRows[i];
-                    if (!r.registered && r.seatsFloat > 0f)
-                        r.seatsFloat = Mathf.Max(0f, r.seatsFloat - r.drainRate * dt);
-                }
-
-                bool targetMissed = false;
-                for (int i = 0; i < courseRows.Count; i++)
-                {
-                    if (courseRows[i].isTarget && !courseRows[i].registered && Mathf.CeilToInt(courseRows[i].seatsFloat) <= 0)
-                    {
-                        targetMissed = true;
-                        break;
-                    }
-                }
-
-                RefreshCourseListUi();
-                if (targetMissed || selectionTimeLeft <= 0f)
-                    FinishRegistration(won: false);
-            }
+                TickCourseSelection(dt);
         }
 
-        void HandleLoginSpamPressed()
+        void TickLoginTiming(float dt)
         {
-            if (phase != Phase.LoginSpam) return;
+            timingPhase += dt * 1.45f;
+            timingCursorNorm = 0.5f + 0.45f * Mathf.Sin(timingPhase * Mathf.PI);
+
+            if (loginLockoutTimer > 0f)
+                loginLockoutTimer = Mathf.Max(0f, loginLockoutTimer - dt);
+
+            loginProgress = Mathf.Max(0f, loginProgress - 4.5f * dt);
+
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                FlashKey(4, 5, 11, true, true);
+                HandleLoginTimingPressed();
+            }
+            else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            {
+                FlashKey(2, 10, 11, false, true);
+                HandleLoginTimingPressed();
+            }
+            else if (Input.GetKeyDown(KeyCode.F5))
+            {
+                FlashKey(0, 5, 12, false, true);
+                HandleLoginTimingPressed();
+            }
+
+            if (phase == Phase.LoginTiming)
+                RefreshLoginTimingUi();
+        }
+
+        void HandleLoginTimingPressed()
+        {
+            if (phase != Phase.LoginTiming) return;
             if (Time.frameCount == lastLoginSpamFrame) return;
             lastLoginSpamFrame = Time.frameCount;
 
-            lagProgress = Mathf.Min(100f, lagProgress + LagSpamGain);
-            loginBtnBounceTimer = 0.10f;
-            RefreshLoginSpamUi();
+            if (loginLockoutTimer > 0f)
+            {
+                MinigameAudioController.EnsureInstance()?.PlayFail();
+                return;
+            }
 
-            if (lagProgress >= 100f)
-                EnterCourseSelectionPhase();
+            float halfWidth = using4G ? 0.27f : 0.16f;
+            bool inGreen = Mathf.Abs(timingCursorNorm - 0.5f) <= halfWidth;
+            loginBtnBounceTimer = 0.10f;
+
+            if (inGreen)
+            {
+                MinigameAudioController.EnsureInstance()?.PlayPop();
+                loginProgress = Mathf.Min(100f, loginProgress + (using4G ? 38f : 30f));
+                if (loginProgress >= 100f)
+                    EnterCourseSelectionPhase();
+                else
+                    RefreshLoginTimingUi();
+            }
+            else
+            {
+                errorCount++;
+                loginLockoutTimer = 1.45f;
+                shell.TriggerShake(4f, 0.14f);
+                MinigameAudioController.EnsureInstance()?.PlayFail();
+                RefreshLoginTimingUi();
+            }
         }
 
-        void RefreshLoginSpamUi()
+        void RefreshLoginTimingUi()
         {
+            float halfW = using4G ? 0.27f : 0.16f;
+            if (timingGreenZoneRt != null)
+            {
+                timingGreenZoneRt.anchorMin = new Vector2(0.5f - halfW, 0.08f);
+                timingGreenZoneRt.anchorMax = new Vector2(0.5f + halfW, 0.92f);
+            }
+            if (timingCursorRt != null)
+            {
+                timingCursorRt.anchorMin = new Vector2(timingCursorNorm, 0f);
+                timingCursorRt.anchorMax = new Vector2(timingCursorNorm, 1f);
+            }
             if (loginStatusText != null)
             {
-                loginStatusText.text = lagProgress >= 75f
-                    ? $"Sắp vào được rồi! ({currentOnlineCount:N0} SV) · Bấm tiếp!"
-                    : $"Cổng đang nghẽn ({currentOnlineCount:N0} SV) · Spam Đăng nhập!";
-                loginStatusText.color = lagProgress >= 75f
-                    ? new Color(0.12f, 0.48f, 0.24f, 1f)
-                    : new Color(0.72f, 0.16f, 0.14f, 1f);
+                if (loginLockoutTimer > 0f)
+                {
+                    loginStatusText.text = $"429 Too Many Requests! Khóa {loginLockoutTimer:0.0}s";
+                    loginStatusText.color = new Color(0.78f, 0.16f, 0.14f, 1f);
+                }
+                else
+                {
+                    loginStatusText.text = using4G
+                        ? $"[4G] Luồng mở rộng ({currentOnlineCount:N0} SV) · Canh vùng xanh!"
+                        : $"Cổng {currentOnlineCount:N0} SV · Canh kim vào VÙNG XANH!";
+                    loginStatusText.color = new Color(0.14f, 0.36f, 0.62f, 1f);
+                }
             }
             if (lagBarFill != null)
-            {
-                lagBarFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(lagProgress / 100f), 1f);
-                lagBarFill.color = lagProgress >= 75f
-                    ? new Color(0.20f, 0.72f, 0.38f, 1f)
-                    : new Color(0.20f, 0.56f, 0.84f, 1f);
-            }
+                lagBarFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(loginProgress / 100f), 1f);
             if (lagBarPercentText != null)
-                lagBarPercentText.text = $"ĐANG VÀO PORTAL: {lagProgress:0}%";
+                lagBarPercentText.text = $"VÀO CỔNG: {loginProgress:0}%";
+            if (loginSubmitButton != null)
+                loginSubmitButton.interactable = loginLockoutTimer <= 0f;
         }
 
-        void HandleCourseRegisterClicked(CourseRowUi row)
+        void TickCourseSelection(float dt)
         {
-            if (phase != Phase.CourseSelection || row == null || row.registered) return;
-            if (!row.isTarget)
+            elapsedInSelection += dt;
+            caretBlinkTimer += dt;
+
+            if (feedbackResetTimer > 0f)
             {
-                shell.TriggerShake(4f, 0.12f);
-                if (footerFeedbackText != null)
-                {
-                    footerFeedbackText.text = "Nhầm môn rồi! Chọn đúng môn đánh dấu (*) nhé.";
-                    footerFeedbackText.color = new Color(0.76f, 0.18f, 0.14f, 1f);
-                    feedbackResetTimer = 1.6f;
-                }
-                return;
+                feedbackResetTimer -= dt;
+                if (feedbackResetTimer <= 0f && !savingInProgress)
+                    ResetFooterFeedback();
             }
-            if (Mathf.CeilToInt(row.seatsFloat) <= 0)
-                return;
 
-            row.registered = true;
-            if (!registeredTargetOrder.Contains(row.spec.courseId))
-                registeredTargetOrder.Add(row.spec.courseId);
+            // Keyboard typing directly into Search box (A-Z, 0-9, Backspace, Enter, F5)
+            HandleTypingShortcuts();
 
-            if (footerFeedbackText != null)
+            if (!hotAlertSent && elapsedInSelection >= 6f)
             {
-                footerFeedbackText.text = $"Đã đăng ký {row.spec.courseCode} ({registeredTargetOrder.Count}/{RequiredTargets})!";
-                footerFeedbackText.color = new Color(0.14f, 0.50f, 0.24f, 1f);
-                feedbackResetTimer = 1.4f;
+                hotAlertSent = true;
+                PushPhoneMessage("<color=#FFD966><b>Lớp:</b></color> Các môn CSC/MTH đang trôi slot nhanh lắm!", false);
+                RefreshPhoneUi();
+            }
+
+            // Occasional Wi-Fi library drop unless 4G is active
+            if (wifiOutageActive)
+            {
+                wifiOutageTimer -= dt;
+                if (wifiOutageTimer <= 0f)
+                {
+                    wifiOutageActive = false;
+                    ShowPortalFeedback("Wi-Fi thư viện đã hồi phục!", new Color(0.14f, 0.50f, 0.24f, 1f));
+                    RefreshPhoneUi();
+                }
+            }
+            else
+            {
+                nextOutageCooldown -= dt;
+                if (nextOutageCooldown <= 0f)
+                {
+                    nextOutageCooldown = Random.Range(15f, 22f);
+                    if (!using4G)
+                    {
+                        wifiOutageActive = true;
+                        wifiOutageTimer = 5.5f;
+                        PushPhoneMessage("<color=#FF7878><b>Rớt Wi-Fi thư viện!</b></color> Bật 4G hoặc bấm F5 gấp!", true);
+                        RefreshPhoneUi();
+                    }
+                }
+            }
+
+            // Simulate continuous seat drain + Phase 3 "Vét Slot 39/40" comeback
+            bool anyNoteDirty = false;
+            for (int i = 0; i < courseRows.Count; i++)
+            {
+                var r = courseRows[i];
+                if (r.spec == null) continue;
+                if (r.vetFlashTimer > 0f) r.vetFlashTimer = Mathf.Max(0f, r.vetFlashTimer - dt);
+                if (!r.registered && r.openSeatsFloat > 0f)
+                {
+                    int before = Mathf.CeilToInt(r.openSeatsFloat);
+                    r.openSeatsFloat = Mathf.Max(0f, r.openSeatsFloat - r.drainRate * dt);
+                    int after = Mathf.CeilToInt(r.openSeatsFloat);
+                    if (before > 0 && after == 0)
+                    {
+                        r.pendingSelected = false;
+                        if (r.isTarget && r.isPriorityClass) anyNoteDirty = true;
+                    }
+                }
+            }
+
+            // Check if any unregistered target course has BOTH classes empty -> trigger Vét Slot!
+            for (int p = 0; p < targetPlans.Count; p++)
+            {
+                var plan = targetPlans[p];
+                if (plan.spec == null || savedClassByCourseId.ContainsKey(plan.spec.courseId)) continue;
+                if (AreBothTargetClassesFull(plan.spec.courseId))
+                {
+                    plan.vetPendingTimer += dt;
+                    if (plan.vetPendingTimer >= 2.0f)
+                    {
+                        plan.vetPendingTimer = 0f;
+                        TriggerVetSlotForCourse(plan);
+                        anyNoteDirty = true;
+                    }
+                }
+            }
+
+            if (anyNoteDirty) RefreshDeskNoteUi();
+
+            if (savingInProgress)
+            {
+                saveDelayTimer -= dt;
+                if (saveDelayTimer <= 0f)
+                    ExecuteSavePendingSelection();
             }
 
             RefreshCourseListUi();
-            if (registeredTargetOrder.Count >= RequiredTargets)
-                FinishRegistration(won: true);
         }
 
-        void RefreshCourseListUi()
+        void HandleTypingShortcuts()
         {
-            int secs = Mathf.Max(0, Mathf.CeilToInt(selectionTimeLeft));
-            int mm = secs / 60;
-            int ss = secs % 60;
-            if (selectionSummaryLineText != null)
+            if (Input.GetKeyDown(KeyCode.F5))
             {
-                selectionSummaryLineText.text =
-                    $"Còn <color=#FFD966><b>{mm:00}:{ss:00}</b></color> · Đã chọn <b>{registeredTargetOrder.Count}/{RequiredTargets}</b> môn";
+                FlashKey(0, 5, 12, false, true);
+                HandleRefreshF5();
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            {
+                FlashKey(2, 10, 11, false, true);
+                BeginSavePendingSelection();
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.Backspace) && searchQuery.Length > 0)
+            {
+                searchQuery = searchQuery.Substring(0, searchQuery.Length - 1);
+                FlashKey(0, 11, 12, false, true);
+                RefreshFilterAndRowsVisibility();
+                return;
             }
 
-            if (targetCoursesLineText != null)
+            string typed = Input.inputString;
+            if (string.IsNullOrEmpty(typed)) return;
+            bool changed = false;
+            for (int i = 0; i < typed.Length; i++)
             {
-                var sb = new System.Text.StringBuilder(192);
-                sb.Append("Mục tiêu (*): ");
-                bool first = true;
+                char ch = typed[i];
+                if (char.IsLetterOrDigit(ch) && searchQuery.Length < 10)
+                {
+                    searchQuery += char.ToUpperInvariant(ch);
+                    changed = true;
+                    if (RQ01_LibraryStudyMinigame.TryMapCharToQwertyKey(ch, out int r, out int c, out int cols, out bool isSp))
+                        FlashKey(r, c, cols, isSp, true);
+                }
+            }
+            if (changed) RefreshFilterAndRowsVisibility();
+        }
+
+        void FlashKey(int row, int col, int colsInRow, bool isSpace, bool isPositive)
+        {
+            if (keyHighlightRt == null || keyHighlightImg == null) return;
+            keyHighlightRt.anchoredPosition = isSpace
+                ? RQ01_LibraryStudyMinigame.KeyGridToStagePos(4, 5, 11)
+                : RQ01_LibraryStudyMinigame.KeyGridToStagePos(row, col, colsInRow);
+            keyHighlightRt.sizeDelta = isSpace ? new Vector2(228f, 21f) : new Vector2(46f, 21f);
+            keyHighlightImg.color = isPositive
+                ? new Color(0.28f, 0.92f, 0.48f, 0.80f)
+                : new Color(1f, 0.42f, 0.38f, 0.80f);
+            keyFlashTimer = KeyFlashDuration;
+        }
+
+        bool AreBothTargetClassesFull(string courseId)
+        {
+            bool foundAny = false;
+            for (int i = 0; i < courseRows.Count; i++)
+            {
+                var r = courseRows[i];
+                if (r.spec == null || r.spec.courseId != courseId) continue;
+                foundAny = true;
+                if (Mathf.CeilToInt(r.openSeatsFloat) > 0) return false;
+            }
+            return foundAny;
+        }
+
+        void TriggerVetSlotForCourse(TargetPlanEntry plan)
+        {
+            CourseRowUi candidate = null;
+            for (int i = 0; i < courseRows.Count; i++)
+            {
+                var r = courseRows[i];
+                if (r.spec == null || r.spec.courseId != plan.spec.courseId) continue;
+                if (!HasSavedScheduleConflict(r.shiftName))
+                {
+                    candidate = r;
+                    break;
+                }
+                if (candidate == null) candidate = r;
+            }
+            if (candidate == null) return;
+
+            plan.vetTriggered = true;
+            candidate.openSeatsFloat = Random.Range(2f, 5f); // Re-opens around 36-38/40 -> 39/40 clutch!
+            candidate.drainRate = 0.08f; // Slow drain during adjustment window
+            candidate.vetFlashTimer = 3.5f;
+
+            MinigameAudioController.EnsureInstance()?.PlayAlertWhistle();
+            PushPhoneMessage($"<color=#56F090><b>VÉT SLOT!</b></color> Có SV hủy <b>{plan.spec.courseCode}</b> ({candidate.classCode}), mở lại chỗ kìa!", false);
+            ShowPortalFeedback($"Đợt hiệu chỉnh: {plan.spec.courseCode} vừa mở thêm slot!", new Color(0.10f, 0.56f, 0.32f, 1f));
+            RefreshPhoneUi();
+        }
+
+        bool HasSavedScheduleConflict(string shiftName)
+        {
+            foreach (var kv in savedShiftByCourseId)
+                if (kv.Value == shiftName) return true;
+            return false;
+        }
+
+        void HandleCourseCheckToggled(CourseRowUi row)
+        {
+            if (phase != Phase.CourseSelection || savingInProgress || row == null || row.spec == null || row.registered)
+                return;
+            if (savedClassByCourseId.ContainsKey(row.spec.courseId))
+            {
+                ShowPortalFeedback($"Đã chốt môn {row.spec.courseCode} rồi!", new Color(0.18f, 0.44f, 0.24f, 1f));
+                return;
+            }
+            if (Mathf.CeilToInt(row.openSeatsFloat) <= 0)
+            {
+                errorCount++;
+                ShowPortalFeedback($"{row.classCode}: 40/40 Đủ sĩ số!", new Color(0.76f, 0.16f, 0.14f, 1f));
+                return;
+            }
+
+            MinigameAudioController.EnsureInstance()?.PlayClick();
+            bool nextState = !row.pendingSelected;
+            if (nextState)
+            {
+                // Ensure only 1 class per course is checked at a time
                 for (int i = 0; i < courseRows.Count; i++)
                 {
-                    var r = courseRows[i];
-                    if (!r.isTarget) continue;
-                    if (!first) sb.Append(" · ");
-                    first = false;
-                    sb.Append(r.registered
-                        ? $"<color=#1E7A3A><b>[OK] {r.spec.courseCode}</b></color>"
-                        : $"<color=#B44A0E><b>{r.spec.courseCode}</b></color>");
+                    var other = courseRows[i];
+                    if (other != row && other.spec != null && other.spec.courseId == row.spec.courseId)
+                        other.pendingSelected = false;
                 }
-                targetCoursesLineText.text = sb.ToString();
+            }
+            row.pendingSelected = nextState;
+            RefreshCourseListUi();
+        }
+
+        void HandleRefreshF5()
+        {
+            if (phase != Phase.CourseSelection || savingInProgress) return;
+            MinigameAudioController.EnsureInstance()?.PlayClick();
+            if (wifiOutageActive)
+            {
+                wifiOutageActive = false;
+                ShowPortalFeedback("F5 thành công! Đã kết nối lại cổng ĐKHP.", new Color(0.14f, 0.50f, 0.24f, 1f));
+                RefreshPhoneUi();
+            }
+            else
+            {
+                ShowPortalFeedback("Đã làm mới sĩ số các lớp học phần!", new Color(0.16f, 0.36f, 0.62f, 1f));
+            }
+        }
+
+        void BeginSavePendingSelection()
+        {
+            if (phase != Phase.CourseSelection || savingInProgress) return;
+
+            int pendingCount = CountPendingRows();
+            if (pendingCount == 0)
+            {
+                ShowPortalFeedback("Hãy tích chọn ít nhất 1 lớp trước khi Lưu!", new Color(0.74f, 0.38f, 0.08f, 1f));
+                return;
             }
 
-            if (footerProgressBadgeText != null)
-                footerProgressBadgeText.text = $"Đăng ký ({registeredTargetOrder.Count}/{RequiredTargets})";
+            MinigameAudioController.EnsureInstance()?.PlayClick();
+            savingInProgress = true;
+            saveDelayTimer = using4G ? 0.72f : 1.55f;
+            ShowPortalFeedback(using4G ? "Đang gửi dữ liệu qua 4G..." : "Đang lưu kết quả lên HCMUS Portal...", new Color(0.14f, 0.40f, 0.72f, 1f));
+            RefreshCourseListUi();
+        }
+
+        void ExecuteSavePendingSelection()
+        {
+            savingInProgress = false;
+
+            if (wifiOutageActive && !using4G)
+            {
+                errorCount++;
+                shell.TriggerShake(5f, 0.16f);
+                MinigameAudioController.EnsureInstance()?.PlayFail();
+                ShowPortalFeedback("504 Gateway Time-out! Bật 4G hoặc bấm F5!", new Color(0.80f, 0.14f, 0.14f, 1f));
+                RefreshCourseListUi();
+                return;
+            }
+
+            int savedNow = 0;
+            int nonTargetIgnored = 0;
+            string firstErr = null;
+            var batchShifts = new HashSet<string>(savedShiftByCourseId.Values);
 
             for (int i = 0; i < courseRows.Count; i++)
             {
                 var r = courseRows[i];
-                int seats = Mathf.Max(0, Mathf.CeilToInt(r.seatsFloat));
+                if (r.spec == null || !r.pendingSelected) continue;
+                r.pendingSelected = false;
 
-                r.nameTxt.text = r.isTarget ? $"* {r.spec.courseName}" : r.spec.courseName;
-                r.nameTxt.color = r.isTarget
-                    ? (r.registered ? new Color(0.11f, 0.44f, 0.21f, 1f) : new Color(0.12f, 0.20f, 0.34f, 1f))
-                    : new Color(0.24f, 0.27f, 0.32f, 1f);
+                if (!r.isTarget)
+                {
+                    errorCount++;
+                    nonTargetIgnored++;
+                    continue;
+                }
+                if (savedClassByCourseId.ContainsKey(r.spec.courseId))
+                    continue;
 
-                r.seatsTxt.text = seats > 0 ? $"{seats}/40" : "Hết";
-                r.seatsTxt.color = seats <= 5 ? new Color(0.78f, 0.16f, 0.14f, 1f) : new Color(0.18f, 0.44f, 0.24f, 1f);
+                if (Mathf.CeilToInt(r.openSeatsFloat) <= 0)
+                {
+                    errorCount++;
+                    firstErr = firstErr ?? $"{r.spec.courseCode} ({r.classCode}): 40/40 Đủ sĩ số! Chọn lớp DP!";
+                    continue;
+                }
+                if (batchShifts.Contains(r.shiftName))
+                {
+                    errorCount++;
+                    firstErr = firstErr ?? $"Trùng lịch học ({r.shiftName})! Chọn lớp khác!";
+                    continue;
+                }
 
-                r.bgImg.color = r.registered
-                    ? new Color(0.88f, 0.97f, 0.90f, 1f)
-                    : (r.isTarget ? new Color(1f, 0.972f, 0.882f, 1f) : Color.white);
+                // Commit valid target registration!
+                r.registered = true;
+                batchShifts.Add(r.shiftName);
+                savedClassByCourseId[r.spec.courseId] = r.classCode;
+                savedShiftByCourseId[r.spec.courseId] = r.shiftName;
+                if (!registeredTargetOrder.Contains(r.spec.courseId))
+                    registeredTargetOrder.Add(r.spec.courseId);
+                if (r.isPriorityClass) priorityRegisteredCount++;
+                savedNow++;
+            }
 
-                bool canClick = !r.registered && seats > 0;
+            if (savedNow > 0 && string.IsNullOrEmpty(firstErr))
+            {
+                MinigameAudioController.EnsureInstance()?.PlaySuccess();
+                ShowPortalFeedback($"Đã lưu thành công {savedNow} môn! ({registeredTargetOrder.Count}/{RequiredTargets})",
+                    new Color(0.12f, 0.54f, 0.24f, 1f));
+            }
+            else if (!string.IsNullOrEmpty(firstErr))
+            {
+                shell.TriggerShake(4f, 0.14f);
+                MinigameAudioController.EnsureInstance()?.PlayFail();
+                ShowPortalFeedback(firstErr, new Color(0.78f, 0.16f, 0.14f, 1f));
+            }
+            else if (nonTargetIgnored > 0)
+            {
+                shell.TriggerShake(4f, 0.12f);
+                MinigameAudioController.EnsureInstance()?.PlayFail();
+                ShowPortalFeedback("Môn không có trong Giấy Note kế hoạch!", new Color(0.78f, 0.16f, 0.14f, 1f));
+            }
+
+            RefreshDeskNoteUi();
+            RefreshCourseListUi();
+
+            if (registeredTargetOrder.Count >= RequiredTargets)
+                FinishRegistration();
+        }
+
+        int CountPendingRows()
+        {
+            int count = 0;
+            for (int i = 0; i < courseRows.Count; i++)
+                if (courseRows[i].spec != null && courseRows[i].pendingSelected) count++;
+            return count;
+        }
+
+        void RefreshDeptTabVisuals()
+        {
+            for (int t = 0; t < 5; t++)
+            {
+                bool active = (int)activeDept == t;
+                if (deptTabBgs[t] != null)
+                    deptTabBgs[t].color = active ? new Color(0.48f, 0.08f, 0.14f, 1f) : new Color(0.87f, 0.89f, 0.93f, 1f);
+                if (deptTabLabels[t] != null)
+                    deptTabLabels[t].color = active ? Color.white : new Color(0.20f, 0.24f, 0.32f, 1f);
+            }
+        }
+
+        void RefreshFilterAndRowsVisibility()
+        {
+            for (int i = 0; i < courseRows.Count; i++)
+            {
+                var r = courseRows[i];
+                if (r.spec == null)
+                {
+                    r.rowGo.SetActive(false);
+                    continue;
+                }
+
+                bool matchesDept = activeDept switch
+                {
+                    DeptFilter.All => true,
+                    DeptFilter.CSC => r.spec.courseCode.StartsWith("CSC", StringComparison.OrdinalIgnoreCase),
+                    DeptFilter.MTH => r.spec.courseCode.StartsWith("MTH", StringComparison.OrdinalIgnoreCase),
+                    DeptFilter.BAA => r.spec.courseCode.StartsWith("BAA", StringComparison.OrdinalIgnoreCase),
+                    _ => !r.spec.courseCode.StartsWith("CSC", StringComparison.OrdinalIgnoreCase)
+                         && !r.spec.courseCode.StartsWith("MTH", StringComparison.OrdinalIgnoreCase)
+                         && !r.spec.courseCode.StartsWith("BAA", StringComparison.OrdinalIgnoreCase)
+                };
+
+                bool matchesQuery = string.IsNullOrEmpty(searchQuery)
+                    || r.spec.courseCode.IndexOf(searchQuery, StringComparison.OrdinalIgnoreCase) >= 0
+                    || r.classCode.IndexOf(searchQuery, StringComparison.OrdinalIgnoreCase) >= 0
+                    || r.spec.courseName.IndexOf(searchQuery, StringComparison.OrdinalIgnoreCase) >= 0;
+
+                r.rowGo.SetActive(matchesDept && matchesQuery);
+            }
+
+            if (coursesScrollRect != null)
+                coursesScrollRect.verticalNormalizedPosition = 1f;
+        }
+
+        void RefreshDeskNoteUi()
+        {
+            for (int i = 0; i < targetPlans.Count; i++)
+            {
+                var p = targetPlans[i];
+                if (p.lineText == null || p.spec == null) continue;
+
+                if (savedClassByCourseId.TryGetValue(p.spec.courseId, out string savedCls))
+                {
+                    p.lineText.text =
+                        $"<color=#1B6E35><b>[OK] <s>{p.spec.courseCode} · {savedCls}</s></b></color>\n" +
+                        $"<size=9><color=#4F7A5A>Đã chốt ({savedShiftByCourseId[p.spec.courseId]})</color></size>";
+                }
+                else
+                {
+                    bool priFull = IsSpecificClassFull(p.spec.courseId, p.priorityClassCode);
+                    bool vetActive = p.vetTriggered && !AreBothTargetClassesFull(p.spec.courseId);
+                    string line1 = priFull
+                        ? $"<color=#A83C12><b>[!] {p.spec.courseCode}</b></color> · <s>{p.priorityClassCode}</s>"
+                        : $"<color=#232A38><b>[ ] {p.spec.courseCode}</b> · {p.priorityClassCode}</color>";
+                    string line2 = vetActive
+                        ? $"<size=9><color=#157038><b>VÉT SLOT! Chọn {p.priorityClassCode}/{p.backupClassCode}</b></color></size>"
+                        : (priFull
+                            ? $"<size=9><color=#9C4A08><b>DP: {p.backupClassCode} ({ShortShift(p.backupShift)})</b></color></size>"
+                            : $"<size=9><color=#545C68>{ShortShift(p.priorityShift)} · DP: {p.backupClassCode}</color></size>");
+                    p.lineText.text = line1 + "\n" + line2;
+                }
+            }
+        }
+
+        bool IsSpecificClassFull(string courseId, string classCode)
+        {
+            for (int i = 0; i < courseRows.Count; i++)
+            {
+                var r = courseRows[i];
+                if (r.spec != null && r.spec.courseId == courseId && r.classCode == classCode)
+                    return Mathf.CeilToInt(r.openSeatsFloat) <= 0;
+            }
+            return false;
+        }
+
+        void RefreshPhoneUi()
+        {
+            if (phoneNetBadgeText != null)
+            {
+                if (using4G)
+                {
+                    phoneNetBadgeText.text = "4G LTE";
+                    phoneNetBadgeText.color = new Color(0.36f, 0.90f, 1f, 1f);
+                }
+                else if (wifiOutageActive)
+                {
+                    phoneNetBadgeText.text = "RỚT MẠNG";
+                    phoneNetBadgeText.color = new Color(1f, 0.44f, 0.40f, 1f);
+                }
+                else
+                {
+                    phoneNetBadgeText.text = "Wi-Fi ●";
+                    phoneNetBadgeText.color = new Color(0.46f, 0.94f, 0.62f, 1f);
+                }
+            }
+            if (phoneToggle4GBg != null && phoneToggle4GLabel != null)
+            {
+                phoneToggle4GBg.color = using4G
+                    ? new Color(0.14f, 0.60f, 0.56f, 1f)
+                    : new Color(0.20f, 0.44f, 0.76f, 1f);
+                phoneToggle4GLabel.text = using4G ? "TẮT 4G · VỀ WI-FI [TAB]" : "BẬT 4G HOTSPOT [TAB]";
+            }
+            RefreshPhoneDataUiOnly();
+        }
+
+        void RefreshPhoneDataUiOnly()
+        {
+            if (phoneDataText != null)
+                phoneDataText.text = using4G ? $"4G Đang bật: {data4GPercent:0}%" : $"Data 4G: {data4GPercent:0}%";
+            if (phoneDataFillImg != null)
+            {
+                phoneDataFillImg.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(data4GPercent / 100f), 1f);
+                phoneDataFillImg.color = data4GPercent > 25f
+                    ? new Color(0.26f, 0.78f, 0.96f, 1f)
+                    : new Color(0.96f, 0.54f, 0.24f, 1f);
+            }
+        }
+
+        void RefreshCourseListUi()
+        {
+            if (portalProgressText != null)
+                portalProgressText.text = $"HCMUS Portal · Chốt: <color=#FFD966><b>{registeredTargetOrder.Count}/{RequiredTargets}</b></color>";
+
+            if (portalNetText != null)
+            {
+                if (using4G)
+                {
+                    portalNetText.text = "4G LTE";
+                    portalNetText.color = new Color(0.48f, 0.92f, 1f, 1f);
+                }
+                else if (wifiOutageActive)
+                {
+                    portalNetText.text = "Mất mạng!";
+                    portalNetText.color = new Color(1f, 0.48f, 0.42f, 1f);
+                }
+                else
+                {
+                    portalNetText.text = "Wi-Fi ●";
+                    portalNetText.color = new Color(0.56f, 0.96f, 0.68f, 1f);
+                }
+            }
+
+            if (searchDisplayText != null)
+            {
+                if (string.IsNullOrEmpty(searchQuery))
+                {
+                    searchDisplayText.text = "Gõ mã HP...";
+                    searchDisplayText.color = new Color(0.48f, 0.52f, 0.60f, 1f);
+                }
+                else
+                {
+                    bool caretOn = Mathf.FloorToInt(caretBlinkTimer * 2f) % 2 == 0;
+                    searchDisplayText.text = caretOn ? searchQuery + "|" : searchQuery;
+                    searchDisplayText.color = new Color(0.10f, 0.16f, 0.28f, 1f);
+                }
+            }
+
+            int pendingCount = CountPendingRows();
+            if (saveResultsBtn != null && saveResultsBtnImg != null && saveResultsBtnLabel != null)
+            {
+                saveResultsBtn.interactable = !savingInProgress;
+                saveResultsBtnImg.color = savingInProgress
+                    ? new Color(0.42f, 0.52f, 0.66f, 1f)
+                    : (pendingCount > 0 ? new Color(0.12f, 0.46f, 0.78f, 1f) : new Color(0.32f, 0.44f, 0.58f, 1f));
+                saveResultsBtnLabel.text = savingInProgress
+                    ? "Đang lưu..."
+                    : $"Lưu kết quả ({pendingCount})";
+            }
+
+            for (int i = 0; i < courseRows.Count; i++)
+            {
+                var r = courseRows[i];
+                if (r.spec == null || !r.rowGo.activeSelf) continue;
+
+                int openSeats = Mathf.Clamp(Mathf.CeilToInt(r.openSeatsFloat), 0, MaxCapacity);
+                int enrolled = MaxCapacity - openSeats;
+                bool courseDone = savedClassByCourseId.ContainsKey(r.spec.courseId);
+
+                r.seatsTxt.text = $"{enrolled}/{MaxCapacity}";
+                r.seatsTxt.color = openSeats <= 0
+                    ? new Color(0.76f, 0.16f, 0.14f, 1f)
+                    : (openSeats <= 5 ? new Color(0.82f, 0.42f, 0.06f, 1f) : new Color(0.16f, 0.46f, 0.24f, 1f));
+
+                if (r.registered)
+                    r.bgImg.color = new Color(0.86f, 0.96f, 0.89f, 1f);
+                else if (r.pendingSelected)
+                    r.bgImg.color = new Color(0.87f, 0.93f, 1f, 1f);
+                else if (r.vetFlashTimer > 0f && Mathf.Sin(r.vetFlashTimer * 10f) > 0f)
+                    r.bgImg.color = new Color(0.84f, 0.98f, 0.86f, 1f);
+                else
+                    r.bgImg.color = (i % 2 == 0) ? Color.white : new Color(0.965f, 0.975f, 0.99f, 1f);
+
+                bool canClick = !r.registered && !courseDone && openSeats > 0 && !savingInProgress;
                 r.selectBtn.interactable = canClick;
+
                 if (r.registered)
                 {
-                    r.selectBtnImg.color = new Color(0.18f, 0.58f, 0.30f, 1f);
+                    r.selectBtnImg.color = new Color(0.16f, 0.58f, 0.30f, 1f);
                     r.selectBtnTxt.text = "V";
                     r.selectBtnTxt.color = Color.white;
                 }
-                else if (seats <= 0)
+                else if (r.pendingSelected)
                 {
-                    r.selectBtnImg.color = new Color(0.86f, 0.88f, 0.90f, 1f);
-                    r.selectBtnTxt.text = "X";
-                    r.selectBtnTxt.color = new Color(0.50f, 0.52f, 0.56f, 1f);
+                    r.selectBtnImg.color = new Color(0.15f, 0.46f, 0.80f, 1f);
+                    r.selectBtnTxt.text = "*";
+                    r.selectBtnTxt.color = Color.white;
+                }
+                else if (openSeats <= 0)
+                {
+                    r.selectBtnImg.color = new Color(0.88f, 0.88f, 0.90f, 1f);
+                    r.selectBtnTxt.text = "×";
+                    r.selectBtnTxt.color = new Color(0.58f, 0.30f, 0.30f, 1f);
                 }
                 else
                 {
@@ -842,54 +1857,67 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             }
         }
 
-        void FinishRegistration(bool won)
+        void ShowPortalFeedback(string msg, Color col)
+        {
+            if (footerFeedbackText == null) return;
+            footerFeedbackText.text = msg;
+            footerFeedbackText.color = col;
+            feedbackResetTimer = 2.4f;
+        }
+
+        void ResetFooterFeedback()
+        {
+            if (footerFeedbackText == null) return;
+            footerFeedbackText.text = "Tích chọn theo giấy note rồi bấm Lưu kết quả [Enter]";
+            footerFeedbackText.color = new Color(0.24f, 0.28f, 0.36f, 1f);
+        }
+
+        void FinishRegistration()
         {
             phase = Phase.Result;
             var q = ActiveQuest;
-            int bonusCoins = (won && selectionTimeLeft > 12.0f) ? 30 : 0;
+            int bonusCoins = priorityRegisteredCount >= 4 && errorCount <= 2
+                ? 40
+                : (priorityRegisteredCount >= 3 ? 20 : 0);
 
-            if (won)
+            var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+            int currentDay = DayCycleManager.Instance != null
+                ? DayCycleManager.Instance.DayIndex
+                : (slot != null ? Mathf.Max(1, slot.dayIndex) : 1);
+            if (slot != null)
             {
-                var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
-                int currentDay = DayCycleManager.Instance != null
-                    ? DayCycleManager.Instance.DayIndex
-                    : (slot != null ? Mathf.Max(1, slot.dayIndex) : 1);
-                if (slot != null)
-                {
-                    slot.SaveRegisteredCourses(registeredTargetOrder, currentDay);
-                    GameSession.Instance?.SaveCurrentSlot();
-                }
-
-                var names = new List<string>(registeredTargetOrder.Count);
-                for (int i = 0; i < registeredTargetOrder.Count; i++)
-                {
-                    var spec = CourseCatalog.FindById(registeredTargetOrder[i]);
-                    names.Add(spec != null ? $"{spec.courseCode} ({spec.buildingName})" : registeredTargetOrder[i]);
-                }
-
-                string rank = selectionTimeLeft > 16f ? "RANK S" : (selectionTimeLeft > 8f ? "RANK A" : "RANK B");
-                Color rCol = selectionTimeLeft > 16f ? new Color(0.86f, 0.52f, 0.06f, 1f) : new Color(0.18f, 0.56f, 0.30f, 1f);
-                pendingResult = MinigameResult.Success(q.questId,
-                    $"Hoàn thành Đăng ký Tín chỉ: 5/20 học phần (mở lại Ngày {currentDay + SaveSlotData.CourseRegistrationCooldownDays})!",
-                    bonusCoins: bonusCoins);
-
-                shell.ShowResult(rank, rCol, "HOÀN THÀNH ĐĂNG KÝ TÍN CHỈ!",
-                    $"Đã hoàn thành đăng ký <b>5/20</b> học phần: <b>{string.Join(", ", names)}</b>\n" +
-                    $"Thưởng: <b>+{q.rewardCoins + bonusCoins} Xu</b> · Vào lớp học các môn này (hồi 1 ngày/môn). Đợt ĐKMH mới mở sau 2 tháng!",
-                    () => CompleteMinigame(pendingResult));
+                slot.SaveRegisteredCourses(registeredTargetOrder, currentDay);
+                GameSession.Instance?.SaveCurrentSlot();
             }
-            else
+
+            var names = new List<string>(registeredTargetOrder.Count);
+            for (int i = 0; i < registeredTargetOrder.Count; i++)
             {
-                pendingResult = MinigameResult.Failure(q.questId, "Chưa kịp chốt đủ 5 môn trước khi lớp hết chỗ!");
-                shell.ShowResult("HẾT SLOT", new Color(0.62f, 0.22f, 0.18f, 1f), "SĂN TÍN CHỈ CHƯA THÀNH CÔNG!",
-                    "Một số môn mục tiêu đã kín 40/40 chỗ hoặc hết giờ!\nHãy thử spam đăng nhập & chọn nhanh hơn ngay nhé.",
-                    () => CompleteMinigame(pendingResult));
+                var spec = CourseCatalog.FindById(registeredTargetOrder[i]);
+                names.Add(spec != null ? $"{spec.courseCode} ({spec.buildingName})" : registeredTargetOrder[i]);
             }
+
+            string rank = (priorityRegisteredCount >= 4 && errorCount <= 2)
+                ? "RANK S"
+                : (priorityRegisteredCount >= 2 ? "RANK A" : "RANK B");
+            Color rCol = rank == "RANK S"
+                ? new Color(0.86f, 0.52f, 0.06f, 1f)
+                : new Color(0.18f, 0.56f, 0.30f, 1f);
+
+            pendingResult = MinigameResult.Success(q.questId,
+                $"Hoàn thành Đăng ký Tín chỉ: 5/20 học phần (mở lại Ngày {currentDay + SaveSlotData.CourseRegistrationCooldownDays})!",
+                bonusCoins: bonusCoins);
+
+            shell.ShowResult(rank, rCol, "CHỐT SỔ TÍN CHỈ THÀNH CÔNG!",
+                $"Đã đăng ký <b>5/5</b> học phần ({priorityRegisteredCount}/5 lớp ưu tiên): <b>{string.Join(", ", names)}</b>\n" +
+                $"Thưởng: <b>+{q.rewardCoins + bonusCoins} Xu</b> · Vào lớp học ở <b>Tòa học</b> (hồi 1 ngày/môn). Đợt mới sau 2 tháng!",
+                () => CompleteMinigame(pendingResult));
         }
 
         protected override void OnMinigameCleanup()
         {
             phase = Phase.Intro;
+            savingInProgress = false;
             if (shell != null) shell.HideAll();
         }
     }

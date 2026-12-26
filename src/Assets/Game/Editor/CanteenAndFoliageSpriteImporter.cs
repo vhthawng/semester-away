@@ -5,28 +5,33 @@ namespace HocKyDauTien.Game.Editor
 {
     /// <summary>
     /// Enforces 32-bit Hi-Bit Pixel Art import rules (Point filter, Uncompressed, No Mipmaps,
-    /// 48 PPU) across animated tree/bush foliage sprites and modular Canteen minigame sprites.
+    /// 48 PPU) across animated tree/bush foliage sprites and modular Canteen, CourseReg &amp; BalconyTrash minigame sprites.
     /// </summary>
     public sealed class CanteenAndFoliageSpriteImporter : AssetPostprocessor
     {
         const string TreesPrefix = "Assets/Game/Resources/Foliage/Trees/";
         const string CanteenPrefix = "Assets/Game/Resources/Minigames/Canteen/";
+        const string CourseRegPrefix = "Assets/Game/Resources/Minigames/CourseReg/";
+        const string BalconyTrashPrefix = "Assets/Game/Resources/Minigames/BalconyTrash/";
 
         void OnPreprocessTexture()
         {
             bool isTree = assetPath.StartsWith(TreesPrefix);
             bool isCanteen = assetPath.StartsWith(CanteenPrefix);
-            if (!isTree && !isCanteen) return;
+            bool isCourseReg = assetPath.StartsWith(CourseRegPrefix);
+            bool isBalcony = assetPath.StartsWith(BalconyTrashPrefix);
+            if (!isTree && !isCanteen && !isCourseReg && !isBalcony) return;
 
             var importer = (TextureImporter)assetImporter;
             bool isTile = isCanteen && (assetPath.EndsWith("/tile-floor.png") || assetPath.EndsWith("/tile-wall.png"));
+            bool isBalconyBackdrop = isBalcony && assetPath.EndsWith("/balcony-alley-bg.png");
 
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = 48f;
-            importer.alphaIsTransparency = true;
+            importer.alphaIsTransparency = !isBalconyBackdrop;
             importer.mipmapEnabled = false;
-            importer.filterMode = FilterMode.Point;
+            importer.filterMode = isBalconyBackdrop ? FilterMode.Bilinear : FilterMode.Point;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.wrapMode = isTile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             importer.maxTextureSize = 2048;
