@@ -113,12 +113,14 @@ namespace HocKyDauTien.Game.Campus
         {
             GameEventManager.OnCurfewChanged += HandleCurfewChanged;
             GameEventManager.OnDayAdvanced += HandleDayAdvanced;
+            GameEventManager.OnFinalExamStateChanged += HandleFinalExamChanged;
         }
 
         void OnDisable()
         {
             GameEventManager.OnCurfewChanged -= HandleCurfewChanged;
             GameEventManager.OnDayAdvanced -= HandleDayAdvanced;
+            GameEventManager.OnFinalExamStateChanged -= HandleFinalExamChanged;
         }
 
         void Start()
@@ -141,6 +143,7 @@ namespace HocKyDauTien.Game.Campus
             DayCycleManager.Instance?.EnsureRainScheduleInitialized();
             CacheCampusFriends();
             AttachCurfewBusBeacon();
+            AttachFinalExamCampusBeacons();
             RefreshCurfewObjectiveText();
             RefreshFriendsVisibility();
 
@@ -151,6 +154,7 @@ namespace HocKyDauTien.Game.Campus
         void AttachCurfewBusBeacon()
         {
             var busStop = FindAnyObjectByType<CampusBus08Interactable>();
+            EnsurePhotoShopPlaced(busStop);
             if (busStop == null || busStop.GetComponent<WorldQuestBeacon>() != null) return;
 
             var sr = busStop.GetComponent<SpriteRenderer>();
@@ -160,6 +164,58 @@ namespace HocKyDauTien.Game.Campus
             TMP_FontAsset beaconFont = busInfoText != null ? busInfoText.font : objectiveDetailText?.font;
             busStop.gameObject.AddComponent<WorldQuestBeacon>()
                 .ConfigureCurfewBeacon(new Vector3(0f, localY, -0.05f), beaconFont, null);
+        }
+
+        void AttachFinalExamCampusBeacons()
+        {
+            TMP_FontAsset beaconFont = busInfoText != null ? busInfoText.font : objectiveDetailText?.font;
+
+            // 1. Yellow [!] on Building B outdoor entrance portal
+            foreach (var portal in FindObjectsByType<CampusBuildingLecturePortal>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (portal != null && portal.BuildingLabel == "Tòa B")
+                {
+                    var bGo = new GameObject("FinalExamBeacon_BuildingB");
+                    bGo.transform.SetParent(portal.transform, false);
+                    bGo.AddComponent<WorldQuestBeacon>()
+                        .ConfigureFinalExamBeacon(WorldQuestBeacon.FinalExamBeaconKind.CampusBuildingB, new Vector3(0f, 2.35f, -0.05f), beaconFont);
+                }
+            }
+
+            // 2. Yellow [!] on Classroom B204 target door inside Building B
+            foreach (var door in FindObjectsByType<HocKyDauTien.Game.Chapter1.ClassroomDoorInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (door != null && door.IsTargetRoom)
+                {
+                    var dGo = new GameObject("FinalExamBeacon_RoomB204");
+                    dGo.transform.SetParent(door.transform, false);
+                    dGo.AddComponent<WorldQuestBeacon>()
+                        .ConfigureFinalExamBeacon(WorldQuestBeacon.FinalExamBeaconKind.CampusBuildingB, new Vector3(0f, 1.75f, -0.05f), beaconFont);
+                }
+            }
+
+            // 3. Yellow [!] on Gymnasium (Nhà Thể Dục) for Stage 3 PE Exam
+            foreach (var existing in FindObjectsByType<WorldQuestBeacon>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (existing == null || existing.QuestIds == null) continue;
+                bool isGym = false;
+                for (int i = 0; i < existing.QuestIds.Length; i++)
+                    if (existing.QuestIds[i] == GameIds.RQ_13 || existing.QuestIds[i] == GameIds.RQ_14 || existing.QuestIds[i] == GameIds.RQ_15)
+                        isGym = true;
+                if (isGym)
+                {
+                    var gGo = new GameObject("FinalExamBeacon_Gym");
+                    gGo.transform.SetParent(existing.transform, false);
+                    gGo.AddComponent<WorldQuestBeacon>()
+                        .ConfigureFinalExamBeacon(WorldQuestBeacon.FinalExamBeaconKind.CampusGym, new Vector3(0f, 2.45f, -0.05f), beaconFont);
+                    break;
+                }
+            }
+        }
+
+        void HandleFinalExamChanged()
+        {
+            RefreshCurfewObjectiveText();
         }
 
         void HandleCurfewChanged(bool _)
@@ -214,6 +270,15 @@ namespace HocKyDauTien.Game.Campus
                 return;
             }
 
+            var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+            if (slot != null && slot.IsFinalExamUnlocked)
+            {
+                var objTitle = GameObject.Find("ObjectiveCard")?.transform.Find("ObjectiveTitle")?.GetComponent<TextMeshProUGUI>();
+                if (objTitle != null) objTitle.text = "TUẦN THI CUỐI KỲ (300/300 KT)";
+                objectiveDetailText.text = BuildFinalExamObjectiveLine(slot);
+                return;
+            }
+
             bool mustReturn = DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
             if (mustReturn)
             {
@@ -225,6 +290,31 @@ namespace HocKyDauTien.Game.Campus
             {
                 objectiveDetailText.text = cachedDefaultObjectiveText;
             }
+        }
+
+        public static string BuildFinalExamObjectiveLine(SaveSlotData slot)
+        {
+            if (slot == null) return "";
+            int today = DayCycleManager.Instance != null ? DayCycleManager.Instance.DayIndex : Mathf.Max(1, slot.dayIndex);
+            bool hasTurn = slot.lastExamAttemptDay != today;
+
+            if (!slot.examStudiedAtDorm)
+                return "• [Tuần thi cuối kỳ] Về Phòng trọ P.204 bấm vào Bàn học (dấu [!] vàng) hoàn thành Ôn thi trước khi vào phòng thi!";
+            if (slot.examStageCompleted == 0)
+                return hasTurn
+                    ? $"• [Chặng 1/3] Đến cổng Tòa B (dấu [!] vàng) thi Lý thuyết! Có thể ghé Tiệm Photo săn Tài liệu ({slot.examDocCount} bản)."
+                    : "• Đã dùng 1/1 lượt thi hôm nay — về Phòng trọ P.204 ngủ qua ngày mới để thi Chặng 1!";
+            if (slot.examStageCompleted == 1)
+                return hasTurn
+                    ? $"• [Chặng 2/3] Đến cổng Tòa B (dấu [!] vàng) thi Truyền phao cứu bạn! Tài liệu hiện có: {slot.examDocCount} bản."
+                    : "• Đã qua Chặng 1/3! Về Phòng trọ P.204 ngủ qua ngày mới để thi tiếp Chặng 2 tại Tòa B!";
+            if (slot.examStageCompleted == 2)
+                return hasTurn
+                    ? "• [Chặng 3/3] Ra Nhà Thể Dục KHTN (dấu [!] vàng) đạt điểm tối đa 1 môn bất kỳ (Penalty / Bóng rổ / Aerobic)!"
+                    : "• Đã qua Chặng 2/3! Về Phòng trọ P.204 ngủ qua ngày mới rồi ra Nhà Thể Dục thi Chặng 3!";
+            if (!slot.examPackingCompleted)
+                return "• [HOÀN THÀNH KỲ THI!] Về Phòng trọ P.204 bấm Bàn học (dấu [!] vàng) gấp 4 món đồ bỏ vào Vali về quê!";
+            return "• [SẴN SÀNG VỀ QUÊ!] Đã gấp xong Vali — chúc mừng hoàn thành Học kỳ Đầu Tiên!";
         }
 
         void OnDestroy()
@@ -382,6 +472,57 @@ namespace HocKyDauTien.Game.Campus
                 else if (stats.Coins >= BusNormalFareCoins) boardBusLabel.text = $"Về xóm trọ · {BusNormalFareCoins} Xu";
                 else boardBusLabel.text = "Về xóm trọ · Hỗ trợ sinh viên";
             }
+        }
+
+        /// <summary>
+        /// Places Tiệm Photocopy Thời Đại cleanly INSIDE the walkable south campus area (to the left of VinBus 08 stop,
+        /// directly across from Parking Lot RQ-12), keeping the entire storefront above the -24.5 south world boundary.
+        /// </summary>
+        void EnsurePhotoShopPlaced(CampusBus08Interactable busStop)
+        {
+            if (FindAnyObjectByType<HocKyDauTien.Game.FinalExam.FinalExamPhotoShopInteractable>() != null) return;
+
+            // Unscaled root so BoxCollider2D uses true world units and spans both the yellow sidewalk & front grass!
+            var shopGo = new GameObject("Campus_TiemPhotoThoiDai");
+            shopGo.transform.position = new Vector3(-15.5f, -22.95f, 0f);
+
+            var visGo = new GameObject("Visual");
+            visGo.transform.SetParent(shopGo.transform, false);
+            var sr = visGo.AddComponent<SpriteRenderer>();
+            sr.sprite = HocKyDauTien.Game.FinalExam.FinalExamAssets.PhotoShopExterior;
+            // Sort above grass/sidewalk/road tiles (< 0) and cleanly behind the player walking on the front sidewalk (y <= -22.0 -> 2200+)
+            sr.sortingOrder = 2125;
+            if (sr.sprite != null && sr.sprite.bounds.size.x > 0.01f)
+            {
+                const float targetWidth = 5.4f;
+                float scale = targetWidth / sr.sprite.bounds.size.x;
+                visGo.transform.localScale = new Vector3(scale, scale, 1f);
+                // Bottom edge at -23.90f (100% on the green grass strip above the -24.5 south boundary — zero grey-void overlap!)
+                float halfH = sr.sprite.bounds.size.y * 0.5f * scale;
+                visGo.transform.localPosition = new Vector3(0f, -23.90f + halfH - shopGo.transform.position.y, 0f);
+            }
+
+            // World label right above the yellow signboard
+            var lblGo = new GameObject("WorldStatusLabel");
+            lblGo.transform.SetParent(shopGo.transform, false);
+            lblGo.transform.localPosition = new Vector3(0f, 1.55f, -0.05f);
+            var tmp = lblGo.AddComponent<TextMeshPro>();
+            tmp.text = "Tiệm Photocopy Thời Đại";
+            tmp.fontSize = 3.2f;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = new Color(1f, 0.94f, 0.65f);
+            if (objectiveDetailText != null && objectiveDetailText.font != null) tmp.font = objectiveDetailText.font;
+            tmp.sortingOrder = 25000;
+
+            var col = shopGo.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(6.2f, 3.8f);
+            shopGo.AddComponent<HocKyDauTien.Game.FinalExam.FinalExamPhotoShopInteractable>();
+
+            // Yellow circular [!] beacon floating right above Tiệm Photocopy Thời Đại whenever player can farm documents!
+            TMP_FontAsset beaconFont = busInfoText != null ? busInfoText.font : objectiveDetailText?.font;
+            shopGo.AddComponent<WorldQuestBeacon>()
+                .ConfigureFinalExamBeacon(WorldQuestBeacon.FinalExamBeaconKind.CampusPhotoShop, new Vector3(0f, 2.35f, -0.05f), beaconFont);
         }
 
         static void EnsureActiveSessionForStandaloneRun()

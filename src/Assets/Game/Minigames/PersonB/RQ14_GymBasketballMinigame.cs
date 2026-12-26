@@ -606,6 +606,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             phase = Phase.Result;
             var q = ActiveQuest;
             bool won = totalPoints >= TargetScore;
+            HocKyDauTien.Game.FinalExam.FinalExamManager.ReportGymScore(q.questId, totalPoints >= TargetScore, $"{totalPoints}/{TargetScore} điểm Bóng Rổ");
 
             if (won)
             {

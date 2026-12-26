@@ -12,9 +12,19 @@ namespace HocKyDauTien.Game.Quests
     /// </summary>
     public sealed class WorldQuestBeacon : MonoBehaviour
     {
+        public enum FinalExamBeaconKind
+        {
+            None = 0,
+            DormDesk = 1,
+            CampusPhotoShop = 2,
+            CampusBuildingB = 3,
+            CampusGym = 4
+        }
+
         [SerializeField] string[] questIds;
         [SerializeField] bool showOnlyDuringCurfew;
         [SerializeField] bool alwaysVisible;
+        [SerializeField] FinalExamBeaconKind finalExamKind = FinalExamBeaconKind.None;
         [SerializeField] GameObject badgeRoot;
         [SerializeField] Vector3 baseLocalPos = new Vector3(0f, 1.85f, -0.05f);
 
@@ -50,6 +60,18 @@ namespace HocKyDauTien.Game.Quests
         {
             alwaysVisible = true;
             showOnlyDuringCurfew = false;
+            finalExamKind = FinalExamBeaconKind.None;
+            questIds = null;
+            baseLocalPos = localOffset;
+            EnsureVisual(font, circleSprite);
+            RefreshVisibility();
+        }
+
+        public void ConfigureFinalExamBeacon(FinalExamBeaconKind kind, Vector3 localOffset, TMP_FontAsset font, Sprite circleSprite = null)
+        {
+            alwaysVisible = false;
+            showOnlyDuringCurfew = false;
+            finalExamKind = kind;
             questIds = null;
             baseLocalPos = localOffset;
             EnsureVisual(font, circleSprite);
@@ -114,6 +136,7 @@ namespace HocKyDauTien.Game.Quests
             GameEventManager.OnDayAdvanced += HandleDayAdvanced;
             GameEventManager.OnQuestCompleted += HandleCompleted;
             GameEventManager.OnStatChanged += HandleStatChanged;
+            GameEventManager.OnFinalExamStateChanged += HandleFinalExamChanged;
             QuestGuidance.OnGuidanceChanged += HandleGuidanceChanged;
             if (badgeRoot != null) baseBadgeScale = badgeRoot.transform.localScale;
             RefreshVisibility();
@@ -127,6 +150,7 @@ namespace HocKyDauTien.Game.Quests
             GameEventManager.OnDayAdvanced -= HandleDayAdvanced;
             GameEventManager.OnQuestCompleted -= HandleCompleted;
             GameEventManager.OnStatChanged -= HandleStatChanged;
+            GameEventManager.OnFinalExamStateChanged -= HandleFinalExamChanged;
             QuestGuidance.OnGuidanceChanged -= HandleGuidanceChanged;
             if (badgeRoot != null) badgeRoot.transform.localScale = baseBadgeScale;
         }
@@ -162,6 +186,22 @@ namespace HocKyDauTien.Game.Quests
             if (showOnlyDuringCurfew)
                 return Application.isPlaying && DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep;
 
+            if (finalExamKind != FinalExamBeaconKind.None)
+            {
+                if (!Application.isPlaying) return false;
+                var feSlot = GameSession.Instance?.CurrentSlot;
+                if (feSlot == null || !feSlot.IsFinalExamUnlocked) return false;
+                int today = DayCycleManager.Instance != null ? DayCycleManager.Instance.DayIndex : Mathf.Max(1, feSlot.dayIndex);
+                return finalExamKind switch
+                {
+                    FinalExamBeaconKind.DormDesk => !feSlot.examStudiedAtDorm || (feSlot.examStageCompleted >= 3 && !feSlot.examPackingCompleted),
+                    FinalExamBeaconKind.CampusPhotoShop => feSlot.examStageCompleted < 2 && feSlot.examDocCount < feSlot.RemainingDocumentExams,
+                    FinalExamBeaconKind.CampusBuildingB => feSlot.examStudiedAtDorm && feSlot.examStageCompleted < 2 && feSlot.lastExamAttemptDay != today,
+                    FinalExamBeaconKind.CampusGym => feSlot.examStudiedAtDorm && feSlot.examStageCompleted == 2 && feSlot.lastExamAttemptDay != today,
+                    _ => false
+                };
+            }
+
             if (questIds == null || questIds.Length == 0) return false;
             if (!Application.isPlaying) return true;
             if (DayCycleManager.Instance != null && DayCycleManager.Instance.MustReturnHomeToSleep) return false;
@@ -173,6 +213,10 @@ namespace HocKyDauTien.Game.Quests
             {
                 string id = questIds[i];
                 if (string.IsNullOrEmpty(id)) continue;
+
+                // Regular classes & course registration close once Final Exam Week unlocks
+                if (slot != null && slot.IsFinalExamUnlocked && (id == GameIds.RQ_03 || id == GameIds.RQ_04))
+                    continue;
 
                 if (id == GameIds.RQ_01 && stats != null && !stats.HasStudentCard)
                     continue;
@@ -219,9 +263,10 @@ namespace HocKyDauTien.Game.Quests
         void HandleBoolChanged(bool _) => RefreshVisibility();
         void HandleDayAdvanced(int _) => RefreshVisibility();
         void HandleCompleted(string _, Minigames.Common.MinigameResult __) => RefreshVisibility();
+        void HandleFinalExamChanged() => RefreshVisibility();
         void HandleStatChanged(StatChangedEvent e)
         {
-            if (e.statType == StatType.Sanity)
+            if (e.statType == StatType.Sanity || e.statType == StatType.Knowledge)
                 RefreshVisibility();
         }
     }

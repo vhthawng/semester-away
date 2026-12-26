@@ -322,7 +322,56 @@ namespace HocKyDauTien.Game.Chapter1
 
             if (scheduleBodyText != null)
             {
-                if (slot != null && slot.registeredCourseIds != null && slot.registeredCourseIds.Count > 0)
+                if (slot != null && slot.IsFinalExamUnlocked)
+                {
+                    int currentDay = DayCycleManager.Instance != null
+                        ? DayCycleManager.Instance.DayIndex
+                        : Mathf.Max(1, slot.dayIndex);
+                    bool studied = slot.examStudiedAtDorm;
+                    int stage = slot.examStageCompleted;
+                    bool hasTurnToday = slot.lastExamAttemptDay != currentDay;
+
+                    var sb = new System.Text.StringBuilder();
+                    sb.AppendLine("<b>LỊCH THI KẾT THÚC HỌC PHẦN (300/300 KIẾN THỨC)</b>");
+                    sb.AppendLine($"Sinh viên: <b>{name}</b> · Ngày {currentDay}");
+                    sb.AppendLine("<color=#9CA3AF><i>(Các môn trong Lịch học đã hoàn tất và đóng lại)</i></color>");
+                    sb.AppendLine();
+
+                    string studyTag = studied
+                        ? "<color=#B9F5A0>[ĐÃ ÔN BÀI ✓]</color>"
+                        : "<color=#FF9E9E>[CHƯA ÔN BÀI — BẮT BUỘC]</color>";
+                    sb.AppendLine($"• <b>Chuẩn bị tại Phòng trọ:</b> {studyTag}");
+                    if (stage < 2)
+                        sb.AppendLine($"• <b>Tài liệu Tiệm Photo (chỉ dùng cho Môn 1 &amp; 2):</b> <color=#FDE68A>{slot.examDocCount} bản</color>");
+                    else
+                        sb.AppendLine("• <b>Tài liệu Tiệm Photo:</b> <color=#9CA3AF>Không áp dụng cho Môn Thể chất</color>");
+
+                    string turnTag = hasTurnToday
+                        ? "<color=#B9F5A0>Còn 1/1 lượt thi hôm nay</color>"
+                        : "<color=#FFC27A>Đã dùng lượt hôm nay — ngủ qua ngày mới để thi tiếp</color>";
+                    sb.AppendLine($"• <b>Lượt thi trong ngày:</b> {turnTag}");
+                    sb.AppendLine();
+
+                    sb.AppendLine("<b>DANH SÁCH MÔN THI (THEO THỨ TỰ):</b>");
+                    sb.AppendLine($"1. <b>Lý thuyết (Canh Giám Thị &amp; Dùng AI)</b> · Tòa B · Có đếm ngược {(stage >= 1 ? "<color=#B9F5A0>[ĐÃ QUA ✓]</color>" : "<color=#FFC27A>[CHƯA THI]</color>")}");
+                    sb.AppendLine($"2. <b>Tự luận (Truyền Phao &amp; Cái Ho Chiến Thuật)</b> · Tòa B · Có đếm ngược {(stage >= 2 ? "<color=#B9F5A0>[ĐÃ QUA ✓]</color>" : (stage == 1 ? "<color=#FFC27A>[TIẾP THEO]</color>" : "<color=#9CA3AF>[KHÓA]</color>"))}");
+                    sb.AppendLine($"3. <b>Thể chất (Đạt max điểm 1 môn)</b> · Nhà Thể Dục · Không đếm ngược {(stage >= 3 ? "<color=#B9F5A0>[ĐÃ QUA ✓]</color>" : (stage == 2 ? "<color=#FFC27A>[TIẾP THEO]</color>" : "<color=#9CA3AF>[KHÓA]</color>"))}");
+                    sb.AppendLine();
+
+                    if (!studied)
+                        sb.AppendLine("<color=#FDE68A><b>Hướng dẫn:</b> Về <b>Phòng trọ P.204</b> bấm vào Bàn học để <b>Thức đêm Ôn thi</b> trước khi vào phòng thi (vẫn có thể tự do làm nhiệm vụ khác).</color>");
+                    else if (stage < 2)
+                        sb.AppendLine("<color=#FDE68A><b>Hướng dẫn:</b> Đến <b>Tòa B (B204)</b> để thi Môn " + (stage + 1) + ", hoặc ghé <b>Tiệm Photo</b> bắn bóng kiếm tài liệu hỗ trợ!</color>");
+                    else if (stage == 2)
+                        sb.AppendLine("<color=#FDE68A><b>Hướng dẫn:</b> Ra <b>Nhà Thể Dục KHTN</b>, đạt điểm tối đa 1 môn bất kỳ (Penalty / Bóng rổ / Aerobic) để hoàn thành kỳ thi!</color>");
+                    else if (!slot.examPackingCompleted)
+                        sb.AppendLine("<color=#B9F5A0><b>Hoàn thành kỳ thi!</b> Về <b>Phòng trọ P.204</b> đi lấy đồ bỏ vào <b>Vali</b> chuẩn bị về quê đoàn tụ!</color>");
+                    else
+                        sb.AppendLine("<color=#B9F5A0><b>Hoàn tất Học kỳ 1!</b> Bạn đã sẵn sàng ra Bến xe về quê đoàn tụ cùng gia đình!</color>");
+
+                    scheduleBodyText.text = sb.ToString();
+                }
+                else if (slot != null && slot.registeredCourseIds != null && slot.registeredCourseIds.Count > 0)
                 {
                     int currentDay = DayCycleManager.Instance != null
                         ? DayCycleManager.Instance.DayIndex

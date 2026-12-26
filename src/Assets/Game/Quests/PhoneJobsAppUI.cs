@@ -67,7 +67,27 @@ namespace HocKyDauTien.Game.Quests
         }
 
         readonly List<Row> rows = new List<Row>();
+        readonly List<Row> finalExamRows = new List<Row>();
+        GameObject finalExamHeaderGo;
         readonly List<GameObject> groupHeaders = new List<GameObject>();
+
+        static readonly (string id, string title, string location, string desc)[] FinalExamTasks =
+        {
+            ("FE_STUDY", "Ôn thi cuối kỳ (Bắt buộc)", "Bàn học Phòng trọ P.204",
+                "• Về Phòng trọ P.204, đến Bàn học có dấu [!] vàng bấm [E].\n• Bấm [SPACE] ôn bài tới 100%, cân đối [1] Cà phê sữa đá và [2] Bình Trà nóng để giữ tỉnh táo!"),
+            ("FE_PHOTO", "Săn Tài liệu Tiệm Photocopy", "Tiệm Photocopy Thời Đại (trái bến xe buýt)",
+                "• Tới Tiệm Photocopy Thời Đại có dấu [!] vàng bấm [E].\n• Bắn bóng ghép 3+ quả cùng màu, đạt 10.000 điểm nhận +1 Bản Tài liệu (+30% tốc độ Chặng 1 & 2; không áp dụng cho Thể chất)."),
+            ("FE_STAGE1", "Thi Chặng 1: Lý thuyết (Tòa B)", "Cổng Tòa B / Phòng B204",
+                "• Sau khi đã ôn bài tại P.204, đến cổng Tòa B có dấu [!] vàng bấm [E].\n• Giữ [SPACE] tra AI khi thầy viết bảng, thả tay ngay khi thầy quay xuống! (Tối đa 1 lượt thi/ngày)."),
+            ("FE_STAGE2", "Thi Chặng 2: Truyền phao cứu bạn", "Cổng Tòa B / Phòng B204",
+                "• Sau khi qua Chặng 1 và ngủ qua ngày mới, quay lại cổng Tòa B bấm [E].\n• Giữ [SPACE]/[E] truyền đủ 6/6 tờ phao, bấm [C] Ho chiến thuật để đánh lạc hướng thầy!"),
+            ("FE_STAGE3", "Thi Chặng 3: Thể chất (Điểm tối đa)", "Nhà Thể Dục KHTN",
+                "• Sau khi qua Chặng 2 và ngủ qua ngày mới, ra Nhà Thể Dục có dấu [!] vàng.\n• Chơi 1 môn bất kỳ (Penalty / Bóng rổ / Aerobic) và đạt mức điểm tối đa để hoàn thành kỳ thi!"),
+            ("FE_PACK", "Gấp đồ vào Vali về quê", "Bàn học Phòng trọ P.204",
+                "• Sau khi qua đủ 3 chặng thi, về Bàn học Phòng trọ P.204 có dấu [!] vàng bấm [E].\n• Điều khiển nhân vật đi lấy 4 món đồ quanh phòng bỏ vào Vali về quê đoàn tụ!"),
+        };
+
+        static bool IsFinalExamTaskId(string id) => !string.IsNullOrEmpty(id) && id.StartsWith("FE_");
         JobFilter filter = JobFilter.All;
         string selectedQuestId;
         float refreshTimer;
@@ -228,6 +248,14 @@ namespace HocKyDauTien.Game.Quests
             if (built || listContent == null) return;
             built = true;
 
+            // Highlighted top group for Final Exam Week (shown automatically once 300 Knowledge is reached!)
+            var feHdr = UiFactory.CreateText("Group_FinalExam", listContent, "TUẦN THI CUỐI KỲ (NHIỆM VỤ CHÍNH)", boldFont, 12.5f, new Color(0.76f, 0.44f, 0.05f, 1f),
+                TextAlignmentOptions.BottomLeft, FontStyles.Bold);
+            feHdr.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
+            finalExamHeaderGo = feHdr.gameObject;
+            foreach (var fe in FinalExamTasks)
+                finalExamRows.Add(CreateFinalExamRow(fe.id, fe.title));
+
             var groups = new[]
             {
                 (RepeatableQuestMechanicGroup.TimingRhythm, "NHỊP ĐIỆU"),
@@ -289,11 +317,106 @@ namespace HocKyDauTien.Game.Quests
             return new Row { questId = questId, root = bg.gameObject, dot = dot, name = name, sub = sub };
         }
 
+        Row CreateFinalExamRow(string taskId, string title)
+        {
+            var bg = UiFactory.CreatePanel("Job_" + taskId, listContent, new Color(1f, 0.97f, 0.88f, 1f), roundedSprite, true);
+            bg.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;
+            var btn = bg.gameObject.AddComponent<Button>();
+            btn.targetGraphic = bg;
+            btn.onClick.AddListener(() => ShowDetail(taskId));
+
+            var dot = UiFactory.CreatePanel("StatusDot", bg.transform, GuidedColor, roundedSprite, false);
+            dot.rectTransform.anchorMin = dot.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            dot.rectTransform.pivot = new Vector2(0f, 0.5f);
+            dot.rectTransform.anchoredPosition = new Vector2(12f, 0f);
+            dot.rectTransform.sizeDelta = new Vector2(12f, 12f);
+
+            var name = UiFactory.CreateText("Name", bg.transform, title, boldFont, 14.5f, InkDark,
+                TextAlignmentOptions.TopLeft, FontStyles.Bold);
+            name.rectTransform.anchorMin = new Vector2(0f, 1f);
+            name.rectTransform.anchorMax = new Vector2(1f, 1f);
+            name.rectTransform.pivot = new Vector2(0f, 1f);
+            name.rectTransform.anchoredPosition = new Vector2(34f, -6f);
+            name.rectTransform.sizeDelta = new Vector2(-44f, 20f);
+            name.raycastTarget = false;
+
+            var sub = UiFactory.CreateText("Sub", bg.transform, "", bodyFont, 11.5f, InkMuted, TextAlignmentOptions.BottomLeft);
+            sub.rectTransform.anchorMin = new Vector2(0f, 0f);
+            sub.rectTransform.anchorMax = new Vector2(1f, 0f);
+            sub.rectTransform.pivot = new Vector2(0f, 0f);
+            sub.rectTransform.anchoredPosition = new Vector2(34f, 6f);
+            sub.rectTransform.sizeDelta = new Vector2(-44f, 18f);
+            sub.raycastTarget = false;
+
+            return new Row { questId = taskId, root = bg.gameObject, dot = dot, name = name, sub = sub };
+        }
+
+        void RefreshFinalExamRows()
+        {
+            var slot = GameSession.HasInstance ? GameSession.Instance.CurrentSlot : null;
+            bool unlocked = slot != null && slot.IsFinalExamUnlocked;
+            if (finalExamHeaderGo != null) finalExamHeaderGo.SetActive(unlocked);
+            int today = DayCycleManager.Instance != null ? DayCycleManager.Instance.DayIndex : (slot != null ? Mathf.Max(1, slot.dayIndex) : 1);
+            bool hasTurn = slot != null && slot.lastExamAttemptDay != today;
+
+            for (int i = 0; i < finalExamRows.Count; i++)
+            {
+                var row = finalExamRows[i];
+                row.root.SetActive(unlocked);
+                if (!unlocked) continue;
+                var info = FinalExamTasks[i];
+                EvaluateFinalExamTask(slot, info.id, hasTurn, out string statusTxt, out Color dotCol);
+                if (row.dot != null) row.dot.color = dotCol;
+                if (row.sub != null) row.sub.text = $"{statusTxt} · {info.location}";
+            }
+        }
+
+        static void EvaluateFinalExamTask(SaveSlotData slot, string taskId, bool hasTurn, out string statusTxt, out Color dotCol)
+        {
+            if (slot == null) { statusTxt = "Khóa"; dotCol = LockedColor; return; }
+            switch (taskId)
+            {
+                case "FE_STUDY":
+                    if (slot.examStudiedAtDorm) { statusTxt = "[ĐÃ XONG]"; dotCol = ReadyColor; }
+                    else { statusTxt = "Sẵn sàng [!]"; dotCol = GuidedColor; }
+                    break;
+                case "FE_PHOTO":
+                    if (slot.examStageCompleted >= 2) { statusTxt = "Không áp dụng cho Thể chất"; dotCol = CooldownColor; }
+                    else if (slot.examDocCount >= slot.RemainingDocumentExams) { statusTxt = $"Đã đủ ({slot.examDocCount} bản)"; dotCol = ReadyColor; }
+                    else { statusTxt = $"Sẵn sàng [!] ({slot.examDocCount} bản)"; dotCol = GuidedColor; }
+                    break;
+                case "FE_STAGE1":
+                    if (slot.examStageCompleted >= 1) { statusTxt = "[ĐÃ QUA]"; dotCol = ReadyColor; }
+                    else if (!slot.examStudiedAtDorm) { statusTxt = "Khóa (Cần ôn bài P.204)"; dotCol = LockedColor; }
+                    else if (!hasTurn) { statusTxt = "Chờ ngày mai (hết lượt hôm nay)"; dotCol = CooldownColor; }
+                    else { statusTxt = "Sẵn sàng [!]"; dotCol = GuidedColor; }
+                    break;
+                case "FE_STAGE2":
+                    if (slot.examStageCompleted >= 2) { statusTxt = "[ĐÃ QUA]"; dotCol = ReadyColor; }
+                    else if (slot.examStageCompleted < 1) { statusTxt = "Khóa (Qua Chặng 1 trước)"; dotCol = LockedColor; }
+                    else if (!hasTurn) { statusTxt = "Chờ ngày mai (hết lượt hôm nay)"; dotCol = CooldownColor; }
+                    else { statusTxt = "Sẵn sàng [!]"; dotCol = GuidedColor; }
+                    break;
+                case "FE_STAGE3":
+                    if (slot.examStageCompleted >= 3) { statusTxt = "[ĐÃ QUA]"; dotCol = ReadyColor; }
+                    else if (slot.examStageCompleted < 2) { statusTxt = "Khóa (Qua Chặng 2 trước)"; dotCol = LockedColor; }
+                    else if (!hasTurn) { statusTxt = "Chờ ngày mai (hết lượt hôm nay)"; dotCol = CooldownColor; }
+                    else { statusTxt = "Sẵn sàng [!]"; dotCol = GuidedColor; }
+                    break;
+                default: // FE_PACK
+                    if (slot.examPackingCompleted) { statusTxt = "[ĐÃ XONG]"; dotCol = ReadyColor; }
+                    else if (slot.examStageCompleted < 3) { statusTxt = "Khóa (Qua đủ 3 chặng trước)"; dotCol = LockedColor; }
+                    else { statusTxt = "Sẵn sàng [!]"; dotCol = GuidedColor; }
+                    break;
+            }
+        }
+
         void Refresh()
         {
             EnsureBuilt();
             RefreshFilterChips();
             RefreshSuggestion();
+            RefreshFinalExamRows();
 
             string activeScene = SceneManager.GetActiveScene().name;
             foreach (var row in rows)
@@ -414,6 +537,25 @@ namespace HocKyDauTien.Game.Quests
 
         void RefreshDetail()
         {
+            if (IsFinalExamTaskId(selectedQuestId))
+            {
+                var slot = GameSession.HasInstance ? GameSession.Instance.CurrentSlot : null;
+                int today = DayCycleManager.Instance != null ? DayCycleManager.Instance.DayIndex : (slot != null ? Mathf.Max(1, slot.dayIndex) : 1);
+                bool hasTurn = slot != null && slot.lastExamAttemptDay != today;
+                foreach (var fe in FinalExamTasks)
+                {
+                    if (fe.id != selectedQuestId) continue;
+                    EvaluateFinalExamTask(slot, fe.id, hasTurn, out string st, out _);
+                    if (detailTitle != null) detailTitle.text = fe.title;
+                    if (detailLocation != null) detailLocation.text = $"Địa điểm: {fe.location} (có nút [!] màu vàng)";
+                    if (detailBody != null) detailBody.text = $"<b>Trạng thái</b>   {st}\n\n<b>Hướng dẫn thực hiện</b>\n{fe.desc}";
+                    if (guideButton != null) guideButton.gameObject.SetActive(false);
+                    break;
+                }
+                return;
+            }
+
+            if (guideButton != null) guideButton.gameObject.SetActive(true);
             var data = RepeatableQuestCatalog.GetQuest(selectedQuestId);
             if (data == null) return;
             RepeatableQuestGuideTable.TryGet(selectedQuestId, out var entry);

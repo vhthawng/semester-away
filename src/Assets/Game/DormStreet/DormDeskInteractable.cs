@@ -1,5 +1,7 @@
 using HocKyDauTien.Game.Character;
+using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Exploration;
+using HocKyDauTien.Game.FinalExam;
 using UnityEngine;
 
 namespace HocKyDauTien.Game.DormStreet
@@ -21,6 +23,15 @@ namespace HocKyDauTien.Game.DormStreet
                 if (controller != null && controller.IsWearingBackpack)
                     return "Cất Balo tân sinh viên lên Bàn học (E / Click)";
 
+                var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+                if (slot != null && slot.IsFinalExamUnlocked)
+                {
+                    if (!slot.examStudiedAtDorm)
+                        return "Thức đêm Ôn thi cuối kỳ (Bắt buộc trước khi thi · E / Click)";
+                    if (slot.examStageCompleted >= 3 && !slot.examPackingCompleted)
+                        return "Gấp đồ bỏ vào Vali về quê (E / Click)";
+                }
+
                 return "Bàn học & Laptop đen (Xem sổ tay chỉ số · E / Click)";
             }
         }
@@ -35,7 +46,23 @@ namespace HocKyDauTien.Game.DormStreet
             if (controller.IsWearingBackpack)
                 controller.StoreBackpackAtDesk();
             else
+            {
+                var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+                if (slot != null && slot.IsFinalExamUnlocked)
+                {
+                    if (!slot.examStudiedAtDorm)
+                    {
+                        FinalExamManager.EnsureInstance().StartNightStudy();
+                        return;
+                    }
+                    if (slot.examStageCompleted >= 3 && !slot.examPackingCompleted)
+                    {
+                        FinalExamManager.EnsureInstance().StartPackingForHome();
+                        return;
+                    }
+                }
                 controller.OpenDeskGuide();
+            }
         }
     }
 }

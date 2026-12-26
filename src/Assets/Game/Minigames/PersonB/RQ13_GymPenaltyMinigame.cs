@@ -698,6 +698,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             phase = Phase.Result;
             var q = ActiveQuest;
             bool won = goalsScored >= 3;
+            HocKyDauTien.Game.FinalExam.FinalExamManager.ReportGymScore(q.questId, goalsScored >= TotalShots, $"{goalsScored}/{TotalShots} bàn Penalty");
 
             if (won)
             {

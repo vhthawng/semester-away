@@ -177,6 +177,12 @@ namespace HocKyDauTien.Game.Quests
                 ? DayCycleManager.Instance.DayIndex
                 : (currentSlot != null ? Mathf.Max(1, currentSlot.dayIndex) : 1);
 
+            if ((questId == GameIds.RQ_03 || questId == GameIds.RQ_04) && currentSlot != null && currentSlot.IsFinalExamUnlocked)
+            {
+                failReason = "Bạn đã đạt 300 Kiến thức — các môn trong Lịch học đã hoàn tất! Hãy mở Điện thoại xem Lịch Thi Kết Thúc Học Phần.";
+                return false;
+            }
+
             if (questId == GameIds.RQ_04 && currentSlot != null && !currentSlot.CanRegisterCourses(currentDay))
             {
                 failReason = $"Cổng ĐKMH đang đóng! Đợt tiếp theo mở vào Ngày {currentSlot.nextCourseRegistrationDay} (hồi sau 2 tháng).";

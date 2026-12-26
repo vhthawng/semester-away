@@ -1,5 +1,7 @@
 using HocKyDauTien.Game.Character;
+using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Exploration;
+using HocKyDauTien.Game.FinalExam;
 using TMPro;
 using UnityEngine;
 
@@ -25,7 +27,19 @@ namespace HocKyDauTien.Game.Chapter1
         public bool HasTriedWrong => triedWrong;
         public string InteractableId => $"DOOR_{roomCode}";
         public string DisplayName => $"Phòng {roomCode}";
-        public string PromptLabel => $"Kiểm tra / Vào phòng {roomCode}";
+        public string PromptLabel
+        {
+            get
+            {
+                var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+                if (isTargetRoom && slot != null && slot.IsFinalExamUnlocked)
+                {
+                    if (slot.examStageCompleted == 0) return $"Vào phòng thi {roomCode} — Môn 1: Lý thuyết (E)";
+                    if (slot.examStageCompleted == 1) return $"Vào phòng thi {roomCode} — Môn 2: Tự luận (E)";
+                }
+                return $"Kiểm tra / Vào phòng {roomCode}";
+            }
+        }
         public Vector3 InteractionAnchor => transform.position;
         public bool CanInteract => isActiveAndEnabled;
 
@@ -67,6 +81,13 @@ namespace HocKyDauTien.Game.Chapter1
 
         public void Interact(PlayerExplorer player)
         {
+            var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+            if (isTargetRoom && slot != null && slot.IsFinalExamUnlocked)
+            {
+                FinalExamManager.EnsureInstance().TryStartNextClassroomExam();
+                return;
+            }
+
             if (minigame == null) minigame = FindAnyObjectByType<RoomSearchMinigame>();
             if (minigame != null)
                 minigame.TryEnterDoor(this, player);

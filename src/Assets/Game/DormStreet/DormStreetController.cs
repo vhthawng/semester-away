@@ -221,6 +221,7 @@ namespace HocKyDauTien.Game.DormStreet
             GameEventManager.OnCurfewChanged += HandleCurfewChanged;
             GameEventManager.OnDayAdvanced += HandleDayAdvanced;
             GameEventManager.OnFoodBoxDelivered += HandleFoodBoxDelivered;
+            GameEventManager.OnFinalExamStateChanged += RefreshObjectiveBanner;
             StoryObjectiveOverride.Changed += RefreshObjectiveBanner;
         }
 
@@ -231,6 +232,7 @@ namespace HocKyDauTien.Game.DormStreet
             GameEventManager.OnCurfewChanged -= HandleCurfewChanged;
             GameEventManager.OnDayAdvanced -= HandleDayAdvanced;
             GameEventManager.OnFoodBoxDelivered -= HandleFoodBoxDelivered;
+            GameEventManager.OnFinalExamStateChanged -= RefreshObjectiveBanner;
             StoryObjectiveOverride.Changed -= RefreshObjectiveBanner;
         }
 
@@ -284,6 +286,7 @@ namespace HocKyDauTien.Game.DormStreet
             RefreshLandladyState();
             RefreshObjectiveBanner();
             AttachCurfewBedBeacon();
+            AttachFinalExamDeskBeacon();
             survivalHud?.RefreshAllFromManagers(instant: true);
             phoneOverlay?.RefreshUnreadBadgeFromSlot();
         }
@@ -299,6 +302,17 @@ namespace HocKyDauTien.Game.DormStreet
             TMP_FontAsset beaconFont = sleepInfoText != null ? sleepInfoText.font : objectiveDetailText?.font;
             bed.gameObject.AddComponent<WorldQuestBeacon>()
                 .ConfigureCurfewBeacon(new Vector3(0f, localTopY + (0.45f / sy), -0.05f), beaconFont, null);
+        }
+
+        void AttachFinalExamDeskBeacon()
+        {
+            var desk = FindAnyObjectByType<DormDeskInteractable>();
+            if (desk == null) return;
+            TMP_FontAsset beaconFont = sleepInfoText != null ? sleepInfoText.font : objectiveDetailText?.font;
+            var bGo = new GameObject("FinalExamBeacon_DormDesk");
+            bGo.transform.SetParent(desk.transform, false);
+            bGo.AddComponent<WorldQuestBeacon>()
+                .ConfigureFinalExamBeacon(WorldQuestBeacon.FinalExamBeaconKind.DormDesk, new Vector3(0f, 1.35f, -0.05f), beaconFont);
         }
 
         void Update()
@@ -855,6 +869,15 @@ namespace HocKyDauTien.Game.DormStreet
             {
                 if (objectiveTitleText != null) objectiveTitleText.text = StoryObjectiveOverride.Title;
                 if (objectiveDetailText != null) objectiveDetailText.text = StoryObjectiveOverride.Detail;
+                return;
+            }
+
+            if (slot.IsFinalExamUnlocked)
+            {
+                if (objectiveTitleText != null)
+                    objectiveTitleText.text = "TUẦN THI CUỐI KỲ (300/300 KT)";
+                if (objectiveDetailText != null)
+                    objectiveDetailText.text = HocKyDauTien.Game.Campus.CampusExpansionController.BuildFinalExamObjectiveLine(slot);
                 return;
             }
 

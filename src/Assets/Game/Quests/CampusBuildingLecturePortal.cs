@@ -19,16 +19,26 @@ namespace HocKyDauTien.Game.Quests
 
         public string InteractableId => portalId;
         public Vector3 InteractionAnchor => transform.position;
-        // A story door on the same spot keeps the doorway unless a class is waiting here today.
-        public bool CanInteract => gameObject.activeInHierarchy && (!SharesStoryDoor || HasPendingClass);
+        // A story door on the same spot keeps the doorway unless a class OR final exam is waiting here today.
+        public bool CanInteract => gameObject.activeInHierarchy && (!SharesStoryDoor || HasPendingClass || HasFinalExamAtBuildingB);
 
         public string BuildingLabel => buildingLabel;
+
+        bool HasFinalExamAtBuildingB
+        {
+            get
+            {
+                var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+                return slot != null && slot.IsFinalExamUnlocked && slot.examStageCompleted < 2 && buildingLabel == "Tòa B";
+            }
+        }
 
         public bool HasPendingClass
         {
             get
             {
                 var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+                if (slot != null && slot.IsFinalExamUnlocked) return false;
                 int day = Today(slot);
                 var spec = CourseCatalog.GetTodayScheduledCourse(slot, day);
                 return spec != null && CourseCatalog.NormalizeBuildingName(spec.buildingName) == buildingLabel
@@ -53,11 +63,11 @@ namespace HocKyDauTien.Game.Quests
         bool? sharesStoryDoor;
         const float DoorRadius = 1f;
 
-        /// <summary>True when a class waiting today takes over the doorway at this position.</summary>
+        /// <summary>True when a class or final exam waiting today takes over the doorway at this position.</summary>
         public static bool ClaimsDoor(Vector3 position)
         {
             foreach (var portal in FindObjectsByType<CampusBuildingLecturePortal>())
-                if (Vector2.Distance(portal.transform.position, position) < DoorRadius && portal.HasPendingClass) return true;
+                if (Vector2.Distance(portal.transform.position, position) < DoorRadius && (portal.HasPendingClass || portal.HasFinalExamAtBuildingB)) return true;
             return false;
         }
 
@@ -87,6 +97,18 @@ namespace HocKyDauTien.Game.Quests
             get
             {
                 var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+                if (slot != null && slot.IsFinalExamUnlocked)
+                {
+                    if (buildingLabel == "Tòa B" && slot.examStageCompleted < 2)
+                    {
+                        if (!slot.examStudiedAtDorm)
+                            return "Tòa B · Phòng thi cuối kỳ (Cần về P.204 ôn bài trước) (E / Click)";
+                        return slot.examStageCompleted == 0
+                            ? "Vào phòng thi Tòa B — Chặng 1: Thi Lý thuyết (E / Click)"
+                            : "Vào phòng thi Tòa B — Chặng 2: Truyền phao cứu bạn (E / Click)";
+                    }
+                    return $"{buildingLabel} · Đã đóng lịch học (Đang trong Tuần thi cuối kỳ)";
+                }
                 int day = DayCycleManager.Instance != null
                     ? DayCycleManager.Instance.DayIndex
                     : (slot != null ? Mathf.Max(1, slot.dayIndex) : 1);
@@ -108,6 +130,17 @@ namespace HocKyDauTien.Game.Quests
 
         public void Interact(PlayerExplorer player)
         {
+            var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+            if (slot != null && slot.IsFinalExamUnlocked)
+            {
+                if (buildingLabel == "Tòa B")
+                {
+                    HocKyDauTien.Game.FinalExam.FinalExamManager.EnsureInstance().TryStartNextClassroomExam();
+                    return;
+                }
+                GameEventManager.RaiseSystemToast("Các môn trong Lịch học đã đóng để thi cuối kỳ! Hãy đến Tòa B (hoặc Nhà Thể Dục) theo Lịch thi trên Điện thoại.", ToastSeverity.Info);
+                return;
+            }
             RQ03_LectureQteMinigame.SetEnteredBuildingContext(buildingLabel);
             RepeatableQuestManager.EnsureInstance().TryStartQuest(GameIds.RQ_03);
         }

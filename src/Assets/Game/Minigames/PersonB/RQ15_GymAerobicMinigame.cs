@@ -731,6 +731,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             phase = Phase.Result;
             var q = ActiveQuest;
             bool won = totalScore >= 650;
+            HocKyDauTien.Game.FinalExam.FinalExamManager.ReportGymScore(q.questId, totalScore >= 1100, $"{totalScore} điểm (Rank S) Aerobic");
 
             if (won)
             {
