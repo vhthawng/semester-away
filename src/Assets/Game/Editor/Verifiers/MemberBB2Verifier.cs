@@ -661,6 +661,17 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                     $"RQ-04 3-zone desk portal registers 5 courses from 20-course list and locks 60 days (nextDay={activeSlot.nextCourseRegistrationDay})");
             }
 
+            bool rq07Launched = hubA != null && hubA.LaunchMinigame(GameIds.RQ_07);
+            if (rq07Launched)
+            {
+                var rq07Mg = hubA.ResolveMinigame(GameIds.RQ_07) as RQ07_BusChaseRunnerMinigame;
+                CaptureScreen("scene_dormstreet_rq07_intro.png", 1440, 900);
+                rq07Mg?.PrepareShowcaseForTesting();
+                CaptureScreen("scene_dormstreet_rq07_buschase.png", 1440, 900);
+                rq07Mg?.CompleteForTesting();
+            }
+            Assert(rq07Launched && stats.FastTravelDormUnlocked, "RQ-07 2.5D chase completion unlocks Fast-Travel back to Dorm");
+
             // 5. Post-17:30 Curfew & Mandatory Overnight Sleep to End Day
             var ctrl = UnityEngine.Object.FindAnyObjectByType<DormStreetController>();
             var cycle = DayCycleManager.EnsureInstance();

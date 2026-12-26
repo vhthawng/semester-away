@@ -1,0 +1,7 @@
+Target: d:\university\game-development\final-project\art\previews\rq07-runner-male.png (1:1 square, 2x2 grid on solid #FF00FF magenta)
+Reference to attach: d:\university\game-development\final-project\art\previews\rq07-runner-mbuzz.png (change ONLY the hair from short buzz-cut to soft layered dark-brown hair matching top-left male student in art/previews/rq10-player-seated-sheet.png!)
+
+Edit the attached 2x2 back-view runner sprite sheet (rq07-runner-mbuzz.png) so that all 4 poses keep the EXACT same strict 0-degree straight-on back view, same proportions, same white-and-navy HCMUS KHTN polo shirt, same dark navy pants, same white sneakers, same crisp 32-bit Hi-Bit Pixel Art style, and same flat solid #FF00FF pure magenta background, changing ONLY the hairstyle on all 4 cells:
+- Replace the short buzz-cut hair with slightly longer, fluffy soft-layered dark-brown male student hair (covering the back of the head and neck slightly, matching the top-left male student in rq10-player-seated-sheet.png).
+- Keep all 4 poses identical: Top-Left (Run Stride A), Top-Right (Run Stride B), Bottom-Left (Mid-air Jump with tucked knees & spread arms), Bottom-Right (Low ~55% height crouched Slide/Duck).
+- STRICTLY NO backpack, NO floor shadows, NO grid lines, NO text.

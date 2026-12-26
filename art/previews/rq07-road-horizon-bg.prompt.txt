@@ -1,0 +1,13 @@
+Target: d:\university\game-development\final-project\art\previews\rq07-road-horizon-bg.png (16:10 or 16:9 landscape)
+Runtime Target: d:\university\game-development\final-project\src\Assets\Game\Resources\Minigames\BusChase\road-horizon-bg.png (1120x700)
+
+32-bit Hi-Bit Pixel Art full-bleed 2.5D behind-the-back 1-point perspective boulevard scene in Thủ Đức / Làng Đại học (Ho Chi Minh City) at warm golden-afternoon sunlight, designed for a Subway Surfers style 3-lane runner game:
+- PERFECT SYMMETRICAL 1-POINT PERSPECTIVE converging cleanly to the EXACT horizontal center vanishing point at (x = 50%, y = 62% from bottom):
+- UPPER SKY & HORIZON (top 38% of image, y = 62% to 100%):
+  - Bright warm golden-afternoon tropical sky (soft sky blue transitioning to warm peach-gold near the horizon) with fluffy 32-bit pixel clouds.
+  - Along the crisp horizontal vanishing line (y ≈ 62%): distant low silhouettes of Saigon university buildings (KHTN blocks, student dorms, water towers) and lush green treetops framing the boulevard cleanly on left and right, leaving the center road horizon open.
+- LOWER 3-LANE BOULEVARD & SIDEWALKS (bottom 62% of image, y = 0% to 62%):
+  - Wide dark-charcoal Vietnamese asphalt road narrowing smoothly in symmetrical 1-point perspective from ~74% width at the very bottom edge up to ~12% width at the horizon center (y = 62%).
+  - Keep the asphalt surface clean with subtle pixel road grain and two crisp solid outer white shoulder lines along the left/right road edges ONLY — DO NOT draw white dashed inner lane dividers (our game engine animates scrolling 3-lane dashes at 60fps for true speed motion!).
+  - Flanking BOTH left and right sides of the asphalt road: matte gray concrete curbs + warm terracotta-red Vietnamese terrazzo square sidewalk strips widening smoothly down to the bottom-left and bottom-right corners, bordered by low green roadside grass hedges on the far outer margins.
+- Crisp 32-bit Hi-Bit pixel art clusters, warm sunlit color grading, clean outlines. STRICTLY NO buses, NO vehicles, NO characters, NO roadblocks, NO tall foreground trees/poles covering the sidewalk (scrolling trees & streetlamps will be layered dynamically in code), NO text, NO UI.

@@ -13,6 +13,7 @@ namespace HocKyDauTien.Game.Editor
         const string CanteenPrefix = "Assets/Game/Resources/Minigames/Canteen/";
         const string CourseRegPrefix = "Assets/Game/Resources/Minigames/CourseReg/";
         const string BalconyTrashPrefix = "Assets/Game/Resources/Minigames/BalconyTrash/";
+        const string BusChasePrefix = "Assets/Game/Resources/Minigames/BusChase/";
 
         void OnPreprocessTexture()
         {
@@ -20,18 +21,20 @@ namespace HocKyDauTien.Game.Editor
             bool isCanteen = assetPath.StartsWith(CanteenPrefix);
             bool isCourseReg = assetPath.StartsWith(CourseRegPrefix);
             bool isBalcony = assetPath.StartsWith(BalconyTrashPrefix);
-            if (!isTree && !isCanteen && !isCourseReg && !isBalcony) return;
+            bool isBusChase = assetPath.StartsWith(BusChasePrefix);
+            if (!isTree && !isCanteen && !isCourseReg && !isBalcony && !isBusChase) return;
 
             var importer = (TextureImporter)assetImporter;
             bool isTile = isCanteen && (assetPath.EndsWith("/tile-floor.png") || assetPath.EndsWith("/tile-wall.png"));
-            bool isBalconyBackdrop = isBalcony && assetPath.EndsWith("/balcony-alley-bg.png");
+            bool isSmoothBackdrop = (isBalcony && assetPath.EndsWith("/balcony-alley-bg.png"))
+                || (isBusChase && (assetPath.EndsWith("/road-horizon-bg.png") || assetPath.EndsWith("/sky-horizon-bg.png")));
 
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = 48f;
-            importer.alphaIsTransparency = !isBalconyBackdrop;
+            importer.alphaIsTransparency = !isSmoothBackdrop;
             importer.mipmapEnabled = false;
-            importer.filterMode = isBalconyBackdrop ? FilterMode.Bilinear : FilterMode.Point;
+            importer.filterMode = isSmoothBackdrop ? FilterMode.Bilinear : FilterMode.Point;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.wrapMode = isTile ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             importer.maxTextureSize = 2048;
