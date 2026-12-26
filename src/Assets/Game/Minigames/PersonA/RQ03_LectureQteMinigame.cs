@@ -414,6 +414,9 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                     if (seatIndex == PlayerSeatIndex)
                     {
                         if (seat.student != null) seat.student.gameObject.SetActive(false);
+                        // Keep the player's own desk empty (no NPC sitting in the player's seat!)
+                        if (seat.deskImage != null && MinigameClassroomKit.DeskRowSprite != null)
+                            seat.deskImage.sprite = MinigameClassroomKit.DeskRowSprite;
                         seat.displayName = "Chỗ ngồi của bạn";
                         Vector2 seatCenter = MinigameClassroomKit.GetSeatLocalCenter(seat, ClassroomRootHeight);
                         playerSeatLocalPos = new Vector2(seatCenter.x, seatCenter.y - 10f);

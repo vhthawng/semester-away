@@ -258,19 +258,29 @@ namespace HocKyDauTien.Game.Minigames.Common
             seatRt.anchoredPosition = new Vector2(xCenter, 0f);
             seatRt.sizeDelta = deskSize;
 
-            // Seated student behind the desk
+            // Seated student behind the desk (kept for legacy profile/chat bindings; replaced visually by seated-pose NPC sprite!)
             var avatar = UiLayeredCharacterAvatar.Create(seatRt, name + "_Student", avatarSize, shadowSprite);
             var avatarRt = avatar.GetComponent<RectTransform>();
             avatarRt.anchorMin = avatarRt.anchorMax = new Vector2(0.5f, 0f);
             avatarRt.pivot = new Vector2(0.5f, 0f);
             avatarRt.anchoredPosition = new Vector2(0f, studentBottomOffset);
 
-            // Desk-row sprite drawn on top so the student's lower body is tucked behind the desktop
+            // Desk-row sprite drawn in middle
             var deskImg = UiFactory.CreatePanel("DeskSprite", seatRt,
                 DeskRowSprite != null ? Color.white : new Color(0.66f, 0.45f, 0.24f, 1f),
                 DeskRowSprite, false);
             UiFactory.StretchFill(deskImg.rectTransform);
             if (DeskRowSprite != null) deskImg.preserveAspect = true;
+
+            // Real straight rear-facing desk + seated student sprite (matching Reference Image 1!)
+            int variant = (rowIndex * 4 + columnIndex) % 9;
+            var rearSeatedDeskSp = Resources.Load<Sprite>($"Minigames/Classroom/SeatedRearDesks/rear_desk_npc_{variant}");
+            if (rearSeatedDeskSp != null)
+            {
+                foreach (var im in avatar.GetComponentsInChildren<Image>(true)) im.enabled = false;
+                deskImg.sprite = rearSeatedDeskSp;
+                deskImg.preserveAspect = true;
+            }
 
             return new ClassroomSeat
             {
@@ -388,6 +398,30 @@ namespace HocKyDauTien.Game.Minigames.Common
             seat.chatCursor++;
             seat.student.ShowSpeechTag(line, font, bubbleColor, duration);
             return line;
+        }
+    }
+
+    /// <summary>Gently cycles the 4 seated study frames for classroom NPCs in RQ-03 / RQ-05.</summary>
+    public sealed class SeatedClassroomNpcAnimator : MonoBehaviour
+    {
+        Image target;
+        Sprite[] frames;
+        float phaseOffset;
+
+        public void Init(Image img, int npcVariant, int seatSeed)
+        {
+            target = img;
+            phaseOffset = seatSeed * 1.37f;
+            frames = new Sprite[4];
+            for (int f = 0; f < 4; f++)
+                frames[f] = Resources.Load<Sprite>($"Minigames/Classroom/SeatedNpcs/npc{npcVariant}_{f}");
+        }
+
+        void Update()
+        {
+            if (target == null || frames == null) return;
+            int idx = Mathf.FloorToInt(Time.unscaledTime * 0.85f + phaseOffset) % 4;
+            if (frames[idx] != null) target.sprite = frames[idx];
         }
     }
 }
