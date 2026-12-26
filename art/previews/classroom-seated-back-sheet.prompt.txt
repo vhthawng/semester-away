@@ -1,0 +1,15 @@
+Target: d:\university\game-development\final-project\art\previews\classroom-seated-back-sheet.png (2x2 grid on solid #FF00FF magenta)
+Runtime Targets (Minigames/Classroom/):
+- seated-back-0.png (TL: male buzz-cut KHTN polo back)
+- seated-back-1.png (TR: female bob white-navy polo back)
+- seated-back-2.png (BL: male soft hair dark varsity/hoodie back)
+- seated-back-3.png (BR: female ponytail light-blue/white PE shirt back)
+
+32-bit Hi-Bit Pixel Art character sprite sheet (Octopath Traveler / Chrono Trigger SNES/GBA style, crisp chunky pixel clusters, clean 1px dark ink outline, no anti-aliasing, no blur, no cast shadows, no text).
+Strictly 0-degree flat orthogonal TOP-DOWN / BACK VIEW (seen cleanly from directly behind, facing UP toward a classroom chalkboard) in an evenly spaced 2x2 grid on a flat solid #FF00FF pure magenta background.
+NO desk, NO chair, NO bench, NO props drawn—ONLY the 4 seated students isolated on pure #FF00FF magenta so they can sit cleanly on top of an existing wooden classroom bench sprite:
+- Top-Left: Male Vietnamese university student (short buzz-cut dark brown hair seen from behind, wearing blue-and-white HCMUS KHTN polo shirt back, dark navy pants) sitting upright facing UP/away from camera, seated hips/thighs resting flat as if on a bench, both lower legs tucked slightly down with sneakers visible underneath, elbows bent slightly forward writing.
+- Top-Right: Female Vietnamese university student (shoulder-length dark brown bob hair seen from behind, wearing white-and-navy KHTN polo shirt back, dark pants) in the same strict 0-degree back-view seated posture facing UP/away from camera.
+- Bottom-Left: Male Vietnamese university student (soft messy dark hair seen from behind, wearing dark navy varsity/hoodie jacket over white collar, dark pants) in the same strict 0-degree back-view seated posture facing UP/away from camera.
+- Bottom-Right: Female Vietnamese university student (high ponytail dark hair seen from behind, wearing light-blue/white KHTN PE shirt back, dark athletic pants) in the same strict 0-degree back-view seated posture facing UP/away from camera.
+All 4 characters must have identical chibi RPG proportions, consistent seated height, crisp dark outlines, and generous empty #FF00FF magenta padding around each quadrant.

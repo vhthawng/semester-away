@@ -1,0 +1,13 @@
+Target: d:\university\game-development\final-project\art\previews\rq08-balcony-alley-bg.png (16:10 or 16:9 landscape)
+Runtime Target: d:\university\game-development\final-project\src\Assets\Game\Resources\Minigames\BalconyTrash\balcony-alley-bg.png (1120x700)
+
+32-bit Hi-Bit Pixel Art full-bleed 2D side-view cross-section background scene of a cozy Vietnamese student dorm (Room P.204) overlooking a Thủ Đức, Ho Chi Minh City alley at warm golden-hour sunset:
+- Strict 0-degree side-view architectural layout (clean horizontal ground plane, vertical walls, no weird fisheye perspective):
+- LEFT THIRD (x = 0% to 32%): A charming 2-story cream-plaster Vietnamese student dorm house.
+  - Ground floor (bottom-left): Folding steel accordion gate, warm wooden front door, and a sloped blue corrugated metal awning (mái tôn sóng xanh) jutting cleanly out to the right above the 1st-floor entrance (around x = 26% to 38%, y = 38% to 45%) — clearly visible as a sturdy bouncy roof edge.
+  - Second floor (mid-left, y = 46% to 76%): Open student balcony floor slab of Room P.204, glass-and-aluminum sliding balcony door, small white AC outdoor unit mounted on the cream wall, cozy terracotta plant pot at the far back left corner, and a blue corrugated overhang above the 2nd floor. CRITICAL: DO NOT draw any front balcony railing bars on the 2nd-floor balcony edge (keep the front edge of the 2nd-floor balcony completely open so a separate foreground railing sprite can be layered in front of the player character!).
+- RIGHT TWO-THIRDS (x = 32% to 100%): Wide sunlit Thủ Đức neighborhood alley extending to the right.
+  - Bottom ground strip: Warm terracotta-red Vietnamese square terrazzo sidewalk tiles with light beige grout lines, matte gray segmented concrete curb edge, and a dark charcoal asphalt alley road along the bottom (matching Ho Chi Minh City red-tile street style).
+  - Midground behind sidewalk: Weathered warm cream concrete alley wall with small wall ledges, potted green herbs & vibrant red bougainvillea trailing over the top, a tall curved metal alley streetlamp on the far right, and distant silhouettes of Saigon shophouses, water tanks, and overhead power poles/wires.
+- SKY: Warm golden-hour sunset gradient (soft amber-gold near horizon transitioning into warm peach and muted lavender-blue at top) with fluffy sunlit 32-bit pixel clouds.
+- Crisp 32-bit Hi-Bit pixel art clusters, warm sunlit color grading, clean dark warm-ink architectural outlines. STRICTLY NO characters, NO NPCs, NO trash cart, NO trash bags, NO front balcony railing, NO clothesline, NO text, NO UI.

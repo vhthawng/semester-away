@@ -1,0 +1,12 @@
+Target: d:\university\game-development\final-project\art\previews\rq07-bus-and-roadside-sheet.png (1:1 square, 2x2 grid on solid #FF00FF magenta)
+Runtime Targets (Minigames/BusChase/):
+- vinbus-rear.png (TL)
+- roadside-tree.png (TR)
+- roadside-lamp.png (BL)
+- bus-stop-sign.png (BR)
+
+32-bit Hi-Bit Pixel Art game sprite sheet for a 2.5D behind-the-back Vietnamese city bus runner game, evenly spaced 2x2 grid on a flat solid #FF00FF pure magenta background, crisp 1px dark warm-ink outlines, NO drop shadows, NO grid divider lines, NO watermark:
+- Top-Left (Electric VinBus 08 Rear View): Strict straight-on 0-degree REAR VIEW (đuôi xe buýt nhìn thẳng từ phía sau) of the iconic Vietnamese electric VinBus city bus — sleek emerald-green and dark-charcoal body, dark tinted rear glass window, bright amber-yellow digital LED display showing "08" cleanly at top center of the rear glass, glowing red horizontal LED taillights on left and right, silver rear bumper, twin dark rubber rear tires at bottom left and right.
+- Top-Right (Vietnamese Flamboyant Street Tree — Cây Phượng): Tall sunlit Vietnamese roadside flamboyant tree (cây phượng vĩ) in clean straight-on front view, lush layered green leafy canopy dotted with vibrant red-orange flamboyant blossoms, sturdy dark-brown trunk, ready to scroll along the boulevard sidewalk.
+- Bottom-Left (Urban Streetlamp Pole): Tall clean Vietnamese galvanized steel boulevard streetlamp pole in straight-on front view, slender vertical grey metal post with curved top arm extending right and warm glowing amber streetlamp head at the tip.
+- Bottom-Right (Vietnamese City Bus Stop Sign — Trạm Xe Buýt): Clean straight-on front view of a Saigon blue-and-yellow bus stop signpost (cột biển báo trạm xe buýt màu xanh dương viền vàng có biểu tượng xe buýt trắng nhỏ bên trên, thân cột sọc xanh-trắng, không có chữ nhỏ rối mắt).

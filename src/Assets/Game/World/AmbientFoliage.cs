@@ -75,7 +75,24 @@ namespace HocKyDauTien.Game.World
                     bool drops = System.Array.IndexOf(FoliageDropPrefixes, prefix) >= 0;
                     animSets.TryGetValue(prefix, out var frames);
                     int startFrame = frames != null ? Random.Range(0, frames.Length) : 0;
-                    if (frames != null) renderer.sprite = frames[startFrame];
+                    if (frames != null)
+                    {
+                        var oldSp = renderer.sprite;
+                        var newSp = frames[startFrame];
+                        if (oldSp != null && newSp != null)
+                        {
+                            // Preserve exact ground anchor if original sprite and animated frame ever differ in pivot/PPU
+                            Vector2 oldPivotUnits = oldSp.pivot / Mathf.Max(1f, oldSp.pixelsPerUnit);
+                            Vector2 newPivotUnits = newSp.pivot / Mathf.Max(1f, newSp.pixelsPerUnit);
+                            Vector2 delta = newPivotUnits - oldPivotUnits;
+                            if (delta.sqrMagnitude > 0.0001f)
+                            {
+                                var ls = renderer.transform.localScale;
+                                renderer.transform.localPosition += new Vector3(delta.x * ls.x, delta.y * ls.y, 0f);
+                            }
+                        }
+                        renderer.sprite = newSp;
+                    }
                     float interval = Random.Range(FrameIntervalMin, FrameIntervalMax);
                     trees.Add(new Tree
                     {

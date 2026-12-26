@@ -447,6 +447,10 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             var mg4 = UnityEngine.Object.FindAnyObjectByType<RQ04_CourseRegistrationMinigame>();
             bool rq04SetupOk = startRq04 && mg4 != null && mg4.IsRunning
                 && mg4.HasVisiblePeople && mg4.TotalCourseCount == 20 && mg4.RequiredTargetCount == 5;
+            mg4?.PrepareShowcaseForTesting(courseSelectionPhase: false);
+            CaptureScreen("scene_campus_rq04_login.png", 1440, 900);
+            mg4?.PrepareShowcaseForTesting(courseSelectionPhase: true, sampleFilter: "");
+            CaptureScreen("scene_campus_rq04_courses.png", 1440, 900);
             mg4?.CompleteForTesting();
             int dayAfterReg = cycle.DayIndex;
             bool rq04Locked60Days = !questMgr.CanStartQuest(GameIds.RQ_04, out _)
@@ -625,6 +629,48 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             CaptureScreen("scene_dormstreet_q10_tea.png", 1440, 900);
             rq10Mg?.CancelMinigame();
             Assert(InputContextManager.Current == InputContext.Exploration, "Cancelling Q10 restores Exploration input");
+
+            var storyTitleCard = UnityEngine.Object.FindAnyObjectByType<HocKyDauTien.Game.Story.TitleCardUI>();
+            if (storyTitleCard != null) storyTitleCard.gameObject.SetActive(false);
+
+            var hubA = UnityEngine.Object.FindAnyObjectByType<PersonAMinigameHub>();
+            if (hubA != null && hubA.LaunchMinigame(GameIds.RQ_08))
+            {
+                var rq08Mg = hubA.ResolveMinigame(GameIds.RQ_08) as RQ08_TrashThrowMinigame;
+                rq08Mg?.PrepareShowcaseForTesting();
+                CaptureScreen("scene_dormstreet_rq08_balcony.png", 1440, 900);
+                rq08Mg?.CancelMinigame();
+            }
+
+            if (hubA != null && hubA.LaunchMinigame(GameIds.RQ_04))
+            {
+                var mg4 = hubA.ResolveMinigame(GameIds.RQ_04) as RQ04_CourseRegistrationMinigame;
+                bool rq04SetupOk = mg4 != null && mg4.IsRunning
+                    && mg4.HasVisiblePeople && mg4.TotalCourseCount == 20 && mg4.RequiredTargetCount == 5;
+                mg4?.PrepareShowcaseForTesting(courseSelectionPhase: false);
+                CaptureScreen("scene_campus_rq04_login.png", 1440, 900);
+                mg4?.PrepareShowcaseForTesting(courseSelectionPhase: true, sampleFilter: "");
+                CaptureScreen("scene_campus_rq04_courses.png", 1440, 900);
+                mg4?.CompleteForTesting();
+                int dayAfterReg = DayCycleManager.EnsureInstance().DayIndex;
+                bool rq04SavedAndLocked = activeSlot.registeredCourseIds != null
+                    && activeSlot.registeredCourseIds.Count == 5
+                    && !activeSlot.CanRegisterCourses(dayAfterReg)
+                    && activeSlot.nextCourseRegistrationDay == dayAfterReg + SaveSlotData.CourseRegistrationCooldownDays;
+                Assert(rq04SetupOk && rq04SavedAndLocked,
+                    $"RQ-04 3-zone desk portal registers 5 courses from 20-course list and locks 60 days (nextDay={activeSlot.nextCourseRegistrationDay})");
+            }
+
+            bool rq07Launched = hubA != null && hubA.LaunchMinigame(GameIds.RQ_07);
+            if (rq07Launched)
+            {
+                var rq07Mg = hubA.ResolveMinigame(GameIds.RQ_07) as RQ07_BusChaseRunnerMinigame;
+                CaptureScreen("scene_dormstreet_rq07_intro.png", 1440, 900);
+                rq07Mg?.PrepareShowcaseForTesting();
+                CaptureScreen("scene_dormstreet_rq07_buschase.png", 1440, 900);
+                rq07Mg?.CompleteForTesting();
+            }
+            Assert(rq07Launched && stats.FastTravelDormUnlocked, "RQ-07 2.5D chase completion unlocks Fast-Travel back to Dorm");
 
             // 5. Post-17:30 Curfew & Mandatory Overnight Sleep to End Day
             var ctrl = UnityEngine.Object.FindAnyObjectByType<DormStreetController>();

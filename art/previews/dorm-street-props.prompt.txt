@@ -1,0 +1,14 @@
+Target: d:\university\game-development\final-project\art\previews\dorm-street-props.png (2048x2048, 2x2 grid on solid #FF00FF magenta)
+Runtime Targets (src/Assets/Game/Art/DormStreet/):
+- TL -> dorm-streetlamp.png
+- TR -> dorm-stringlight-stand.png
+- BL -> dorm-trash-bin.png & dorm-bollard.png
+- BR -> dorm-parked-cub.png
+Reference attached: art/previews/rq10-cafe-backdrop-day.png
+
+32-bit Hi-Bit Pixel Art (Octopath Traveler / Chrono Trigger SNES/GBA style, crisp 1px dark outlines, no blur, no text).
+Clean 2x2 grid on a flat solid #FF00FF pure magenta background with generous padding between objects, strict 0-degree front/side orthographic view, no cast ground shadows, no text:
+- Top-Left: Tall slender Saigon concrete streetlamp / utility pole with neat coiled cables near top bracket and a warm glass street light fixture (isolated front view).
+- Top-Right: Low cozy outdoor street-vendor string-light stand / bamboo lantern pole with 3 unlit/warm round Edison bulbs hanging in a short graceful arc (matching rq10-cafe-backdrop).
+- Bottom-Left: Traditional Saigon neighborhood green steel trash bin & sidewalk traffic bollard pair.
+- Bottom-Right: Cute parked classic cream-white Vietnamese cub/scooter side-view parked parallel to sidewalk curb.

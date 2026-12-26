@@ -1,0 +1,9 @@
+Target: d:\university\game-development\final-project\art\previews\park-badminton-backdrop.png (2048x1024)
+Runtime Target: d:\university\game-development\final-project\src\Assets\Game\Resources\Minigames\Badminton\park-badminton-backdrop.png (512x256)
+
+32-bit Hi-Bit Pixel Art (Octopath / Chrono Trigger SNES/GBA style, clean crisp pixel clusters, dark teal/slate 1px outline, muted natural Vietnamese park palette, NO anti-aliasing, NO text).
+Strictly 0-degree flat orthogonal side-view backdrop of a serene Ho Chi Minh City lakeside ecological park (Ho Sinh Thai) in morning daylight:
+- Soft pale cyan morning sky with subtle flat pixel clouds in the upper half.
+- Distant green tree silhouettes along a calm reflective lake shore with gentle teal water ripples.
+- Midground red-paved lakeside promenade railing, leafy tropical park trees, park lamp posts, and a grassy lawn strip along the bottom edge.
+- No characters, no badminton net, no UI overlays, no text.

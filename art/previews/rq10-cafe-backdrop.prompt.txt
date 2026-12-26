@@ -1,0 +1,8 @@
+Target: d:\university\game-development\final-project\art\previews\rq10-cafe-backdrop.png (2:1 / 16:9)
+Runtime Target: d:\university\game-development\final-project\src\Assets\Game\Resources\Minigames\SidewalkCafe\cafe-backdrop.png (1120x560)
+References attached: art/previews/rq10-cafe-backdrop.png, src/Assets/Game/Art/DormStreet/tile-sidewalk-red-vn.png
+
+Edit ONLY the tiled sidewalk pavement strip in the attached twilight/evening Saigon street backdrop (rq10-cafe-backdrop.png):
+- Replace the cream-gray concrete sidewalk tiles with warm terracotta-red Vietnamese terrazzo square sidewalk pavers with beige grout grooves, matching the attached red tile reference (tile-sidewalk-red-vn.png) and softly tinted by warm evening golden-hour / fairy-light illumination.
+- Keep EVERYTHING ELSE 100% identical pixel-for-pixel: keep the exact same 2-story shophouses with warm lit windows, glowing overhead string lights, street trees, sunset amber-to-lavender sky, stone tree-pit borders, matte gray segmented concrete curb edge, and dark asphalt road strip at the bottom.
+- 32-bit Hi-Bit Pixel Art, crisp pixel clusters, clean dark outlines, NO characters, NO tables, NO chairs, NO drink cart, NO text.

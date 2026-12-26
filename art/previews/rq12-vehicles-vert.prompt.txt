@@ -1,0 +1,12 @@
+Target: d:\university\game-development\final-project\art\previews\rq12-vehicles-vert.png (2048x2048, 2x2 grid on solid #FF00FF magenta)
+Runtime Targets (Minigames/Parking/):
+- veh-v-navy.png (TL)
+- veh-v-green.png (TR)
+- veh-v-maroon.png (BL)
+- veh-v-van.png (BR)
+
+32-bit Hi-Bit Pixel Art top-down vehicle sprite sheet, STRICT 90-degree bird's-eye top-down orthographic view, all vehicles pointing VERTICALLY DOWN, evenly spaced 2x2 grid on a flat solid #FF00FF pure magenta background, crisp 1px dark outline, no cast floor shadows, no text:
+- Top-Left: Dark navy-blue Vietnamese motorbike (1:2 vertical proportions, handlebars and headlight pointing down, top-down).
+- Top-Right: Muted sage-green Vietnamese scooter (1:2 vertical proportions, pointing down, top-down).
+- Bottom-Left: Deep maroon-red Vietnamese motorbike (1:2 vertical proportions, pointing down, top-down).
+- Bottom-Right: Compact cream-and-orange campus delivery mini-van (1:3 taller vertical proportions, windshield pointing down, top-down).

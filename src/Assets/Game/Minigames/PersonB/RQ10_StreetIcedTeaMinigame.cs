@@ -1,120 +1,125 @@
+using System;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
+using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.Minigames.PersonA;
 using HocKyDauTien.Game.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HocKyDauTien.Game.Minigames.PersonB
 {
     /// <summary>
-    /// RQ-10: Trà đá vỉa hè &amp; Trốn Trật tự đô thị.
-    /// Renders an illustrated 32-bit Hi-Bit Saigon street with live layered player avatar
-    /// (preserving the player's created character), friend banter dialogue box with portrait,
-    /// interactive "KHAY VỈA HÈ" tray (Trà đá, Trà tắc, Hướng dương), VinBus 08 &amp; Dorm P.204
-    /// escape zones, and Urban Patrol chase escape.
+    /// RQ-10: Quán Trà Đá Vỉa Hè — Cutscene điện ảnh tự chạy (~20s, Full-Bleed Minimal 1120x700).
+    /// Luồng: Nhân vật đi bộ vào góc quán chiều tà → cô chủ quán chào hỏi → ngồi ghế nhựa đỏ →
+    /// luân phiên ngồi nghỉ ↔ nhấp ngụm trà (player-seated / player-sipping khớp ngoại hình) kèm
+    /// 4 thinking bubble suy tư ngẫu nhiên trong 5 kịch bản → đứng dậy nhẹ nhõm rời quán hồi Tinh thần.
     /// </summary>
     public sealed class RQ10_StreetIcedTeaMinigame : MinigameBase
     {
-        struct TeaRound
-        {
-            public string friendLine;
-            public string[] cards;
-            public int trendIndex;
-        }
+        const float StageW = 1120f;
+        const float StageH = 700f;
 
-        static readonly TeaRound[] Rounds =
+        const float WalkLeftX = -515f;
+        const float CartStopX = -115f;
+        const float StoolSitX = 82f;
+        const float ExitRightX = 530f;
+        const float SidewalkY = -212f;
+        const float RoadLaneY = -306f;
+
+        // Cutscene timeline milestones
+        const float Act1WalkEndTime = 2.35f;
+        const float Act1ArriveCartTime = 3.15f;
+        const float Act2ReachStoolTime = 4.55f;
+        const float Act3EndSitTime = 17.35f;
+        const float Act4EndExitTime = 20.65f;
+
+        static readonly string[][] MonologueSets =
         {
-            new TeaRound
+            new[]
             {
-                friendLine = "Nhấp chọn đồ uống hoặc phản ứng cùng bạn trọ:",
-                cards = new[]
-                {
-                    "Cụng ly xả hơi (+TT)",
-                    "Chém gió tiếp"
-                },
-                trendIndex = 0
+                "Giải tích tuần này trượt dốc quá...",
+                "Thôi, thở một ngụm trà đá đã.",
+                "Chắc ai mới lên đại học cũng từng ngợp vậy.",
+                "Làm lại từ từ, kiểu gì cũng qua!"
             },
-            new TeaRound
+            new[]
             {
-                friendLine = "Coi chừng xe Trật tự đô thị sắp tuần qua đầu hẻm!",
-                cards = new[]
-                {
-                    "Chuẩn bị đứng dậy chạy!",
-                    "Ngồi uống thêm chút nữa"
-                },
-                trendIndex = 0
+                "Chiều nay trời mát giống ngoài quê ghê.",
+                "Tự dưng thèm tô bún mẹ nấu...",
+                "Uống hết ly này rồi gọi điện về nhà.",
+                "Cố gắng vì ba mẹ tin mình mà!"
+            },
+            new[]
+            {
+                "Tháng này tiền trọ vừa tới hạn...",
+                "May còn kiếm thêm được chút ở KHTN.",
+                "Ngồi vỉa hè năm ngàn mà thấy bình yên lạ.",
+                "Ổn áp hơn rồi, đi tiếp thôi!"
+            },
+            new[]
+            {
+                "Lên đây tưởng một mình sẽ buồn lắm.",
+                "Hóa ra bạn cùng lớp với cô trọ dễ thương ghê.",
+                "Mỗi ngày quen thêm một góc ở Thủ Đức.",
+                "Sài Gòn cũng dần thành nhà rồi!"
+            },
+            new[]
+            {
+                "Đầu óc nãy giờ căng như dây đàn...",
+                "Vị trà tắc chua ngọt giải nhiệt thiệt chứ.",
+                "Không cần chạy nhanh, miễn đừng bỏ cuộc.",
+                "Nạp lại tinh thần rồi!"
             }
         };
-
-        static readonly string[] FriendBubbleLines =
-        {
-            "Ê mới đầu kỳ bài tập dồn dập quá trời!",
-            "Coi chừng đầu hẻm có xe Trật tự đô thị!"
-        };
-
-        const float PlayerRunSpeed = 275f;
-        const float PatrolChaseSpeed = 148f;
-        const float CatchRadius = 38f;
-        const float EscapeThresholdX = 310f;
 
         MinigameStageShell shell;
         CharacterAppearanceCatalog appearanceCatalog;
         TMP_FontAsset uiBodyBold;
 
-        UiLayeredCharacterAvatar playerAvatar;
-        UiLayeredCharacterAvatar friendAvatar;
-        UiLayeredCharacterAvatar patrolOfficerA;
-        UiLayeredCharacterAvatar patrolOfficerB;
-        RectTransform playerRt;
-        RectTransform patrolARt;
-        RectTransform patrolBRt;
+        RectTransform stageRoot;
+        RectTransform walkingPlayerRt;
+        Image walkingPlayerImg;
 
-        UnityEngine.UI.Image teaCupLeftImg;
-        UnityEngine.UI.Image teaCupRightImg;
-        UnityEngine.UI.Image snackPlateImg;
-        RectTransform tablePropsBounceRt;
-        Sprite icedTeaSprite;
-        Sprite kumquatTeaSprite;
-        Sprite sunflowerSeedsSprite;
-        Sprite slotNormalSprite;
-        Sprite slotSelectedSprite;
+        Image backdropImg;
+        Image warmOverlayImg;
+        Sprite backdropNightSp;
+        Sprite backdropDaySp;
 
-        GameObject banterPanel;
-        GameObject sidewalkTrayPanel;
-        TextMeshProUGUI promptText;
-        UnityEngine.UI.Button[] cardButtons = new UnityEngine.UI.Button[2];
-        TextMeshProUGUI[] cardLabels = new TextMeshProUGUI[2];
-        UnityEngine.UI.Image[] trayCardBgs = new UnityEngine.UI.Image[3];
+        Image seatedPlayerImg;
+        RectTransform seatedPlayerRt;
+        Image ambientGuestImg;
+        Image ownerImg;
+        RectTransform ownerRt;
 
-        GameObject chaseHudBar;
-        TextMeshProUGUI statusText;
-        TextMeshProUGUI chaseHintText;
-        UnityEngine.UI.Button standUpButton;
+        // Centered pixel bubbles
+        GameObject ownerBubbleGo;
+        TextMeshProUGUI ownerBubbleTxt;
+        GameObject thinkBubbleGo;
+        RectTransform thinkBubbleRt;
+        TextMeshProUGUI thinkBubbleTxt;
 
-        enum Phase { Intro, BanterSeated, PatrolChase, Result }
-        Phase phase;
+        readonly Sprite[] playerSeatedVariants = new Sprite[4];
+        readonly Sprite[] playerSippingVariants = new Sprite[4];
+        readonly Sprite[,] playerWalkFrames = new Sprite[4, 4];
 
-        Vector2 playerPos;
-        Vector2 patrolAPos;
-        Vector2 patrolBPos;
-        int roundIdx;
-        int trendHits;
-        int selectedTrayIndex;
-        float tableBounceTimer;
+        int activeVariantIdx;
+        int activeScriptIdx = -1;
+        int lastScriptIdx = -1;
+
+        float elapsed;
+        bool playing;
         bool playerSeated;
-        bool patrolActive;
-        bool waitingResult;
+        bool waitingDone;
+        int shownStepIndex = -1;
 
-        static readonly Vector2 TableSeatPos = new Vector2(-5f, 11f);
-
-        public bool IsPatrolAlertActive => patrolActive;
+        public bool IsPatrolAlertActive => false;
         public bool IsPlayerSeated => playerSeated;
         public bool HasVisiblePeople =>
-            playerAvatar != null && friendAvatar != null && patrolOfficerA != null && patrolOfficerB != null
-            && (appearanceCatalog == null
-                || (playerAvatar.HasValidSprites && friendAvatar.HasValidSprites && patrolOfficerA.HasValidSprites));
+            walkingPlayerImg != null && ownerImg != null && ownerImg.sprite != null
+            && playerSeatedVariants[0] != null && playerWalkFrames[0, 0] != null;
 
         public void BuildStage(
             Transform canvasRoot,
@@ -129,657 +134,472 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         {
             appearanceCatalog = catalog;
             uiBodyBold = bodyBold;
-            icedTeaSprite = icedTeaSp;
-            kumquatTeaSprite = kumquatTeaSp != null ? kumquatTeaSp : icedTeaSp;
-            sunflowerSeedsSprite = sunflowerSeedsSp;
-            slotNormalSprite = slotNormalSp != null ? slotNormalSp : woodBtnSp;
-            slotSelectedSprite = slotSelectedSp != null ? slotSelectedSp : greenBtnSp;
+
+            for (int i = 0; i < 4; i++)
+            {
+                playerSeatedVariants[i] = Resources.Load<Sprite>($"Minigames/SidewalkCafe/player-seated-{i}");
+                playerSippingVariants[i] = Resources.Load<Sprite>($"Minigames/SidewalkCafe/player-sipping-{i}");
+                for (int f = 0; f < 4; f++)
+                    playerWalkFrames[i, f] = Resources.Load<Sprite>($"Minigames/SidewalkCafe/player-walk-{i}-f{f}");
+            }
+            backdropNightSp = Resources.Load<Sprite>("Minigames/SidewalkCafe/cafe-backdrop") ?? streetBackdropSp;
+            backdropDaySp = Resources.Load<Sprite>("Minigames/SidewalkCafe/cafe-backdrop-day");
 
             shell = MinigameStageShell.Create(canvasRoot, "Minigame_RQ10_StreetIcedTea",
                 displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
-                null, new Vector2(880f, 495f));
-            shell.StageBackground.color = new Color(0.22f, 0.25f, 0.28f, 1f);
-            shell.SetHeader("Q10 · TRÀ ĐÁ VỈA HÈ & TRỐN TRẬT TỰ ĐÔ THỊ",
-                "Chọn đồ uống & trò chuyện cùng bạn — khi còi hú, bấm [Space] đứng dậy chạy ra VinBus 08 hoặc Phòng trọ P.204!");
+                null, new Vector2(StageW, StageH));
+            shell.SetFullBleedMode(true);
+            shell.StageBackground.color = new Color(0.06f, 0.05f, 0.08f, 1f);
             shell.BindClose(CancelMinigame);
 
             var stage = shell.StageViewport;
+            var rootGo = new GameObject("CafeCutsceneRoot", typeof(RectTransform));
+            rootGo.transform.SetParent(stage, false);
+            stageRoot = rootGo.GetComponent<RectTransform>();
+            UiFactory.StretchFill(stageRoot);
 
-            // 1. Full 32-bit Hi-Bit Saigon Sidewalk Backdrop (fallback to tiled sidewalk if null)
-            if (streetBackdropSp != null)
+            // 1. Scenic Saigon sidewalk backdrop (auto switches Day vs Dusk/Night by SaveSlotData.CurrentShift)
+            backdropImg = UiFactory.CreatePanel("CafeBackdrop", stageRoot, Color.white, backdropNightSp, false);
+            backdropImg.preserveAspect = false;
+            backdropImg.rectTransform.anchorMin = new Vector2(0f, 0.06f);
+            backdropImg.rectTransform.anchorMax = new Vector2(1f, 0.94f);
+            backdropImg.rectTransform.offsetMin = Vector2.zero;
+            backdropImg.rectTransform.offsetMax = Vector2.zero;
+
+            // Subtle atmosphere tint (warm golden-hour for night/dusk, clear for daytime)
+            warmOverlayImg = UiFactory.CreatePanel("WarmAtmosphere", stageRoot, new Color(1f, 0.72f, 0.36f, 0.06f), null, false);
+            UiFactory.StretchFill(warmOverlayImg.rectTransform);
+
+            // 2. Drink Cart & Friendly Owner on left sidewalk
+            var cartSp = Resources.Load<Sprite>("Minigames/SidewalkCafe/cafe-cart") ?? drinkCartSp;
+            if (cartSp != null)
             {
-                var bgImg = UiFactory.CreatePanel("SaigonStreetBackdrop", stage, Color.white, streetBackdropSp, false);
-                bgImg.type = UnityEngine.UI.Image.Type.Simple;
-                bgImg.preserveAspect = false;
-                UiFactory.StretchFill(bgImg.rectTransform);
-            }
-            else
-            {
-                var roadLine = UiFactory.CreatePanel("RoadCenterLine", stage, new Color(0.92f, 0.84f, 0.42f, 0.55f), null, false);
-                roadLine.rectTransform.anchorMin = new Vector2(0.02f, 0.07f);
-                roadLine.rectTransform.anchorMax = new Vector2(0.98f, 0.085f);
-                roadLine.rectTransform.offsetMin = Vector2.zero;
-                roadLine.rectTransform.offsetMax = Vector2.zero;
-
-                var curb = UiFactory.CreatePanel("SidewalkCurb", stage, new Color(0.54f, 0.52f, 0.48f, 1f), null, false);
-                curb.rectTransform.anchorMin = new Vector2(0f, 0.14f);
-                curb.rectTransform.anchorMax = new Vector2(1f, 0.86f);
-                curb.rectTransform.offsetMin = Vector2.zero;
-                curb.rectTransform.offsetMax = Vector2.zero;
-
-                var sidewalk = UiFactory.CreatePanel("SidewalkFloor", stage,
-                    sidewalkTileSp != null ? new Color(0.92f, 0.88f, 0.80f, 1f) : new Color(0.76f, 0.72f, 0.64f, 1f),
-                    sidewalkTileSp, false);
-                if (sidewalkTileSp != null) sidewalk.type = UnityEngine.UI.Image.Type.Tiled;
-                sidewalk.rectTransform.anchorMin = new Vector2(0f, 0.17f);
-                sidewalk.rectTransform.anchorMax = new Vector2(1f, 0.83f);
-                sidewalk.rectTransform.offsetMin = Vector2.zero;
-                sidewalk.rectTransform.offsetMax = Vector2.zero;
-            }
-
-            var sPill = UiFactory.CreatePanel("StatusPill", stage, new Color(0.24f, 0.15f, 0.08f, 0.92f), roundedSp, false);
-            sPill.rectTransform.anchorMin = sPill.rectTransform.anchorMax = sPill.rectTransform.pivot = new Vector2(0.5f, 1f);
-            sPill.rectTransform.anchoredPosition = new Vector2(0f, -8f);
-            sPill.rectTransform.sizeDelta = new Vector2(460f, 30f);
-            statusText = UiFactory.CreateText("StatusText", sPill.transform, "Pha 1/2 · Nhâm nhi & Chém gió",
-                bodyBold, 13.5f, UiTheme.BannerGold, TextAlignmentOptions.Center);
-            UiFactory.StretchFill(statusText.rectTransform, 10f, 2f, 10f, 2f);
-
-            // 2. Left Escape Zone: Framed VinBus 08 Shelter & Bus
-            var busZone = UiFactory.CreatePanel("VinBus08EscapeZone", stage, Color.white, sectionBoxSp, false, 1.35f);
-            busZone.rectTransform.anchorMin = busZone.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            busZone.rectTransform.anchoredPosition = new Vector2(-346f, 44f);
-            busZone.rectTransform.sizeDelta = new Vector2(150f, 192f);
-
-            var busTint = UiFactory.CreatePanel("BusGreenTint", busZone.transform, new Color(0.16f, 0.50f, 0.28f, 0.14f), roundedSp, false);
-            UiFactory.StretchFill(busTint.rectTransform, 6f, 6f, 6f, 6f);
-
-            var busBadge = UiFactory.CreatePanel("BusEscapeBadge", busZone.transform, new Color(0.14f, 0.44f, 0.25f, 0.96f), roundedSp, false);
-            busBadge.rectTransform.anchorMin = busBadge.rectTransform.anchorMax = busBadge.rectTransform.pivot = new Vector2(0.5f, 1f);
-            busBadge.rectTransform.anchoredPosition = new Vector2(0f, -6f);
-            busBadge.rectTransform.sizeDelta = new Vector2(138f, 38f);
-            var busLbl = UiFactory.CreateText("BusEscapeLbl", busBadge.transform, "TRẠM VINBUS 08\n(Chạy tới trốn)",
-                bodyBold, 10.5f, UiTheme.InkOnDark, TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(busLbl.rectTransform, 4f, 2f, 4f, 2f);
-
-            if (busShelterSp != null)
-            {
-                var shImg = UiFactory.CreatePanel("BusShelterArt", busZone.transform, Color.white, busShelterSp, false);
-                shImg.preserveAspect = true;
-                shImg.rectTransform.anchorMin = shImg.rectTransform.anchorMax = new Vector2(0.5f, 0.52f);
-                shImg.rectTransform.sizeDelta = new Vector2(114f, 76f);
-            }
-            if (busVehicleSp != null)
-            {
-                var busImg = UiFactory.CreatePanel("VinBusArt", busZone.transform, Color.white, busVehicleSp, false);
-                busImg.preserveAspect = true;
-                busImg.rectTransform.anchorMin = busImg.rectTransform.anchorMax = new Vector2(0.5f, 0.22f);
-                busImg.rectTransform.sizeDelta = new Vector2(124f, 58f);
-            }
-
-            // 3. Right Escape Zone: Framed Phòng trọ P.204
-            var dormZone = UiFactory.CreatePanel("DormP204EscapeZone", stage, Color.white, sectionBoxSp, false, 1.35f);
-            dormZone.rectTransform.anchorMin = dormZone.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            dormZone.rectTransform.anchoredPosition = new Vector2(346f, 44f);
-            dormZone.rectTransform.sizeDelta = new Vector2(150f, 192f);
-
-            var dormTint = UiFactory.CreatePanel("DormWarmTint", dormZone.transform, new Color(0.56f, 0.34f, 0.16f, 0.12f), roundedSp, false);
-            UiFactory.StretchFill(dormTint.rectTransform, 6f, 6f, 6f, 6f);
-
-            var dormBadge = UiFactory.CreatePanel("DormEscapeBadge", dormZone.transform, new Color(0.45f, 0.26f, 0.12f, 0.96f), roundedSp, false);
-            dormBadge.rectTransform.anchorMin = dormBadge.rectTransform.anchorMax = dormBadge.rectTransform.pivot = new Vector2(0.5f, 1f);
-            dormBadge.rectTransform.anchoredPosition = new Vector2(0f, -6f);
-            dormBadge.rectTransform.sizeDelta = new Vector2(138f, 38f);
-            var dormLbl = UiFactory.CreateText("DormEscapeLbl", dormBadge.transform, "PHÒNG TRỌ P.204\n(Chạy vào trốn)",
-                bodyBold, 10.5f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(dormLbl.rectTransform, 4f, 2f, 4f, 2f);
-
-            if (dormBuildingSp != null)
-            {
-                var dormArt = UiFactory.CreatePanel("DormBuildingArt", dormZone.transform, Color.white, dormBuildingSp, false);
-                dormArt.preserveAspect = true;
-                dormArt.rectTransform.anchorMin = dormArt.rectTransform.anchorMax = new Vector2(0.5f, 0.38f);
-                dormArt.rectTransform.sizeDelta = new Vector2(128f, 126f);
-            }
-
-            // 4. Center Quán Trà Đá Vỉa Hè: Drink Cart + Plastic Stools + Table + Served Cups/Snack
-            if (drinkCartSp != null)
-            {
-                var cartImg = UiFactory.CreatePanel("DrinkCartArt", stage, Color.white, drinkCartSp, false);
+                var cartImg = UiFactory.CreatePanel("CafeCart", stageRoot, Color.white, cartSp, false);
                 cartImg.preserveAspect = true;
-                cartImg.rectTransform.anchorMin = cartImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                cartImg.rectTransform.anchoredPosition = new Vector2(-108f, 68f);
-                cartImg.rectTransform.sizeDelta = new Vector2(108f, 108f);
+                var rt = cartImg.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(-335f, SidewalkY);
+                rt.sizeDelta = new Vector2(164f, 178f);
             }
 
-            var leftStool = UiFactory.CreatePanel("StoolLeft", stage, new Color(0.84f, 0.22f, 0.20f, 1f), roundedSp, false);
-            leftStool.rectTransform.anchorMin = leftStool.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            leftStool.rectTransform.anchoredPosition = TableSeatPos + new Vector2(0f, 6f);
-            leftStool.rectTransform.sizeDelta = new Vector2(28f, 18f);
-            if (cafeTableSp != null) leftStool.gameObject.SetActive(false);
+            var ownerSp = Resources.Load<Sprite>("Minigames/SidewalkCafe/cafe-owner");
+            ownerImg = UiFactory.CreatePanel("CafeOwner", stageRoot, ownerSp != null ? Color.white : Color.clear, ownerSp, false);
+            ownerImg.preserveAspect = true;
+            ownerRt = ownerImg.rectTransform;
+            ownerRt.anchorMin = ownerRt.anchorMax = new Vector2(0.5f, 0.5f);
+            ownerRt.pivot = new Vector2(0.5f, 0f);
+            ownerRt.anchoredPosition = new Vector2(-230f, SidewalkY);
+            ownerRt.sizeDelta = new Vector2(114f, 140f);
 
-            var rightStool = UiFactory.CreatePanel("StoolRight", stage, new Color(0.22f, 0.48f, 0.84f, 1f), roundedSp, false);
-            rightStool.rectTransform.anchorMin = rightStool.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            rightStool.rectTransform.anchoredPosition = new Vector2(58f, 10f);
-            rightStool.rectTransform.sizeDelta = new Vector2(28f, 18f);
-            if (cafeTableSp != null) rightStool.gameObject.SetActive(false);
+            // 3. Center & Right Seating Sets (low Saigon plastic stool proportioned to match thigh height so shoes plant flat on sidewalk!)
+            var stoolSp = Resources.Load<Sprite>("Minigames/SidewalkCafe/cafe-stool");
+            var tableSp = Resources.Load<Sprite>("Minigames/SidewalkCafe/cafe-table") ?? cafeTableSp;
 
-            if (cafeTableSp != null)
+            if (stoolSp != null)
             {
-                var tableArt = UiFactory.CreatePanel("SaigonCafeTableArt", stage, Color.white, cafeTableSp, false);
-                tableArt.preserveAspect = true;
-                tableArt.rectTransform.anchorMin = tableArt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                tableArt.rectTransform.anchoredPosition = new Vector2(20f, 22f);
-                tableArt.rectTransform.sizeDelta = new Vector2(72f, 56f);
+                var centerStool = UiFactory.CreatePanel("CenterStool", stageRoot, Color.white, stoolSp, false);
+                centerStool.preserveAspect = true;
+                var rt = centerStool.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(StoolSitX - 18f, SidewalkY - 2f);
+                rt.sizeDelta = new Vector2(56f, 46f);
             }
-            else
+
+            // Right ambient customer table + guest
+            if (stoolSp != null)
             {
-                var teaTable = UiFactory.CreatePanel("TeaTableBlue", stage, new Color(0.22f, 0.52f, 0.84f, 1f), roundedSp, false);
-                teaTable.rectTransform.anchorMin = teaTable.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                teaTable.rectTransform.anchoredPosition = new Vector2(20f, 22f);
-                teaTable.rectTransform.sizeDelta = new Vector2(74f, 44f);
+                var rightStool = UiFactory.CreatePanel("RightStool", stageRoot, Color.white, stoolSp, false);
+                rightStool.preserveAspect = true;
+                var rt = rightStool.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(302f, SidewalkY - 2f);
+                rt.sizeDelta = new Vector2(56f, 46f);
             }
 
-            tablePropsBounceRt = UiFactory.CreateRect("TablePropsGroup", stage);
-            tablePropsBounceRt.anchorMin = tablePropsBounceRt.anchorMax = new Vector2(0.5f, 0.5f);
-            tablePropsBounceRt.anchoredPosition = new Vector2(20f, 34f);
-            tablePropsBounceRt.sizeDelta = new Vector2(70f, 36f);
+            ambientGuestImg = UiFactory.CreatePanel("AmbientCustomer", stageRoot, Color.white, playerSeatedVariants[2], false);
+            ambientGuestImg.preserveAspect = true;
+            var agRt = ambientGuestImg.rectTransform;
+            agRt.anchorMin = agRt.anchorMax = new Vector2(0.5f, 0.5f);
+            agRt.pivot = new Vector2(0.5f, 0f);
+            agRt.anchoredPosition = new Vector2(320f, SidewalkY - 4f);
+            agRt.sizeDelta = new Vector2(134f, 150f);
+            if (playerSeatedVariants[2] == null) ambientGuestImg.gameObject.SetActive(false);
 
-            teaCupLeftImg = UiFactory.CreatePanel("TeaCupLeft", tablePropsBounceRt, Color.white, icedTeaSp, false);
-            teaCupLeftImg.preserveAspect = true;
-            teaCupLeftImg.rectTransform.anchorMin = teaCupLeftImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            teaCupLeftImg.rectTransform.anchoredPosition = new Vector2(-16f, 2f);
-            teaCupLeftImg.rectTransform.sizeDelta = new Vector2(22f, 24f);
-            if (icedTeaSp == null) teaCupLeftImg.gameObject.SetActive(false);
-
-            teaCupRightImg = UiFactory.CreatePanel("TeaCupRight", tablePropsBounceRt, Color.white, icedTeaSp, false);
-            teaCupRightImg.preserveAspect = true;
-            teaCupRightImg.rectTransform.anchorMin = teaCupRightImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            teaCupRightImg.rectTransform.anchoredPosition = new Vector2(16f, 2f);
-            teaCupRightImg.rectTransform.sizeDelta = new Vector2(22f, 24f);
-            if (icedTeaSp == null) teaCupRightImg.gameObject.SetActive(false);
-
-            snackPlateImg = UiFactory.CreatePanel("SnackPlateProp", tablePropsBounceRt, Color.white, sunflowerSeedsSp, false);
-            snackPlateImg.preserveAspect = true;
-            snackPlateImg.rectTransform.anchorMin = snackPlateImg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            snackPlateImg.rectTransform.anchoredPosition = new Vector2(0f, -6f);
-            snackPlateImg.rectTransform.sizeDelta = new Vector2(26f, 18f);
-            snackPlateImg.gameObject.SetActive(false);
-
-            // 5. Friend & Created Player Avatars (seated on stools!)
-            friendAvatar = UiLayeredCharacterAvatar.Create(stage, "TeaFriendAvatar", new Vector2(68f, 76f));
-            var fRt = friendAvatar.GetComponent<RectTransform>();
-            fRt.anchorMin = fRt.anchorMax = new Vector2(0.5f, 0.5f);
-            fRt.anchoredPosition = new Vector2(45f, 11f);
-
-            playerAvatar = UiLayeredCharacterAvatar.Create(stage, "TeaPlayerAvatar", new Vector2(74f, 82f));
-            playerRt = playerAvatar.GetComponent<RectTransform>();
-            playerRt.anchorMin = playerRt.anchorMax = new Vector2(0.5f, 0.5f);
-            playerRt.anchoredPosition = TableSeatPos;
-
-            // 6. Animated Urban Patrol Chasers
-            patrolOfficerA = UiLayeredCharacterAvatar.Create(stage, "UrbanPatrolA", new Vector2(74f, 82f));
-            patrolARt = patrolOfficerA.GetComponent<RectTransform>();
-            patrolARt.anchorMin = patrolARt.anchorMax = new Vector2(0.5f, 0.5f);
-
-            patrolOfficerB = UiLayeredCharacterAvatar.Create(stage, "UrbanPatrolB", new Vector2(74f, 82f));
-            patrolBRt = patrolOfficerB.GetComponent<RectTransform>();
-            patrolBRt.anchorMin = patrolBRt.anchorMax = new Vector2(0.5f, 0.5f);
-
-            // 7. Bottom-Left Banter Action Box (Phase 1 — dialogue lines shown via overhead character bubbles!)
-            banterPanel = UiFactory.CreatePanel("BanterCardPanel", stage, Color.white, sectionBoxSp, false, 1.35f).gameObject;
-            var bpRt = banterPanel.GetComponent<RectTransform>();
-            bpRt.anchorMin = new Vector2(0.02f, 0.025f);
-            bpRt.anchorMax = new Vector2(0.625f, 0.285f);
-            bpRt.offsetMin = Vector2.zero;
-            bpRt.offsetMax = Vector2.zero;
-
-            promptText = UiFactory.CreateText("PromptText", banterPanel.transform, "", bodyBold, 14f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-            promptText.rectTransform.anchorMin = new Vector2(0.04f, 0.56f);
-            promptText.rectTransform.anchorMax = new Vector2(0.96f, 0.90f);
-            promptText.rectTransform.offsetMin = Vector2.zero;
-            promptText.rectTransform.offsetMax = Vector2.zero;
-
-            for (int i = 0; i < 2; i++)
+            if (tableSp != null)
             {
-                int idx = i;
-                var btn = UiFactory.CreateCozyButton($"BtnTeaCard_{i}", banterPanel.transform, "",
-                    bodyBold, i == 0 ? greenBtnSp : woodBtnSp, i == 0 ? UiTheme.InkOnDark : UiTheme.InkOnWood,
-                    out var lbl, 13.5f, 1.3f, true);
-                var rt = btn.GetComponent<RectTransform>();
-                rt.anchorMin = new Vector2(i == 0 ? 0.04f : 0.52f, 0.12f);
-                rt.anchorMax = new Vector2(i == 0 ? 0.48f : 0.96f, 0.50f);
-                rt.offsetMin = Vector2.zero;
-                rt.offsetMax = Vector2.zero;
-                btn.onClick.AddListener(() => SelectCard(idx));
-                cardButtons[i] = btn;
-                cardLabels[i] = lbl;
+                var rightTable = UiFactory.CreatePanel("RightTable", stageRoot, Color.white, tableSp, false);
+                rightTable.preserveAspect = true;
+                var rt = rightTable.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(416f, SidewalkY - 6f);
+                rt.sizeDelta = new Vector2(130f, 104f);
             }
 
-            // 8. Bottom-Right Interactive "KHAY VỈA HÈ" Panel (Phase 1)
-            sidewalkTrayPanel = UiFactory.CreatePanel("SidewalkTrayPanel", stage, Color.white, sectionBoxSp, false, 1.35f).gameObject;
-            var stRt = sidewalkTrayPanel.GetComponent<RectTransform>();
-            stRt.anchorMin = new Vector2(0.64f, 0.025f);
-            stRt.anchorMax = new Vector2(0.98f, 0.345f);
-            stRt.offsetMin = Vector2.zero;
-            stRt.offsetMax = Vector2.zero;
-
-            var trayTitle = UiFactory.CreateText("TrayTitle", sidewalkTrayPanel.transform, "KHAY VỈA HÈ",
-                displayBold, 14f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
-            trayTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
-            trayTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
-            trayTitle.rectTransform.pivot = new Vector2(0.5f, 1f);
-            trayTitle.rectTransform.anchoredPosition = new Vector2(0f, -6f);
-            trayTitle.rectTransform.sizeDelta = new Vector2(0f, 24f);
-
-            var trayRow = UiFactory.CreateRect("TrayCardsRow", sidewalkTrayPanel.transform);
-            UiFactory.StretchFill(trayRow, 10f, 10f, 10f, 32f);
-            var hlg = trayRow.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            hlg.spacing = 8f;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = true;
-            hlg.childForceExpandHeight = true;
-
-            string[] trayNames = { "Trà đá", "Trà tắc", "Hướng dương" };
-            Sprite[] traySprites = { icedTeaSprite, kumquatTeaSprite, sunflowerSeedsSprite };
-            for (int i = 0; i < 3; i++)
+            // Center table placed cleanly beside sitter's knees so shoes & stool sit naturally on the sidewalk
+            if (tableSp != null)
             {
-                int itemIdx = i;
-                var cardBtn = UiFactory.CreateCozySlotCard(
-                    $"BtnTrayItem_{i}", trayRow, traySprites[i], trayNames[i],
-                    bodyBold, i == 0 ? slotSelectedSprite : slotNormalSprite,
-                    out var bgImg, out _, out _, 46f, 11.5f);
-                cardBtn.onClick.AddListener(() => SelectTrayItem(itemIdx));
-                trayCardBgs[i] = bgImg;
+                var centerTable = UiFactory.CreatePanel("CenterTable", stageRoot, Color.white, tableSp, false);
+                centerTable.preserveAspect = true;
+                var rt = centerTable.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(StoolSitX + 96f, SidewalkY - 6f);
+                rt.sizeDelta = new Vector2(130f, 104f);
             }
 
-            // 9. Bottom Chase Action Bar (Phase 2)
-            chaseHudBar = UiFactory.CreatePanel("ChaseHudBar", stage, new Color(0.55f, 0.14f, 0.12f, 0.94f), roundedSp, false).gameObject;
-            var chRt = chaseHudBar.GetComponent<RectTransform>();
-            chRt.anchorMin = new Vector2(0.06f, 0.025f);
-            chRt.anchorMax = new Vector2(0.94f, 0.15f);
-            chRt.offsetMin = Vector2.zero;
-            chRt.offsetMax = Vector2.zero;
+            // 4. Player Actors (Matching hi-bit side-view walk cycle + Seated/Sipping hero aligned cleanly on CenterStool)
+            walkingPlayerImg = UiFactory.CreatePanel("CutsceneWalkPlayer", stageRoot, Color.white, playerWalkFrames[0, 0], false);
+            walkingPlayerImg.preserveAspect = true;
+            walkingPlayerRt = walkingPlayerImg.rectTransform;
+            walkingPlayerRt.anchorMin = walkingPlayerRt.anchorMax = new Vector2(0.5f, 0.5f);
+            walkingPlayerRt.pivot = new Vector2(0.5f, 0f);
+            walkingPlayerRt.anchoredPosition = new Vector2(WalkLeftX, SidewalkY - 4f);
+            walkingPlayerRt.sizeDelta = new Vector2(136f, 152f);
 
-            chaseHintText = UiFactory.CreateText("ChaseHint", chaseHudBar.transform,
-                "[CÒI] TRẬT TỰ ĐÔ THỊ ĐANG LAO TỚI! Bấm [Space] đứng dậy rồi chạy bằng [WASD] ra Bus 08 / Phòng trọ!",
-                bodyBold, 13f, Color.white, TextAlignmentOptions.Left);
-            chaseHintText.rectTransform.anchorMin = new Vector2(0.02f, 0f);
-            chaseHintText.rectTransform.anchorMax = new Vector2(0.72f, 1f);
-            chaseHintText.rectTransform.offsetMin = Vector2.zero;
-            chaseHintText.rectTransform.offsetMax = Vector2.zero;
+            seatedPlayerImg = UiFactory.CreatePanel("SeatedCutscenePlayer", stageRoot, Color.white, null, false);
+            seatedPlayerImg.preserveAspect = true;
+            seatedPlayerRt = seatedPlayerImg.rectTransform;
+            seatedPlayerRt.anchorMin = seatedPlayerRt.anchorMax = new Vector2(0.5f, 0.5f);
+            seatedPlayerRt.pivot = new Vector2(0.5f, 0f);
+            seatedPlayerRt.anchoredPosition = new Vector2(StoolSitX, SidewalkY - 4f);
+            seatedPlayerRt.sizeDelta = new Vector2(136f, 152f);
+            seatedPlayerImg.gameObject.SetActive(false);
 
-            standUpButton = UiFactory.CreateCozyButton("BtnStandUpEscape", chaseHudBar.transform, "ĐỨNG DẬY CHẠY! [SPACE]",
-                bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 13f, 1.3f, true);
-            var suRt = standUpButton.GetComponent<RectTransform>();
-            suRt.anchorMin = new Vector2(0.73f, 0.12f);
-            suRt.anchorMax = new Vector2(0.98f, 0.88f);
-            suRt.offsetMin = Vector2.zero;
-            suRt.offsetMax = Vector2.zero;
-            standUpButton.onClick.AddListener(StandUpFromStool);
+            // 6. Cinema Letterbox Bars + Subtle Bottom Skip / Esc Controls
+            var topBar = UiFactory.CreatePanel("CinemaBarTop", stageRoot, new Color(0.05f, 0.04f, 0.06f, 1f), null, false);
+            topBar.rectTransform.anchorMin = new Vector2(0f, 0.94f);
+            topBar.rectTransform.anchorMax = Vector2.one;
+            topBar.rectTransform.offsetMin = Vector2.zero;
+            topBar.rectTransform.offsetMax = Vector2.zero;
 
-            chaseHudBar.SetActive(false);
+            var botBar = UiFactory.CreatePanel("CinemaBarBot", stageRoot, new Color(0.05f, 0.04f, 0.06f, 1f), null, false);
+            botBar.rectTransform.anchorMin = Vector2.zero;
+            botBar.rectTransform.anchorMax = new Vector2(1f, 0.06f);
+            botBar.rectTransform.offsetMin = Vector2.zero;
+            botBar.rectTransform.offsetMax = Vector2.zero;
+
+            var titleTag = UiFactory.CreateText("SceneCaption", botBar.transform, "Góc trà đá vỉa hè · Thủ Đức",
+                bodyFont, 13f, new Color(0.84f, 0.78f, 0.70f, 0.88f), TextAlignmentOptions.MidlineLeft);
+            titleTag.rectTransform.anchorMin = new Vector2(0.02f, 0f);
+            titleTag.rectTransform.anchorMax = new Vector2(0.60f, 1f);
+            titleTag.rectTransform.offsetMin = Vector2.zero;
+            titleTag.rectTransform.offsetMax = Vector2.zero;
+
+            var skipBtn = UiFactory.CreateCozyButton("BtnSkipCutscene", stageRoot, "[Space] Bỏ qua",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 12.5f, 1.3f, true);
+            var skRt = skipBtn.GetComponent<RectTransform>();
+            skRt.anchorMin = skRt.anchorMax = skRt.pivot = new Vector2(1f, 0f);
+            skRt.anchoredPosition = new Vector2(-84f, 6f);
+            skRt.sizeDelta = new Vector2(148f, 30f);
+            skipBtn.onClick.AddListener(FinishCutscene);
+
+            var escBtn = UiFactory.CreateCozyButton("BtnEsc", stageRoot, "Esc",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 12.5f, 1.3f, true);
+            var eRt = escBtn.GetComponent<RectTransform>();
+            eRt.anchorMin = eRt.anchorMax = eRt.pivot = new Vector2(1f, 0f);
+            eRt.anchoredPosition = new Vector2(-12f, 6f);
+            eRt.sizeDelta = new Vector2(62f, 30f);
+            escBtn.onClick.AddListener(() =>
+            {
+                MinigameAudioController.EnsureInstance()?.PlayClick();
+                CancelMinigame();
+            });
+
+            // 7. Centered Pixel Speech / Thinking Bubbles (rendered last on stageRoot above bars/actors)
+            CreateCenteredBubble(stageRoot, "OwnerBubble", new Vector2(238f, 62f), bodyBold, out ownerBubbleGo, out _, out ownerBubbleTxt);
+            ownerBubbleGo.GetComponent<RectTransform>().anchoredPosition = new Vector2(-230f, SidewalkY + 144f);
+
+            CreateCenteredBubble(stageRoot, "ThinkBubble", new Vector2(268f, 68f), bodyBold, out thinkBubbleGo, out thinkBubbleRt, out thinkBubbleTxt);
+        }
+
+        static void CreateCenteredBubble(Transform parent, string name, Vector2 size, TMP_FontAsset font,
+            out GameObject rootGo, out RectTransform rt, out TextMeshProUGUI txt)
+        {
+            var img = UiFactory.CreatePanel(name, parent, Color.white, UiLayeredCharacterAvatar.DefaultBubbleSprite, false);
+            rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = size;
+
+            txt = UiFactory.CreateText("BubbleTxt", img.transform, "", font, 12.5f,
+                UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
+            txt.rectTransform.anchorMin = new Vector2(0.08f, 0.34f);
+            txt.rectTransform.anchorMax = new Vector2(0.92f, 0.88f);
+            txt.rectTransform.offsetMin = Vector2.zero;
+            txt.rectTransform.offsetMax = Vector2.zero;
+            txt.enableAutoSizing = true;
+            txt.fontSizeMin = 9.5f;
+            txt.fontSizeMax = 13f;
+
+            rootGo = img.gameObject;
+            rootGo.SetActive(false);
+        }
+
+        int ResolvePlayerVariantIndex()
+        {
+            var profile = GameSession.HasInstance ? GameSession.Instance.CurrentSlot?.profile : null;
+            if (profile == null) return 0;
+            if (profile.gender == GenderId.Female)
+                return profile.hairId == GameIds.HAIR_FEMALE_BOB ? 3 : 2;
+            return profile.hairId == GameIds.HAIR_MALE_BUZZ ? 1 : 0;
         }
 
         protected override void OnMinigameStart(RepeatableQuestDataSO questData)
         {
-            SyncTeaPeople();
+            shell?.HideIntro();
+            shell?.gameObject.SetActive(true);
+            shell?.transform.SetAsLastSibling();
 
-            roundIdx = 0;
-            trendHits = 0;
-            selectedTrayIndex = 0;
-            tableBounceTimer = 0f;
-            playerSeated = true;
-            patrolActive = false;
-            waitingResult = false;
-            phase = Phase.Intro;
+            activeVariantIdx = ResolvePlayerVariantIndex();
+            int nextScript = UnityEngine.Random.Range(0, MonologueSets.Length);
+            if (MonologueSets.Length > 1 && nextScript == lastScriptIdx)
+                nextScript = (nextScript + 1) % MonologueSets.Length;
+            activeScriptIdx = nextScript;
+            lastScriptIdx = activeScriptIdx;
 
-            playerPos = TableSeatPos;
-            if (playerRt != null) playerRt.anchoredPosition = playerPos;
-            playerAvatar?.SetSeated(true);
-            playerAvatar?.SetFacing(2, false, 0);
+            if (walkingPlayerImg != null)
+                walkingPlayerImg.sprite = playerWalkFrames[activeVariantIdx, 0] ?? playerSeatedVariants[activeVariantIdx];
 
-            if (teaCupLeftImg != null)
+            // Select Day vs Night backdrop based on current game shift
+            bool isNight = GameSession.HasInstance && GameSession.Instance.CurrentSlot != null
+                           && GameSession.Instance.CurrentSlot.CurrentShift == DayShiftId.Night;
+            if (backdropImg != null)
+                backdropImg.sprite = (!isNight && backdropDaySp != null) ? backdropDaySp : backdropNightSp;
+            if (warmOverlayImg != null)
+                warmOverlayImg.color = (!isNight && backdropDaySp != null)
+                    ? new Color(1f, 0.98f, 0.90f, 0.02f)
+                    : new Color(1f, 0.72f, 0.36f, 0.06f);
+
+            if (ambientGuestImg != null)
             {
-                teaCupLeftImg.sprite = icedTeaSprite;
-                teaCupLeftImg.gameObject.SetActive(icedTeaSprite != null);
+                int guestIdx = (activeVariantIdx + 2) % 4;
+                if (playerSeatedVariants[guestIdx] != null)
+                    ambientGuestImg.sprite = playerSeatedVariants[guestIdx];
             }
-            if (teaCupRightImg != null)
-            {
-                teaCupRightImg.sprite = icedTeaSprite;
-                teaCupRightImg.gameObject.SetActive(icedTeaSprite != null);
-            }
-            if (snackPlateImg != null) snackPlateImg.gameObject.SetActive(false);
-            UpdateTrayCardHighlights();
 
-            patrolOfficerA?.gameObject.SetActive(false);
-            patrolOfficerB?.gameObject.SetActive(false);
-
-            if (banterPanel != null) banterPanel.SetActive(true);
-            if (sidewalkTrayPanel != null) sidewalkTrayPanel.SetActive(true);
-            if (chaseHudBar != null) chaseHudBar.SetActive(false);
-            BindRound(0);
-
-            shell.ShowIntro(
-                "TRÀ ĐÁ VỈA HÈ — NÉ TRẬT TỰ ĐÔ THỊ",
-                "- Chọn <b>Trà đá</b>, <b>Trà tắc</b>, hoặc <b>Hướng dương</b> ở Khay vỉa hè và cụng ly chém gió cùng bạn trọ.\n" +
-                "- Khi <b>Trật tự đô thị</b> hú còi: lập tức bấm <b>[Space]</b> đứng dậy rồi dùng <b>[WASD / Mũi tên]</b> chạy ra <b>VinBus 08</b> hoặc <b>Phòng trọ P.204</b>!\n" +
-                "- Trốn thoát nhận <b>+90 Xu</b> & <b>+50 Tinh thần</b>!",
-                BeginPlay);
-        }
-
-        void SyncTeaPeople()
-        {
-            // Preserve the exact character created by the player on the stage avatar!
-            playerAvatar?.ApplyPlayerOrDefaultProfile(appearanceCatalog);
-
-            friendAvatar?.ApplyProfile(new PlayerProfile
-            {
-                playerName = "Hùng",
-                gender = GenderId.Male,
-                hairId = GameIds.HAIR_MALE_SOFT,
-                eyeId = GameIds.EYE_ROUND,
-                skinId = GameIds.SKIN_TAN,
-                outfitId = GameIds.OUTFIT_KHTN
-            }, appearanceCatalog);
-            friendAvatar?.SetFacing(2, true, 0);
-            friendAvatar?.SetSeated(true);
-
-            var patrolProf = new PlayerProfile
-            {
-                playerName = "Trật tự đô thị",
-                gender = GenderId.Male,
-                hairId = GameIds.HAIR_MALE_BUZZ,
-                eyeId = GameIds.EYE_GLASSES,
-                skinId = GameIds.SKIN_TAN,
-                outfitId = GameIds.OUTFIT_KHTN_WHITE
-            };
-            patrolOfficerA?.ApplyProfile(patrolProf, appearanceCatalog);
-            patrolOfficerB?.ApplyProfile(patrolProf, appearanceCatalog);
-        }
-
-        void BeginPlay()
-        {
-            shell.HideIntro();
-            phase = Phase.BanterSeated;
-            waitingResult = false;
-            BindRound(0);
-        }
-
-        public void SelectTrayItem(int index)
-        {
-            if (phase != Phase.BanterSeated || waitingResult) return;
-            selectedTrayIndex = Mathf.Clamp(index, 0, 2);
-            tableBounceTimer = 0.28f;
-            UpdateTrayCardHighlights();
-            MinigameAudioController.EnsureInstance()?.PlayClink();
-
-            if (index == 0)
-            {
-                if (teaCupLeftImg != null) { teaCupLeftImg.sprite = icedTeaSprite; teaCupLeftImg.gameObject.SetActive(icedTeaSprite != null); }
-                if (teaCupRightImg != null) { teaCupRightImg.sprite = icedTeaSprite; teaCupRightImg.gameObject.SetActive(icedTeaSprite != null); }
-                playerAvatar?.ShowSpeechTag("Làm ly trà đá mát lạnh!", uiBodyBold, new Color(0.18f, 0.45f, 0.28f, 0.94f), 2.2f, -72f);
-            }
-            else if (index == 1)
-            {
-                if (teaCupLeftImg != null) { teaCupLeftImg.sprite = kumquatTeaSprite; teaCupLeftImg.gameObject.SetActive(kumquatTeaSprite != null); }
-                if (teaCupRightImg != null) { teaCupRightImg.sprite = kumquatTeaSprite; teaCupRightImg.gameObject.SetActive(kumquatTeaSprite != null); }
-                playerAvatar?.ShowSpeechTag("Trà tắc chua ngọt tỉnh ngủ!", uiBodyBold, new Color(0.76f, 0.44f, 0.08f, 0.94f), 2.2f, -72f);
-            }
-            else
-            {
-                if (snackPlateImg != null && sunflowerSeedsSprite != null)
-                {
-                    snackPlateImg.sprite = sunflowerSeedsSprite;
-                    snackPlateImg.gameObject.SetActive(true);
-                }
-                playerAvatar?.ShowSpeechTag("Cắn hướng dương chém gió!", uiBodyBold, new Color(0.42f, 0.28f, 0.14f, 0.94f), 2.2f, -72f);
-            }
-        }
-
-        void UpdateTrayCardHighlights()
-        {
-            for (int i = 0; i < trayCardBgs.Length; i++)
-            {
-                if (trayCardBgs[i] != null)
-                    UiSkin.Apply(trayCardBgs[i], (i == selectedTrayIndex) ? slotSelectedSprite : slotNormalSprite);
-            }
-        }
-
-        public void SelectCard(int cardIndex)
-        {
-            if (phase != Phase.BanterSeated || waitingResult || roundIdx >= Rounds.Length) return;
-            var r = Rounds[roundIdx];
-            MinigameAudioController.EnsureInstance()?.PlayClink();
-            if (cardIndex == r.trendIndex)
-            {
-                trendHits++;
-                tableBounceTimer = 0.28f;
-                playerAvatar?.ShowSpeechTag("Dzô! Xả hơi nào!", uiBodyBold, new Color(0.16f, 0.48f, 0.28f, 0.92f), 1.6f, -72f);
-                friendAvatar?.ShowSpeechTag("Quá chuẩn luôn!", uiBodyBold, new Color(0.16f, 0.48f, 0.28f, 0.92f), 1.6f, 72f);
-            }
-            else
-            {
-                playerAvatar?.ShowSpeechTag("Ngồi chill thêm chút!", uiBodyBold, new Color(0.28f, 0.36f, 0.44f, 0.92f), 1.4f, -72f);
-            }
-            roundIdx++;
-            if (roundIdx >= Rounds.Length)
-                StartPatrolChasePhase();
-            else
-                BindRound(roundIdx);
-        }
-
-        void StartPatrolChasePhase()
-        {
-            phase = Phase.PatrolChase;
-            patrolActive = true;
-            playerSeated = true;
-            playerAvatar?.SetSeated(true);
-
-            if (banterPanel != null) banterPanel.SetActive(false);
-            if (sidewalkTrayPanel != null) sidewalkTrayPanel.SetActive(false);
-            if (chaseHudBar != null) chaseHudBar.SetActive(true);
-            if (standUpButton != null) standUpButton.gameObject.SetActive(true);
-
-            patrolAPos = new Vector2(-190f, 145f);
-            patrolBPos = new Vector2(190f, 145f);
-            if (patrolOfficerA != null)
-            {
-                patrolOfficerA.gameObject.SetActive(true);
-                patrolARt.anchoredPosition = patrolAPos;
-                patrolOfficerA.ShowSpeechTag("Đứng lại kiểm tra!", uiBodyBold, new Color(0.75f, 0.16f, 0.14f, 0.95f), 2.5f);
-            }
-            if (patrolOfficerB != null)
-            {
-                patrolOfficerB.gameObject.SetActive(true);
-                patrolBRt.anchoredPosition = patrolBPos;
-            }
-            if (statusText != null) statusText.text = "[CÒI!] ĐỨNG DẬY CHẠY RA VINBUS 08 HOẶC PHÒNG TRỌ!";
-            MinigameAudioController.EnsureInstance()?.PlayAlertWhistle();
-            shell.TriggerShake(7f, 0.22f);
-        }
-
-        public void StandUpFromStool()
-        {
-            if (phase != Phase.PatrolChase || !playerSeated) return;
+            elapsed = 0f;
+            playing = true;
+            waitingDone = false;
             playerSeated = false;
-            playerAvatar?.SetSeated(false);
-            MinigameAudioController.EnsureInstance()?.PlayPop();
-            friendAvatar?.ShowSpeechTag("Chạy lẹ bồ ơi!", uiBodyBold, new Color(0.76f, 0.36f, 0.12f, 0.92f), 1.8f);
-            if (standUpButton != null) standUpButton.gameObject.SetActive(false);
-            if (chaseHintText != null)
-                chaseHintText.text = "[OK] Đã đứng dậy! Dùng [WASD / Mũi tên] chạy sang TRÁI (VinBus 08) hoặc PHẢI (P.204)!";
+            shownStepIndex = -1;
+
+            if (walkingPlayerRt != null) walkingPlayerRt.anchoredPosition = new Vector2(WalkLeftX, SidewalkY - 4f);
+            if (walkingPlayerImg != null) walkingPlayerImg.gameObject.SetActive(true);
+            if (seatedPlayerImg != null) seatedPlayerImg.gameObject.SetActive(false);
+            if (ownerBubbleGo != null) ownerBubbleGo.SetActive(false);
+            if (thinkBubbleGo != null) thinkBubbleGo.SetActive(false);
         }
 
-        void Update()
+        /// <summary>Phục vụ verifier và chụp ảnh cutscene (hỗ trợ ép Ca Sáng / Ca Tối để kiểm chứng cả 2 backdrop).</summary>
+        public void PrepareShowcaseForTesting(bool? forceNight = null)
         {
             if (!IsRunning) return;
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (forceNight.HasValue)
             {
-                CancelMinigame();
-                return;
+                bool night = forceNight.Value;
+                if (backdropImg != null)
+                    backdropImg.sprite = (!night && backdropDaySp != null) ? backdropDaySp : backdropNightSp;
+                if (warmOverlayImg != null)
+                    warmOverlayImg.color = (!night && backdropDaySp != null)
+                        ? new Color(1f, 0.98f, 0.90f, 0.02f)
+                        : new Color(1f, 0.72f, 0.36f, 0.06f);
             }
-            if (waitingResult) return;
-
-            float dt = Time.unscaledDeltaTime;
-
-            if (tablePropsBounceRt != null)
+            elapsed = 8.4f; // mid Act 3 sipping moment
+            shownStepIndex = -1;
+            UpdateTimelineVisuals(0f);
+            if (ownerBubbleGo != null && ownerBubbleTxt != null)
             {
-                if (tableBounceTimer > 0f)
-                {
-                    tableBounceTimer -= dt;
-                    float s = 1f + Mathf.Sin(Time.unscaledTime * 28f) * 0.08f * Mathf.Clamp01(tableBounceTimer * 3.5f);
-                    tablePropsBounceRt.localScale = new Vector3(s, s, 1f);
-                }
-                else
-                {
-                    tablePropsBounceRt.localScale = Vector3.one;
-                }
+                ownerBubbleTxt.text = "Cứ ngồi nghỉ thong thả nhé!";
+                ownerBubbleGo.SetActive(true);
             }
-
-            if (phase == Phase.BanterSeated)
-            {
-                if (Input.GetKeyDown(KeyCode.Alpha1)) SelectCard(0);
-                else if (Input.GetKeyDown(KeyCode.Alpha2)) SelectCard(1);
-                return;
-            }
-
-            if (phase != Phase.PatrolChase) return;
-
-            if (playerSeated && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.A)
-                || Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.D)
-                || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow)))
-            {
-                StandUpFromStool();
-            }
-
-            if (!playerSeated)
-            {
-                Vector2 move = Vector2.zero;
-                if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) move.x -= 1f;
-                if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) move.x += 1f;
-                if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) move.y += 1f;
-                if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) move.y -= 1f;
-
-                if (move.sqrMagnitude > 0.01f)
-                {
-                    move.Normalize();
-                    playerPos += move * PlayerRunSpeed * dt;
-                    playerPos.x = Mathf.Clamp(playerPos.x, -385f, 385f);
-                    playerPos.y = Mathf.Clamp(playerPos.y, -155f, 130f);
-                    if (playerRt != null) playerRt.anchoredPosition = playerPos;
-
-                    if (Mathf.Abs(move.x) > Mathf.Abs(move.y))
-                        playerAvatar?.SetFacing(2, move.x < 0f, 0);
-                    else
-                        playerAvatar?.SetFacing(move.y > 0f ? 1 : 0, false, 0);
-                    playerAvatar?.TickWalk(dt, 11f);
-                }
-                else
-                {
-                    playerAvatar?.ResetIdle();
-                }
-
-                if (playerPos.x <= -EscapeThresholdX)
-                {
-                    FinishMinigame(won: true, escapedByBus: true);
-                    return;
-                }
-                if (playerPos.x >= EscapeThresholdX)
-                {
-                    FinishMinigame(won: true, escapedByBus: false);
-                    return;
-                }
-            }
-
-            if (StepPatrolChaser(patrolOfficerA, patrolARt, ref patrolAPos, dt)
-                || StepPatrolChaser(patrolOfficerB, patrolBRt, ref patrolBPos, dt))
-            {
-                FinishMinigame(won: false, escapedByBus: false);
-            }
-        }
-
-        bool StepPatrolChaser(UiLayeredCharacterAvatar officer, RectTransform rt, ref Vector2 pos, float dt)
-        {
-            if (officer == null || !officer.gameObject.activeSelf) return false;
-            Vector2 delta = playerPos - pos;
-            if (delta.magnitude <= CatchRadius) return true;
-
-            pos = Vector2.MoveTowards(pos, playerPos, PatrolChaseSpeed * dt);
-            if (rt != null) rt.anchoredPosition = pos;
-            if (Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
-                officer.SetFacing(2, delta.x < 0f, 0);
-            else
-                officer.SetFacing(delta.y > 0f ? 1 : 0, false, 0);
-            officer.TickWalk(dt, 14f);
-            return false;
-        }
-
-        public void PrepareShowcaseForTesting()
-        {
-            if (!IsRunning) return;
-            if (shell != null && shell.IsIntroVisible) BeginPlay();
-            SelectTrayItem(1);
-            SelectTrayItem(2);
         }
 
         public void CompleteForTesting()
         {
             if (!IsRunning) return;
-            if (shell.IsIntroVisible) BeginPlay();
-            playerSeated = false;
-            patrolActive = false;
-            playerAvatar?.SetSeated(false);
-            playerPos = new Vector2(-EscapeThresholdX - 20f, -20f);
-            if (playerRt != null) playerRt.anchoredPosition = playerPos;
-            FinishMinigame(won: true, escapedByBus: true);
-            shell?.ConfirmResultForTesting();
+            FinishCutscene();
         }
 
-        void BindRound(int idx)
+        void Update()
         {
-            var r = Rounds[idx];
-            if (statusText != null) statusText.text = $"Pha {idx + 1}/2 · Nhâm nhi & Chém gió";
-            if (promptText != null) promptText.text = r.friendLine;
-            if (idx < FriendBubbleLines.Length)
-                friendAvatar?.ShowSpeechTag(FriendBubbleLines[idx], uiBodyBold, new Color(0.24f, 0.16f, 0.10f, 0.92f), 4.0f, 72f);
-            for (int i = 0; i < 2; i++)
+            if (!IsRunning || !playing || waitingDone) return;
+
+            if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (cardLabels[i] != null) cardLabels[i].text = r.cards[i];
+                CancelMinigame();
+                return;
             }
+            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return))
+            {
+                FinishCutscene();
+                return;
+            }
+
+            float dt = Mathf.Min(0.05f, Time.unscaledDeltaTime);
+            elapsed += dt;
+
+            UpdateTimelineVisuals(dt);
+
+            if (elapsed >= Act4EndExitTime)
+                FinishCutscene();
         }
 
-        void FinishMinigame(bool won, bool escapedByBus)
+        void UpdateTimelineVisuals(float dt)
         {
-            phase = Phase.Result;
-            waitingResult = true;
-            patrolActive = false;
-            var q = ActiveQuest;
+            string[] lines = MonologueSets[Mathf.Clamp(activeScriptIdx, 0, MonologueSets.Length - 1)];
 
-            if (won)
+            if (elapsed < Act1ArriveCartTime)
             {
-                string route = escapedByBus ? "lên kịp VinBus 08" : "chạy thẳng vào Phòng trọ P.204";
-                var result = MinigameResult.Success(q.questId, $"Trốn trật tự đô thị thành công ({route})! +90 Xu, +50 Tinh thần!");
-                shell.ShowResult("RANK S", new Color(0.86f, 0.52f, 0.06f, 1f), "THOÁT KHỎI TRẬT TỰ ĐÔ THỊ!",
-                    $"Bạn đứng dậy nhanh và {route} an toàn!\n" +
-                    $"Thưởng: <b>+{q.rewardCoins} Xu</b> · <b>+{q.rewardSanity:0} Tinh thần</b>!",
-                    () => CompleteMinigame(result));
+                // Act 1: Player strolls cleanly past the foreground to stand to the right of CafeOwner, then turns to greet her
+                playerSeated = false;
+                if (walkingPlayerImg != null) walkingPlayerImg.gameObject.SetActive(true);
+                if (seatedPlayerImg != null) seatedPlayerImg.gameObject.SetActive(false);
+
+                if (elapsed < Act1WalkEndTime)
+                {
+                    float t = Mathf.Clamp01(elapsed / Act1WalkEndTime);
+                    float x = Mathf.Lerp(WalkLeftX, CartStopX, Mathf.SmoothStep(0f, 1f, t));
+                    if (walkingPlayerRt != null)
+                    {
+                        walkingPlayerRt.anchoredPosition = new Vector2(x, SidewalkY - 20f);
+                        walkingPlayerRt.localScale = Vector3.one;
+                    }
+                    UpdateWalkFrame(elapsed);
+                    if (ownerBubbleGo != null) ownerBubbleGo.SetActive(false);
+                }
+                else
+                {
+                    // Standing clearly to the right of CafeOwner (-115 vs -230) facing left toward her — zero overlap!
+                    if (walkingPlayerRt != null)
+                    {
+                        walkingPlayerRt.anchoredPosition = new Vector2(CartStopX, SidewalkY - 12f);
+                        walkingPlayerRt.localScale = new Vector3(-1f, 1f, 1f);
+                    }
+                    if (walkingPlayerImg != null)
+                        walkingPlayerImg.sprite = playerWalkFrames[activeVariantIdx, 1] ?? playerWalkFrames[0, 1] ?? playerSeatedVariants[activeVariantIdx];
+
+                    if (ownerBubbleGo != null && ownerBubbleTxt != null)
+                    {
+                        ownerBubbleTxt.text = "Trà tắc ít đường nha con?";
+                        ownerBubbleGo.SetActive(true);
+                    }
+                }
+                if (thinkBubbleGo != null) thinkBubbleGo.SetActive(false);
+            }
+            else if (elapsed < Act2ReachStoolTime)
+            {
+                // Act 2: Turns right and walks smoothly from cart stop to the red plastic stool
+                playerSeated = false;
+                if (walkingPlayerImg != null) walkingPlayerImg.gameObject.SetActive(true);
+                if (seatedPlayerImg != null) seatedPlayerImg.gameObject.SetActive(false);
+
+                float t = Mathf.Clamp01((elapsed - Act1ArriveCartTime) / (Act2ReachStoolTime - Act1ArriveCartTime));
+                float sm = Mathf.SmoothStep(0f, 1f, t);
+                float x = Mathf.Lerp(CartStopX, StoolSitX, sm);
+                float y = Mathf.Lerp(SidewalkY - 12f, SidewalkY - 4f, sm);
+                if (walkingPlayerRt != null)
+                {
+                    walkingPlayerRt.anchoredPosition = new Vector2(x, y);
+                    walkingPlayerRt.localScale = Vector3.one;
+                }
+                UpdateWalkFrame(elapsed);
+
+                if (ownerBubbleGo != null && ownerBubbleTxt != null)
+                {
+                    ownerBubbleTxt.text = "Cứ ngồi nghỉ thong thả nhé!";
+                    ownerBubbleGo.SetActive(true);
+                }
+                if (thinkBubbleGo != null) thinkBubbleGo.SetActive(false);
+            }
+            else if (elapsed < Act3EndSitTime)
+            {
+                // Act 3: Seated on red stool, cycling peacefully between resting & sipping with 4 inner-thought bubbles
+                playerSeated = true;
+                if (walkingPlayerImg != null) walkingPlayerImg.gameObject.SetActive(false);
+                if (seatedPlayerImg != null) seatedPlayerImg.gameObject.SetActive(true);
+                if (ownerBubbleGo != null && elapsed > 6.5f) ownerBubbleGo.SetActive(false);
+
+                float sitElapsed = elapsed - Act2ReachStoolTime;
+                float stepDur = (Act3EndSitTime - Act2ReachStoolTime) / lines.Length;
+                int stepIdx = Mathf.Clamp(Mathf.FloorToInt(sitElapsed / stepDur), 0, lines.Length - 1);
+                float localStepTime = sitElapsed - stepIdx * stepDur;
+
+                // Each ~3.2s thought beat starts with a calm 1.3s sip pose, then settles back to resting pose
+                bool isSipping = localStepTime < 1.35f;
+                Sprite targetSp = isSipping
+                    ? (playerSippingVariants[activeVariantIdx] ?? playerSeatedVariants[activeVariantIdx])
+                    : playerSeatedVariants[activeVariantIdx];
+                if (seatedPlayerImg != null && targetSp != null)
+                    seatedPlayerImg.sprite = targetSp;
+
+                if (stepIdx != shownStepIndex)
+                {
+                    shownStepIndex = stepIdx;
+                    if (thinkBubbleTxt != null) thinkBubbleTxt.text = lines[stepIdx];
+                    MinigameAudioController.EnsureInstance()?.PlayNpcChatter();
+                }
+
+                if (thinkBubbleGo != null && thinkBubbleRt != null)
+                {
+                    thinkBubbleGo.SetActive(true);
+                    thinkBubbleRt.anchoredPosition = new Vector2(StoolSitX + 6f, SidewalkY + 148f);
+                }
             }
             else
             {
-                var result = MinigameResult.Failure(q.questId, "Bị đội Trật tự đô thị giữ lại lập biên bản nhắc nhở!");
-                shell.ShowResult("BỊ BẮT!", new Color(0.58f, 0.24f, 0.20f, 1f), "CHẠY KHÔNG KỊP RỒI!",
-                    "Hãy bấm [Space] đứng dậy ngay khi nghe còi và chạy thẳng ra VinBus 08 hoặc Phòng trọ nhé!",
-                    () => CompleteMinigame(result));
+                // Act 4: Stands up refreshed and strolls out to continue the day
+                playerSeated = false;
+                if (ownerBubbleGo != null) ownerBubbleGo.SetActive(false);
+                if (seatedPlayerImg != null) seatedPlayerImg.gameObject.SetActive(false);
+                if (walkingPlayerImg != null) walkingPlayerImg.gameObject.SetActive(true);
+
+                float walkT = Mathf.Clamp01((elapsed - Act3EndSitTime) / (Act4EndExitTime - Act3EndSitTime));
+                float x = Mathf.Lerp(StoolSitX, ExitRightX, walkT);
+                if (walkingPlayerRt != null) walkingPlayerRt.anchoredPosition = new Vector2(x, SidewalkY - 4f);
+                UpdateWalkFrame(elapsed);
+
+                if (thinkBubbleGo != null && thinkBubbleRt != null && thinkBubbleTxt != null)
+                {
+                    thinkBubbleTxt.text = "Nhẹ đầu hẳn... đi tiếp thôi!";
+                    thinkBubbleGo.SetActive(true);
+                    thinkBubbleRt.anchoredPosition = new Vector2(Mathf.Min(x, 380f), SidewalkY + 142f);
+                }
             }
+        }
+
+        void UpdateWalkFrame(float timeSec)
+        {
+            if (walkingPlayerImg == null) return;
+            int f = Mathf.FloorToInt(timeSec * 6.5f) % 4;
+            if (f < 0) f = 0;
+            Sprite sp = playerWalkFrames[activeVariantIdx, f] ?? playerWalkFrames[0, f] ?? playerSeatedVariants[activeVariantIdx];
+            if (sp != null) walkingPlayerImg.sprite = sp;
+        }
+
+        void FinishCutscene()
+        {
+            if (waitingDone) return;
+            waitingDone = true;
+            playing = false;
+            playerSeated = false;
+
+            var q = ActiveQuest;
+            var result = MinigameResult.Success(q.questId,
+                $"Ngồi trà đá vỉa hè thư giãn! +{q.rewardCoins} Xu · +{q.rewardSanity:0} Tinh thần");
+            CompleteMinigame(result);
         }
 
         protected override void OnMinigameCleanup()
         {
-            phase = Phase.Intro;
-            patrolActive = false;
-            waitingResult = false;
+            playing = false;
+            waitingDone = false;
+            playerSeated = false;
+            if (ownerBubbleGo != null) ownerBubbleGo.SetActive(false);
+            if (thinkBubbleGo != null) thinkBubbleGo.SetActive(false);
             if (shell != null) shell.HideAll();
         }
     }

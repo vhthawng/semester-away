@@ -1,0 +1,9 @@
+Target: d:\university\game-development\final-project\art\previews\rq10-player-sipping-sheet.png (2048x2048, 2x2 grid on solid #FF00FF magenta, matching rq10-player-seated-sheet.png)
+Runtime Targets (Minigames/SidewalkCafe/):
+- player-sipping-0.png (TL)
+- player-sipping-1.png (TR)
+- player-sipping-2.png (BL)
+- player-sipping-3.png (BR)
+
+32-bit Hi-Bit Pixel Art chibi RPG character sprite sheet matching the EXACT same 4 characters, outfits, hairstyles, colors, scale, and 2x2 grid layout as rq10-player-seated-sheet.png on solid #FF00FF pure magenta background, crisp 1px dark outline, no chair/stool drawn:
+- Keep lower body, seated legs, white sneakers, and facing RIGHT posture IDENTICAL to the reference image, changing ONLY arms, hands, glass position, and calm closed-eye expression into a relaxed SIPPING pose holding the iced-tea glass up to sip through the straw.

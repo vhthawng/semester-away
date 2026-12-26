@@ -95,6 +95,7 @@ namespace HocKyDauTien.Prototype.Editor
         /// </summary>
         public static void PopulateDongHoaCampusWorld(Transform playerTransform)
         {
+            HocKyDauTien.Game.Editor.CanteenAndFoliageSpriteImporter.ReimportAllFoliageTrees();
             EnsureFolder(Root + "/Generated");
             Materials.Clear(); TileTextures.Clear(); VisibleRects.Clear();
             activePlayerTransform = playerTransform;
@@ -181,11 +182,13 @@ namespace HocKyDauTien.Prototype.Editor
             Bench("GheVuonDieu4", new Vector2(18.4f, 3.0f));
             StudyTable("BanDaVuonDieu1", new Vector2(15.2f, 1.6f));
             StudyTable("BanDaVuonDieu2", new Vector2(18.4f, 1.6f));
-            Tree("CayVuonDieu1", "cay-tan-rong-v1", new Vector2(14.5f, 4.7f), 4.5f, 0.32f);
-            Tree("CayVuonDieu2", "cay-tan-rong-v1", new Vector2(19.0f, 4.8f), 4.5f, 0.32f);
-            Tree("CayVuonDieu3", "cay-tan-rong-v1", new Vector2(16.8f, -1.9f), 4.3f, 0.30f);
-            Hedge(new Vector2(16.8f, 5.7f), 5.6f);
-            Hedge(new Vector2(16.8f, -2.5f), 5.4f);
+            // Trees placed cleanly IN FRONT of north hedge and flanking/in front of south hedge so no hedge ever slices a canopy
+            Tree("CayVuonDieu1", "cay-tan-rong-v1", new Vector2(14.4f, 4.9f), 4.4f, 0.32f);
+            Tree("CayVuonDieu2", "cay-tan-rong-v1", new Vector2(19.2f, 4.9f), 4.4f, 0.32f);
+            Tree("CayVuonDieu3", "cay-tan-rong-v1", new Vector2(16.8f, -3.4f), 4.3f, 0.30f);
+            Hedge(new Vector2(16.8f, 6.2f), 5.6f);
+            Hedge(new Vector2(14.6f, -2.55f), 1.8f);
+            Hedge(new Vector2(19.0f, -2.55f), 1.8f);
 
             // Courtyard Bench East of Pond (clear of Toa F wall)
             Bench("GheDong", new Vector2(28.9f, 1.8f));
@@ -202,47 +205,65 @@ namespace HocKyDauTien.Prototype.Editor
             Box(gateFlowerbed, new Vector2(3.2f, 5.4f), new Vector2(0, 2.7f));
 
             // Median Planters along Tòa E -> Bãi giữ xe 1 Boulevard
+            // Tree sits squarely centered in grass bed slightly south of split left/right hedges so hedges never slice trunks
             foreach (float mx in new[] { -33.5f, -24.5f, -15.5f, -6.5f })
             {
-                Hedge(new Vector2(mx, -10.8f), 5.8f);
-                Tree("CayGiuaduong", "cay-than-cao-v1", new Vector2(mx, -10.7f), 4.6f, 0.24f);
+                Hedge(new Vector2(mx - 1.95f, -10.80f), 1.9f);
+                Hedge(new Vector2(mx + 1.95f, -10.80f), 1.9f);
+                Tree("CayGiuaduong", "cay-than-cao-v1", new Vector2(mx, -10.86f), 4.5f, 0.24f);
             }
 
-            // Stone-vine retaining walls & green hedges
+            // Stone-vine retaining walls & green hedges (positioned north of southern flamboyant trees so canopies draw cleanly in front)
             StoneWall(new Vector2(-34.0f, -18.8f), 7.4f);
             StoneWall(new Vector2(-26.6f, -18.8f), 7.4f);
-            Hedge(new Vector2(20.0f, -9.4f), 6.8f);
-            Hedge(new Vector2(36.5f, -9.4f), 6.8f);
-            Hedge(new Vector2(39.5f, -19.0f), 6.5f);
+            Hedge(new Vector2(20.0f, -9.2f), 6.4f);
+            Hedge(new Vector2(36.5f, -9.2f), 6.4f);
+            Hedge(new Vector2(40.0f, -19.0f), 6.0f);
 
-            // Palms & Bushes around Central Pond
-            foreach (var p in new[] { new Vector2(21.2f, 4.0f), new Vector2(28.4f, 4.0f), new Vector2(21.2f, -0.8f), new Vector2(28.4f, -0.8f) })
+            // Palms & Bushes symmetrically framing Central Pond lawns (matching aerial reference, 100% clear of HUB_CAMPUS_POND at 20.6,-1.4)
+            foreach (var p in new[] {
+                new Vector2(21.2f, 4.0f), new Vector2(28.4f, 4.0f),
+                new Vector2(22.1f, -3.5f), new Vector2(27.5f, -3.5f),
+                new Vector2(21.6f, 7.2f), new Vector2(28.0f, 7.2f)
+            })
                 Tree("Cau canh", "cay-cau-canh-v1", p, 3.2f, 0.20f);
-            foreach (var p in new[] { new Vector2(22.4f, 6.0f), new Vector2(27.2f, 6.0f), new Vector2(22.4f, -2.6f), new Vector2(27.2f, -2.6f) })
+            foreach (var p in new[] {
+                new Vector2(22.6f, 5.8f), new Vector2(27.0f, 5.8f),
+                new Vector2(23.5f, -3.6f), new Vector2(26.1f, -3.6f)
+            })
                 Place("Bui cay", "bui-cay-tron-v1", p, 0.9f, false).transform.SetParent(plants, true);
 
-            // Roadside & Campus Trees (including named Hoa do tay nam for verifier canopy-fade & Y-sort)
+            // Signature Red Flamboyant Trees (Phượng vĩ hoa đỏ) lining sunny southern grass strips (clear of WestBrickPlaza, flowerbed, paths & buildings)
+            // Keep named "Hoa do tay nam" at (7.6f, -2.4f) for CampusPrototypeVerifier canopy-fade & Y-sort checks
             Tree("Hoa do tay nam", "cay-hoa-do-v1", new Vector2(7.6f, -2.4f), 3.9f, 0.34f);
             foreach (var p in new[] {
-                new Vector2(4.0f, -3.8f),
-                new Vector2(30.0f, -3.8f), new Vector2(40.0f, -3.8f), new Vector2(17.5f, -12.0f), new Vector2(41.0f, -13.5f)
+                new Vector2(1.2f, -5.6f), new Vector2(5.4f, -6.2f),
+                new Vector2(15.0f, -10.8f), new Vector2(22.6f, -10.8f),
+                new Vector2(34.2f, -10.8f), new Vector2(41.8f, -10.8f),
+                new Vector2(44.2f, -4.4f)
             })
                 Tree("Cay ven duong", "cay-hoa-do-v1", p, 3.9f, 0.34f);
 
+            // Lush Shade Trees (Cây tán rộng) around campus perimeters & framing main gate grass islands (keeping intersection wide open)
             foreach (var p in new[] {
-                new Vector2(-46.5f, 4.0f), new Vector2(-46.5f, -4.5f), new Vector2(-46.5f, -13.0f),
-                new Vector2(49.5f, 4.0f), new Vector2(49.5f, -4.5f), new Vector2(49.5f, -13.0f),
-                new Vector2(-29.5f, -18.4f), new Vector2(-20.0f, -18.4f)
+                new Vector2(-46.5f, 4.5f), new Vector2(-46.5f, -4.5f), new Vector2(-46.5f, -13.5f),
+                new Vector2(49.6f, 5.5f), new Vector2(49.6f, -4.5f), new Vector2(49.6f, -13.5f),
+                new Vector2(-21.2f, -18.9f), new Vector2(-9.5f, -18.9f),
+                new Vector2(-3.8f, -15.8f), new Vector2(38.6f, -15.8f), new Vector2(45.6f, -15.8f)
             })
-                Tree("Cay tan rong", "cay-tan-rong-v1", p, 4.8f, 0.36f);
+                Tree("Cay tan rong", "cay-tan-rong-v1", p, 4.6f, 0.36f);
 
+            // Tall Canopy Trees (Cây thân cao) cleanly spaced on north/east/west lawns & flanking main gate (zero overlap with roads/flowerbed)
             foreach (var p in new[] {
-                new Vector2(0.0f, 9.0f), new Vector2(7.5f, 9.0f), new Vector2(0.0f, 15.0f), new Vector2(7.5f, 15.0f),
-                new Vector2(7.5f, 20.0f), new Vector2(13.8f, 19.0f), new Vector2(13.8f, 13.0f),
-                new Vector2(-13.5f, 12.0f), new Vector2(-24.0f, 8.0f), new Vector2(-35.0f, 8.0f),
-                new Vector2(39.0f, 13.5f), new Vector2(44.5f, 13.5f), new Vector2(6.0f, -15.5f), new Vector2(15.2f, -15.5f)
+                new Vector2(-1.4f, 8.2f), new Vector2(7.4f, 8.2f),
+                new Vector2(-1.4f, 15.2f), new Vector2(7.4f, 15.2f), new Vector2(7.4f, 20.0f),
+                new Vector2(14.2f, 13.8f), new Vector2(14.2f, 18.6f),
+                new Vector2(-14.5f, 11.8f), new Vector2(-24.5f, 8.2f), new Vector2(-36.0f, 8.2f),
+                new Vector2(33.5f, 8.2f), new Vector2(39.6f, 8.2f),
+                new Vector2(39.6f, 14.5f), new Vector2(44.8f, 13.8f),
+                new Vector2(5.2f, -15.8f), new Vector2(14.8f, -16.2f)
             })
-                Tree("Cay than cao", "cay-than-cao-v1", p, 4.8f, 0.25f);
+                Tree("Cay than cao", "cay-than-cao-v1", p, 4.6f, 0.25f);
 
             BuildBoundary();
         }

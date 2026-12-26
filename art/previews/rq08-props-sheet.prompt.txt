@@ -1,0 +1,12 @@
+Target: d:\university\game-development\final-project\art\previews\rq08-props-sheet.png (1:1 square, 2x2 grid on solid #FF00FF magenta)
+Runtime Targets (Minigames/BalconyTrash/):
+- balcony-railing-fg.png (TL)
+- alley-trash-cart.png (TR)
+- trash-bag.png (BL)
+- sanitation-worker.png (BR)
+
+32-bit Hi-Bit Pixel Art game prop & character sprite sheet, evenly spaced 2x2 grid on a flat solid #FF00FF pure magenta background, crisp 1px dark warm-ink outlines, NO floor drop shadows, NO grid divider lines, NO text:
+- Top-Left (Balcony Railing Foreground): A straight horizontal front-facing section of a 2nd-floor Vietnamese dorm iron balcony railing (cream-and-slate painted metal handrail with thin evenly spaced vertical iron bars and wide pure #FF00FF magenta transparent gaps between every bar so a character standing behind the railing stays clearly visible through it; one tiny terracotta plant pot perched on the far left corner). Strict 0-degree flat side/front elevation.
+- Top-Right (Open Green Municipal Trash Cart): A large open green plastic/metal Vietnamese urban wheeled trash cart (xe rác đẩy tay đô thị màu xanh lá) in strict 0-degree side-view facing LEFT, wide open bin top, with its hinged green lid propped STRAIGHT UP vertically on the RIGHT back edge (acting like a backboard facing left!), sturdy black rubber wheel at bottom, silver metal push handle on the right side.
+- Bottom-Left (Tied White Trash Bag): One plump tied white plastic household trash bag (túi rác nilon trắng cột hai tai nơ ở trên) with soft warm cream/cool-gray 32-bit pixel shading and crisp dark outline, centered cleanly.
+- Bottom-Right (Friendly Alley Sanitation Worker): Chibi 32-bit RPG character matching Vietnamese student game proportions, strict 0-degree side-view facing LEFT, friendly middle-aged Saigon sanitation worker (Chú Vệ Sinh) wearing a dark-green work shirt with two horizontal bright yellow-silver reflective safety stripes, dark navy work pants, dark work boots, and a dark-green cap, warm cheerful smile, arms slightly raised forward in a relaxed standing/ready pose next to a trash cart.

@@ -1,0 +1,13 @@
+Target: d:\university\game-development\final-project\art\previews\dorm-street-ground-sheet.png (2048x2048, 2x2 grid on solid #FF00FF magenta)
+Runtime Targets (src/Assets/Game/Art/DormStreet/):
+- TL -> tile-sidewalk-red-vn.png
+- TR -> tile-curb-concrete-vn.png
+- BL -> dorm-tree-pit.png
+- BR -> tile-asphalt-dark-vn.png
+
+32-bit Hi-Bit Pixel Art (Octopath Traveler / Chrono Trigger SNES/GBA style, crisp 1px dark outlines, no blur, no text).
+2x2 square grid layout with wide #FF00FF magenta gaps cleanly separating 4 top-down modular street ground tiles, strictly flat 0-degree overhead orthographic view, uniform daytime lighting (no diagonal cast shadows, no text):
+- Top-Left cell: Seamless tileable square block of warm red terracotta-rose Vietnamese sidewalk terrazzo pavers (4x4 square tiles arranged neatly in a grid with crisp light-beige grout grooves and subtle stone speckle).
+- Top-Right cell: Seamless horizontally repeatable flat concrete sidewalk curb trim strip aligned horizontally edge-to-edge (matte medium-gray precast concrete blocks with vertical segment joints and a crisp top bevel ridge, matching the curb style in rq10-cafe-backdrop-day.png).
+- Bottom-Left cell: Square concrete roadside tree-pit planter frame with clean beige stone curb border surrounding dark fertile soil in the center (empty pit, NO tree trunk inside).
+- Bottom-Right cell: Seamless tileable square patch of clean dark charcoal Vietnamese urban asphalt road texture with fine matte stone aggregate grain (NO lane lines, NO zebra stripes).

@@ -241,7 +241,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             outcomeText.rectTransform.offsetMax = Vector2.zero;
             outcomeText.raycastTarget = false;
 
-            var closeBtn = UiFactory.CreateCozyButton("BtnExitBB", stageRoot, "✕ Esc",
+            var closeBtn = UiFactory.CreateCozyButton("BtnExitBB", stageRoot, "Esc",
                 bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.1f, true);
             var clRt = closeBtn.GetComponent<RectTransform>();
             clRt.anchorMin = new Vector2(0.91f, 0.92f);

@@ -1,0 +1,7 @@
+Target: d:\university\game-development\final-project\art\previews\rq04-desk-phone.png (9:16 portrait, on solid #FF00FF magenta)
+Runtime Target: d:\university\game-development\final-project\src\Assets\Game\Resources\Minigames\CourseReg\rq04-desk-phone.png
+
+32-bit Hi-Bit Pixel Art game prop sprite, straight upright front view (0-degree flat facing camera, NOT tilted or perspective-skewed), centered cleanly on a flat solid #FF00FF pure magenta background, crisp 1px dark ink outline, NO drop shadow, NO text, NO icons, NO numbers, NO chat bubbles:
+- A sleek modern student smartphone resting upright on a desk (aspect ~9:16), slim dark charcoal-navy rounded outer casing with subtle metallic highlight along the rim, tiny side volume & power buttons on the right edge, tiny speaker pill notch at the top bezel.
+- Large, clean, completely BLANK dark-slate/soft-cream rectangular inner screen viewport occupying ~88% of the phone face (solid flat screen surface with ZERO icons, ZERO text, ZERO wallpaper clutter) so live interactive group chat messages and a Wi-Fi/4G toggle button can be rendered crisply inside Unity.
+- Warm 32-bit Hi-Bit pixel art matching cozy RPG style, clean sharp pixel edges.

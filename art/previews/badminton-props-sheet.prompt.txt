@@ -1,0 +1,12 @@
+Target: d:\university\game-development\final-project\art\previews\badminton-props-sheet.png (2048x2048, 2x2 grid on solid #FF00FF magenta background)
+Runtime Targets (Minigames/Badminton/):
+- prop-net.png (TL)
+- prop-shuttle.png (TR)
+- prop-bag-tube.png (BL)
+- prop-bench.png (BR)
+
+32-bit Hi-Bit Pixel Art sprite sheet, strict 0-degree side-view, evenly spaced 2x2 grid on flat solid #FF00FF pure magenta background, clean 1px dark outline, no cast floor shadows:
+- Top-Left: Orthogonal side-view badminton net with vertical metal post on the left, clean white top tape, and crisp grid mesh.
+- Top-Right: Oversized readable badminton shuttlecock pointing horizontally (white cork nose on the left, flared white feather skirt with red/blue band on the right).
+- Bottom-Left: Sideline badminton gear pack: upright white shuttlecock cylinder tube leaning beside a compact navy-blue badminton racket bag.
+- Bottom-Right: 0-degree orthogonal public park stone bench with a small blue water bottle and neatly folded white towel resting on top.

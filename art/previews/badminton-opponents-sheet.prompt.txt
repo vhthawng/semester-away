@@ -1,0 +1,12 @@
+Target: d:\university\game-development\final-project\art\previews\badminton-opponents-sheet.png (2048x2048, 2x2 grid on solid #FF00FF magenta background)
+Runtime Targets (Minigames/Badminton/):
+- opp-girl-0.png (TL: ready stance facing LEFT)
+- opp-girl-1.png (TR: overhead smash/clear swing facing LEFT)
+- opp-uncle-0.png (BL: ready stance facing LEFT)
+- opp-uncle-1.png (BR: overhead smash/clear swing facing LEFT)
+
+32-bit Hi-Bit Pixel Art chibi RPG character sprite sheet matching KHTN campus proportions (44-52px sprite scale aesthetic, dark ink 1px outline), strictly 0-degree side-view facing LEFT, 2x2 grid on solid #FF00FF magenta background, no floor shadows:
+- Top-Left: Friendly female HCMUS student (ponytail, blue-white KHTN PE uniform, sneakers) in ready badminton stance facing LEFT, holding a badminton racket in front.
+- Top-Right: Same female HCMUS student jumping/lunging into a dynamic overhead badminton smash facing LEFT, racket extended forward-up.
+- Bottom-Left: Cheerful middle-aged Vietnamese park exercise uncle (white sleeveless tank top, dark shorts, headband) in ready badminton stance facing LEFT holding racket.
+- Bottom-Right: Same park uncle swinging an energetic overhead badminton clear/smash facing LEFT.

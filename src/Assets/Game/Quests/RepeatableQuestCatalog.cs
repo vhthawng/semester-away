@@ -151,8 +151,8 @@ namespace HocKyDauTien.Game.Quests
                     break;
 
                 case GameIds.RQ_09:
-                    so.displayName = "Làm quen bạn mới";
-                    so.description = "Lắng nghe 3 bạn mới giới thiệu Tên, Quê quán và Ngành học rồi trả lời đúng câu hỏi để kết bạn.";
+                    so.displayName = "Cờ Ca-rô Gốc Điều";
+                    so.description = "Ngồi ghế đá dưới gốc cây điều đánh ván cờ ca-rô 11×11 giao lưu kết bạn cùng sinh viên KHTN.";
                     so.mechanicGroup = RepeatableQuestMechanicGroup.ManagementPuzzle;
                     so.staminaCost = 5f;
                     so.cooldownSeconds = 240f;

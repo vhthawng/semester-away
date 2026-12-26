@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
@@ -7,95 +8,102 @@ using HocKyDauTien.Game.Minigames.PersonA;
 using HocKyDauTien.Game.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace HocKyDauTien.Game.Minigames.PersonB
 {
     /// <summary>
-    /// RQ-09: Kết Bạn Mới — Làm quen bạn cùng trường (2 pha: Ghi nhớ Tên/Quê/Ngành học qua speech bubble -> Hỏi lại để kết bạn).
+    /// RQ-09: Kết Bạn Mới — Cờ Ca-rô trên Ghế Đá dưới Gốc Điều (Vườn Điều KHTN).
+    /// Góc nhìn ngồi đối diện nhau: bạn mới ngồi đặt tay lên mép bàn đá granite lát tile liền mạch,
+    /// bàn cờ 11x11 kẻ phấn trắng ở giữa, quân X phấn đỏ & O phấn xanh, AI chặn/tấn công thông minh
+    /// kèm bong bóng thoại phản ứng theo thế cờ.
     /// </summary>
     public sealed class RQ09_MakeFriendsDialogueMinigame : MinigameBase
     {
-        struct StudentProfile
+        struct FriendSpec
         {
             public string name;
-            public string hometown;
             public string major;
-            public GenderId gender;
-            public string hairId;
-            public string eyeId;
-            public string skinId;
-            public string outfitId;
+            public string resourcePath;
+            public string greeting;
         }
 
-        struct QuizQuestion
+        static readonly FriendSpec[] Friends =
         {
-            public string prompt;
-            public string[] options;
-            public int correctIndex;
-            public string friendName;
-        }
+            new FriendSpec { name = "Minh",  major = "CNTT",       resourcePath = "Minigames/Friends/caro-npc-0", greeting = "Làm ván cờ ca-rô làm quen nha!" },
+            new FriendSpec { name = "Thảo",  major = "Hóa học",    resourcePath = "Minigames/Friends/caro-npc-1", greeting = "Ngồi gốc điều mát ghê, đánh thử ván nha!" },
+            new FriendSpec { name = "Khánh", major = "Toán – Tin", resourcePath = "Minigames/Friends/caro-npc-2", greeting = "Mình cầm sẵn phấn xanh rồi nè, bạn đi trước!" },
+            new FriendSpec { name = "Linh",  major = "Sinh học",   resourcePath = "Minigames/Friends/caro-npc-3", greeting = "Đợi vào tiết buồn quá, làm ván ca-rô nhé!" },
+        };
 
-        static readonly string[] MaleNames = { "Minh", "Huy", "Khánh", "Phúc", "Quân", "Dũng", "Bảo", "Tuấn" };
-        static readonly string[] FemaleNames = { "Lan", "Thảo", "Vy", "Nhi", "Trang", "Linh", "Ngọc", "Hân" };
-        static readonly string[] HometownPool =
+        static readonly string[] NormalChatter =
         {
-            "Bình Định", "Quảng Ngãi", "TP.HCM", "Đà Nẵng", "Huế", "Cần Thơ",
-            "Lâm Đồng", "Nghệ An", "Khánh Hòa", "Đồng Nai", "Bình Dương", "Long An"
+            "Ngồi dưới gốc điều mát ghê ha!",
+            "Bạn học khoa nào ở KHTN vậy?",
+            "Chiều xong tiết đi căn-tin không?",
+            "Nước này thú vị đó nha!",
+            "Hồi cấp 3 mình cũng hay vẽ bàn cờ trên bàn gỗ!",
+            "Đánh cẩn thận nha, mình không nhường đâu!"
         };
-        static readonly string[] MajorPool =
-        {
-            "Công nghệ Thông tin", "Khoa học Dữ liệu", "Trí tuệ Nhân tạo", "Kỹ thuật Phần mềm",
-            "Toán – Tin học", "Công nghệ Sinh học", "Vật lý Học", "Hóa học",
-            "An toàn Thông tin", "Mạng Máy tính"
-        };
-        static readonly string[] OutfitPool =
-        {
-            GameIds.OUTFIT_KHTN, GameIds.OUTFIT_KHTN_WHITE, GameIds.OUTFIT_FIT_CNTT,
-            GameIds.OUTFIT_BIO_POLO, GameIds.OUTFIT_JACKET, GameIds.OUTFIT_RED_POLO
-        };
-        static readonly string[] MaleHairs = { GameIds.HAIR_MALE_SOFT, GameIds.HAIR_MALE_BUZZ };
-        static readonly string[] FemaleHairs = { GameIds.HAIR_FEMALE_LONG, GameIds.HAIR_FEMALE_BOB };
 
-        enum Phase { Intro, Memorize, Quiz, Result }
+        static readonly string[] BlockUrgentChatter =
+        {
+            "Á khoan đã, chặn gấp!!",
+            "Ê nước đó hiểm quá nha!",
+            "Suýt nữa thì dính bẫy rồi!",
+            "Chặn kịp rồi haha!"
+        };
+
+        static readonly string[] AttackChatter =
+        {
+            "Coi chừng hàng này nè!",
+            "Thử xem bạn chặn được không!",
+            "Tới lượt mình phản công nha!"
+        };
+
+        enum Phase { Intro, PlayerTurn, AiThinking, WinHighlight, Result }
         Phase phase = Phase.Intro;
 
+        const int GridSize = 11;
+        const int WinCount = 5;
+
         MinigameStageShell shell;
-        CharacterAppearanceCatalog appearanceCatalog;
-        TMP_FontAsset uiBodyBold;
 
-        TextMeshProUGUI phaseHudText;
-        UiLayeredCharacterAvatar playerAvatar;
-        readonly UiLayeredCharacterAvatar[] friendAvatars = new UiLayeredCharacterAvatar[3];
-        readonly RectTransform[] friendRts = new RectTransform[3];
+        RectTransform stageRoot;
+        Image npcBustImg;
+        RectTransform npcBustRt;
+        Vector2 npcBaseAnchor = new Vector2(0.50f, 0.625f);
 
-        // Speech bubble + "Đã nhớ! Tiếp tục >"
-        GameObject introBubbleRoot;
-        RectTransform introBubbleRt;
-        TextMeshProUGUI introBubbleText;
-        Button confirmMemoryButton;
+        GameObject bubbleRoot;
+        TextMeshProUGUI bubbleText;
 
-        // Bottom-left tracker ("BẠN MỚI CẦN GHI NHỚ")
-        readonly Image[] trackerSlotBgs = new Image[3];
-        readonly TextMeshProUGUI[] trackerSlotTexts = new TextMeshProUGUI[3];
+        Image turnDotImg;
+        TextMeshProUGUI turnLabelText;
 
-        // Phase 2 quiz card
-        GameObject quizPanel;
-        TextMeshProUGUI quizQuestionText;
-        TextMeshProUGUI quizFeedbackText;
-        readonly Button[] quizButtons = new Button[4];
-        readonly TextMeshProUGUI[] quizBtnTexts = new TextMeshProUGUI[4];
+        Sprite markXSp;
+        Sprite markOSp;
 
-        readonly StudentProfile[] activeFriends = new StudentProfile[3];
-        readonly List<QuizQuestion> quizQuestions = new List<QuizQuestion>(3);
-        int currentIntroIndex;
-        int currentQuizIndex;
-        int correctCount;
-        bool waitingAdvance;
-        float advanceAt;
+        readonly int[,] board = new int[GridSize, GridSize]; // 0=empty, 1=Player(X), 2=NPC(O)
+        readonly Image[,] cellMarkImgs = new Image[GridSize, GridSize];
+        readonly Image[,] cellBgImgs = new Image[GridSize, GridSize];
+        readonly RectTransform[,] cellMarkRts = new RectTransform[GridSize, GridSize];
+        readonly float[,] cellPopTimers = new float[GridSize, GridSize];
+
+        readonly List<Vector2Int> winningCells = new List<Vector2Int>(5);
+
+        System.Random rng;
+        int activeFriendIdx;
+        int lastFriendIdx = -1;
+        Vector2Int lastMove = new Vector2Int(-1, -1);
+        Vector2Int hoverCell = new Vector2Int(-1, -1);
+        int moveCount;
+        int matchOutcome; // 1=PlayerWin, 2=NpcWin, 3=Draw
+        float aiThinkTimer;
+        float winHighlightTimer;
 
         public bool HasVisiblePeople =>
-            playerAvatar != null && friendAvatars[0] != null && shell != null && shell.StageViewport != null;
+            npcBustImg != null && shell != null && shell.StageViewport != null;
 
         public void BuildStage(
             Transform canvasTransform,
@@ -103,506 +111,639 @@ namespace HocKyDauTien.Game.Minigames.PersonB
             Sprite modalFrameSp, Sprite sectionBoxSp, Sprite woodBtnSp, Sprite greenBtnSp, Sprite roundedSp,
             CharacterAppearanceCatalog cat)
         {
-            appearanceCatalog = cat;
-            uiBodyBold = bodyBold;
+            markXSp = Resources.Load<Sprite>("Minigames/Friends/caro-mark-x");
+            markOSp = Resources.Load<Sprite>("Minigames/Friends/caro-mark-o");
 
             shell = MinigameStageShell.Create(
                 canvasTransform, "RQ09_MakeFriendsStage",
                 displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp, roundedSp,
-                new Vector2(900f, 560f));
-            shell.SetHeader("KẾT BẠN MỚI — LÀM QUEN BẠN CÙNG TRƯỜNG",
-                "Lắng nghe tên, quê quán & ngành học của 3 bạn mới, sau đó trả lời đúng để kết bạn!");
+                new Vector2(1120f, 700f));
+            shell.SetFullBleedMode(true);
             shell.BindClose(CancelMinigame);
 
             var stage = shell.StageViewport;
+            var rootGo = new GameObject("CaroVuonDieuStage", typeof(RectTransform));
+            rootGo.transform.SetParent(stage, false);
+            stageRoot = rootGo.GetComponent<RectTransform>();
+            UiFactory.StretchFill(stageRoot);
 
-            // Campus courtyard backdrop (sky + grass + brick plaza + real existing campus buildings & trees)
-            var bgSp = Resources.Load<Sprite>("Minigames/Friends/campus-courtyard-bg");
-            var courtyardBg = UiFactory.CreatePanel("CourtyardBackdrop", stage,
-                bgSp != null ? Color.white : new Color(0.56f, 0.78f, 0.94f, 1f), bgSp, false);
-            courtyardBg.preserveAspect = false;
-            UiFactory.StretchFill(courtyardBg.rectTransform, 14f, 10f, 14f, 10f);
+            // 1. LAYER 1: Vườn Điều Eye-Level Courtyard Background (Cashew trees + dappled bricks + HCMUS halls)
+            var bgSp = Resources.Load<Sprite>("Minigames/Friends/caro-vuon-dieu-bg");
+            var bgImg = UiFactory.CreatePanel("VuonDieuBackdrop", stageRoot, Color.white, bgSp, false);
+            bgImg.preserveAspect = false;
+            bgImg.raycastTarget = false;
+            UiFactory.StretchFill(bgImg.rectTransform);
 
-            // Real existing campus buildings grounded on the grass horizon (y = 0.49)
-            PlaceBackdropSprite(stage, "BldgCenterB42", "Minigames/Friends/toa-b42-v1",
-                new Vector2(0.35f, 0.47f), new Vector2(0.65f, 0.81f));
-            PlaceBackdropSprite(stage, "BldgLeftBlock", "Minigames/Friends/khoi-giang-duong-v1",
-                new Vector2(0.03f, 0.38f), new Vector2(0.36f, 0.72f));
-            PlaceBackdropSprite(stage, "BldgRightBlock", "Minigames/Friends/khoi-giang-duong-v1",
-                new Vector2(0.64f, 0.38f), new Vector2(0.97f, 0.72f));
+            // 2. LAYER 2: Soft Ground Shadow cast by the heavy foreground Stone Table onto the courtyard bricks
+            var tableDropSh = UiFactory.CreatePanel("StoneTableDropShadow", stageRoot, new Color(0.10f, 0.08f, 0.05f, 0.38f), null, false);
+            tableDropSh.rectTransform.anchorMin = new Vector2(0.015f, 0.640f);
+            tableDropSh.rectTransform.anchorMax = new Vector2(0.985f, 0.678f);
+            tableDropSh.rectTransform.offsetMin = Vector2.zero;
+            tableDropSh.rectTransform.offsetMax = Vector2.zero;
+            tableDropSh.raycastTarget = false;
 
-            // Real existing campus trees & bushes framing the courtyard
-            PlaceBackdropSprite(stage, "TreeLeftFlamboyant", "Minigames/Friends/cay-hoa-do-v1",
-                new Vector2(0.01f, 0.24f), new Vector2(0.24f, 0.84f));
-            PlaceBackdropSprite(stage, "TreeRightShade", "Minigames/Friends/cay-tan-rong-v1",
-                new Vector2(0.76f, 0.24f), new Vector2(0.99f, 0.84f));
-            PlaceBackdropSprite(stage, "BushBottomLeft", "Minigames/Friends/bui-cay-tron-v1",
-                new Vector2(0.03f, 0.10f), new Vector2(0.13f, 0.24f));
-            PlaceBackdropSprite(stage, "BushBottomRight", "Minigames/Friends/bui-cay-tron-v1",
-                new Vector2(0.86f, 0.10f), new Vector2(0.96f, 0.24f));
+            // 3. LAYER 3: Seamless Tile-Built Granite Terrazzo Stone Table + 3D Beveled Stone Rim
+            var tableOuterBorder = UiFactory.CreatePanel("StoneSlabOuterRim", stageRoot, new Color(0.37f, 0.29f, 0.19f, 1f), null, false);
+            tableOuterBorder.rectTransform.anchorMin = new Vector2(0.020f, 0.000f);
+            tableOuterBorder.rectTransform.anchorMax = new Vector2(0.980f, 0.660f);
+            tableOuterBorder.rectTransform.offsetMin = Vector2.zero;
+            tableOuterBorder.rectTransform.offsetMax = Vector2.zero;
+            tableOuterBorder.raycastTarget = false;
 
-            // Top-center phase badge
-            var phasePill = UiFactory.CreatePanel("PhaseHudPill", stage, new Color(0.11f, 0.14f, 0.18f, 0.90f), roundedSp, false);
-            phasePill.rectTransform.anchorMin = new Vector2(0.28f, 0.895f);
-            phasePill.rectTransform.anchorMax = new Vector2(0.72f, 0.965f);
-            phasePill.rectTransform.offsetMin = Vector2.zero;
-            phasePill.rectTransform.offsetMax = Vector2.zero;
-            phaseHudText = UiFactory.CreateText("PhaseHudText", phasePill.transform,
-                "Pha 1/2 · Ghi nhớ thông tin (Bạn 1/3)", bodyBold, 13.5f, UiTheme.BannerGold, TextAlignmentOptions.Center);
-            UiFactory.StretchFill(phaseHudText.rectTransform, 8f, 2f, 8f, 2f);
+            // Tiled seamless granite terrazzo surface built as a clean 8x3 Image tile grid (never stretches even if texture wrapMode is Clamp!)
+            var stoneTileSp = Resources.Load<Sprite>("Minigames/Friends/caro-stone-tile");
+            if (stoneTileSp != null && stoneTileSp.texture != null)
+                stoneTileSp.texture.wrapMode = TextureWrapMode.Repeat;
 
-            // 4 students standing in a circular huddle on the courtyard
-            playerAvatar = UiLayeredCharacterAvatar.Create(stage, "PlayerGreeter", new Vector2(96f, 112f));
-            var pRt = playerAvatar.GetComponent<RectTransform>();
-            pRt.anchorMin = pRt.anchorMax = new Vector2(0.30f, 0.13f);
-            pRt.pivot = new Vector2(0.5f, 0f);
-            pRt.anchoredPosition = Vector2.zero;
+            var slabGo = new GameObject("StoneSlabTiled", typeof(RectTransform), typeof(RectMask2D));
+            slabGo.transform.SetParent(tableOuterBorder.transform, false);
+            var slabRt = slabGo.GetComponent<RectTransform>();
+            UiFactory.StretchFill(slabRt, 6f, 0f, 6f, 6f);
 
-            // 3 new friends forming the circle around the center of the courtyard
-            Vector2[] friendCircleAnchors =
+            const int tileCols = 8;
+            const int tileRows = 3;
+            for (int r = 0; r < tileRows; r++)
             {
-                new Vector2(0.42f, 0.28f), // top-left of circle
-                new Vector2(0.58f, 0.28f), // top-right of circle
-                new Vector2(0.70f, 0.13f)  // bottom-right of circle
-            };
-            for (int i = 0; i < 3; i++)
-            {
-                friendAvatars[i] = UiLayeredCharacterAvatar.Create(stage, $"NewFriend_{i}", new Vector2(96f, 112f));
-                friendRts[i] = friendAvatars[i].GetComponent<RectTransform>();
-                friendRts[i].anchorMin = friendRts[i].anchorMax = friendCircleAnchors[i];
-                friendRts[i].pivot = new Vector2(0.5f, 0f);
-                friendRts[i].anchoredPosition = Vector2.zero;
+                for (int c = 0; c < tileCols; c++)
+                {
+                    var tGo = new GameObject($"StoneTile_{r}_{c}", typeof(RectTransform), typeof(Image));
+                    tGo.transform.SetParent(slabRt, false);
+                    var tRt = tGo.GetComponent<RectTransform>();
+                    tRt.anchorMin = new Vector2(c / (float)tileCols, r / (float)tileRows);
+                    tRt.anchorMax = new Vector2((c + 1) / (float)tileCols, (r + 1) / (float)tileRows);
+                    tRt.offsetMin = Vector2.zero;
+                    tRt.offsetMax = Vector2.zero;
+                    var tImg = tGo.GetComponent<Image>();
+                    tImg.sprite = stoneTileSp;
+                    tImg.color = stoneTileSp != null ? new Color(0.95f, 0.93f, 0.89f, 1f) : new Color(0.80f, 0.72f, 0.56f, 1f);
+                    tImg.preserveAspect = false;
+                    tImg.raycastTarget = false;
+                }
             }
 
-            // Cream-paper speech bubble + "Đã nhớ! Tiếp tục >" button
-            introBubbleRoot = new GameObject("IntroSpeechBubble", typeof(RectTransform));
-            introBubbleRoot.transform.SetParent(stage, false);
-            introBubbleRt = introBubbleRoot.GetComponent<RectTransform>();
-            introBubbleRt.anchorMin = introBubbleRt.anchorMax = new Vector2(0.50f, 0.46f);
-            introBubbleRt.pivot = new Vector2(0.5f, 0f);
-            introBubbleRt.sizeDelta = new Vector2(410f, 136f);
+            // Sunlit top beveled granite highlight + subtle inner top rim depth
+            var bevelHi = UiFactory.CreatePanel("StoneTopBevelHi", tableOuterBorder.transform, new Color(0.98f, 0.92f, 0.76f, 0.76f), null, false);
+            bevelHi.rectTransform.anchorMin = new Vector2(0.005f, 0.982f);
+            bevelHi.rectTransform.anchorMax = new Vector2(0.995f, 0.993f);
+            bevelHi.rectTransform.offsetMin = Vector2.zero;
+            bevelHi.rectTransform.offsetMax = Vector2.zero;
+            bevelHi.raycastTarget = false;
 
-            var bubbleCard = UiFactory.CreatePanel("BubbleCard", introBubbleRoot.transform,
-                new Color(1f, 0.97f, 0.88f, 0.98f), sectionBoxSp ?? roundedSp, true, 1.3f);
-            UiFactory.StretchFill(bubbleCard.rectTransform);
+            var bevelLo = UiFactory.CreatePanel("StoneTopBevelLo", tableOuterBorder.transform, new Color(0.28f, 0.21f, 0.13f, 0.22f), null, false);
+            bevelLo.rectTransform.anchorMin = new Vector2(0.005f, 0.958f);
+            bevelLo.rectTransform.anchorMax = new Vector2(0.995f, 0.982f);
+            bevelLo.rectTransform.offsetMin = Vector2.zero;
+            bevelLo.rectTransform.offsetMax = Vector2.zero;
+            bevelLo.raycastTarget = false;
 
-            introBubbleText = UiFactory.CreateText("IntroBubbleText", introBubbleRoot.transform, "",
-                bodyBold, 14.5f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-            introBubbleText.rectTransform.anchorMin = new Vector2(0.06f, 0.36f);
-            introBubbleText.rectTransform.anchorMax = new Vector2(0.94f, 0.92f);
-            introBubbleText.rectTransform.offsetMin = Vector2.zero;
-            introBubbleText.rectTransform.offsetMax = Vector2.zero;
+            // 4. LAYER 4: Opposite-Seat Student NPC (Forearms resting directly ON TOP of stone rim + Contact Shadow!)
+            var armShadow = UiFactory.CreatePanel("NpcArmsContactShadow", stageRoot, new Color(0.12f, 0.09f, 0.05f, 0.34f), roundedSp, false);
+            armShadow.rectTransform.anchorMin = armShadow.rectTransform.anchorMax = new Vector2(0.50f, 0.624f);
+            armShadow.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            armShadow.rectTransform.sizeDelta = new Vector2(198f, 16f);
+            armShadow.raycastTarget = false;
 
-            confirmMemoryButton = UiFactory.CreateCozyButton("BtnConfirmMemory", introBubbleRoot.transform,
-                "Đã nhớ! Tiếp tục >", displayBold, greenBtnSp, UiTheme.InkOnDark, out _, 14f, 1.3f, true);
-            var cmRt = confirmMemoryButton.GetComponent<RectTransform>();
-            cmRt.anchorMin = new Vector2(0.24f, 0.08f);
-            cmRt.anchorMax = new Vector2(0.76f, 0.34f);
-            cmRt.offsetMin = Vector2.zero;
-            cmRt.offsetMax = Vector2.zero;
-            confirmMemoryButton.onClick.AddListener(HandleConfirmMemorized);
+            var npcGo = new GameObject("SeatedFriendNpc", typeof(RectTransform), typeof(Image));
+            npcGo.transform.SetParent(stageRoot, false);
+            npcBustRt = npcGo.GetComponent<RectTransform>();
+            npcBustRt.anchorMin = npcBustRt.anchorMax = npcBaseAnchor;
+            npcBustRt.pivot = new Vector2(0.5f, 0f);
+            npcBustRt.sizeDelta = new Vector2(184f, 258f);
+            npcBustImg = npcGo.GetComponent<Image>();
+            npcBustImg.preserveAspect = true;
+            npcBustImg.raycastTarget = false;
 
-            // Bottom-left tracker card: "BẠN MỚI CẦN GHI NHỚ"
-            var trackerCard = UiFactory.CreatePanel("MemoryTrackerCard", stage,
-                new Color(0.12f, 0.16f, 0.22f, 0.92f), roundedSp, false);
-            trackerCard.rectTransform.anchorMin = new Vector2(0.025f, 0.03f);
-            trackerCard.rectTransform.anchorMax = new Vector2(0.36f, 0.19f);
-            trackerCard.rectTransform.offsetMin = Vector2.zero;
-            trackerCard.rectTransform.offsetMax = Vector2.zero;
+            // Pixel Speech Bubble right beside the NPC's face
+            bubbleRoot = new GameObject("NpcSpeechBubble", typeof(RectTransform), typeof(Image));
+            bubbleRoot.transform.SetParent(stageRoot, false);
+            var bRt = bubbleRoot.GetComponent<RectTransform>();
+            bRt.anchorMin = bRt.anchorMax = new Vector2(0.715f, 0.785f);
+            bRt.pivot = new Vector2(0.5f, 0.5f);
+            bRt.sizeDelta = new Vector2(290f, 76f);
+            var bImg = bubbleRoot.GetComponent<Image>();
+            bImg.sprite = UiLayeredCharacterAvatar.DefaultBubbleSprite ?? sectionBoxSp ?? roundedSp;
+            bImg.color = Color.white;
+            bImg.raycastTarget = false;
 
-            var trackerTitle = UiFactory.CreateText("TrackerTitle", trackerCard.transform,
-                "BẠN MỚI CẦN GHI NHỚ", bodyBold, 10.5f, UiTheme.BannerGold, TextAlignmentOptions.Center);
-            trackerTitle.rectTransform.anchorMin = new Vector2(0.04f, 0.68f);
-            trackerTitle.rectTransform.anchorMax = new Vector2(0.96f, 0.96f);
-            trackerTitle.rectTransform.offsetMin = Vector2.zero;
-            trackerTitle.rectTransform.offsetMax = Vector2.zero;
+            bubbleText = UiFactory.CreateText("BubbleTxt", bubbleRoot.transform, "",
+                bodyBold, 14f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
+            // Center strictly inside the white cloud body above the bottom bubble tail (~bottom 28% is tail)
+            bubbleText.rectTransform.anchorMin = new Vector2(0.07f, 0.30f);
+            bubbleText.rectTransform.anchorMax = new Vector2(0.93f, 0.90f);
+            bubbleText.rectTransform.offsetMin = Vector2.zero;
+            bubbleText.rectTransform.offsetMax = Vector2.zero;
+            bubbleText.alignment = TextAlignmentOptions.Center;
+            bubbleText.raycastTarget = false;
 
-            for (int i = 0; i < 3; i++)
-            {
-                float x0 = 0.04f + i * 0.315f;
-                var slotBg = UiFactory.CreatePanel($"TrackerSlot_{i}", trackerCard.transform,
-                    new Color(0.20f, 0.26f, 0.34f, 0.95f), roundedSp, false);
-                slotBg.rectTransform.anchorMin = new Vector2(x0, 0.08f);
-                slotBg.rectTransform.anchorMax = new Vector2(x0 + 0.295f, 0.64f);
-                slotBg.rectTransform.offsetMin = Vector2.zero;
-                slotBg.rectTransform.offsetMax = Vector2.zero;
-                trackerSlotBgs[i] = slotBg;
+            // 5. LAYER 5: Tabletop Student Props (Iced Tea Left, Notebook + Chalk Box Right — each with grounded contact shadow!)
+            PlaceTablePropWithShadow(stageRoot, "TableTeaCup", "Minigames/Friends/caro-prop-tea",
+                new Vector2(0.145f, 0.175f), new Vector2(102f, 174f), new Vector2(94f, 22f), roundedSp);
+            PlaceTablePropWithShadow(stageRoot, "TableNotebookChalk", "Minigames/Friends/caro-prop-notebook",
+                new Vector2(0.855f, 0.195f), new Vector2(204f, 162f), new Vector2(178f, 30f), roundedSp);
 
-                var slotTxt = UiFactory.CreateText($"TrackerSlotTxt_{i}", slotBg.transform, "?",
-                    bodyBold, 10.5f, Color.white, TextAlignmentOptions.Center);
-                UiFactory.StretchFill(slotTxt.rectTransform, 3f, 2f, 3f, 2f);
-                trackerSlotTexts[i] = slotTxt;
-            }
+            // 6. LAYER 6: Chalk-Drawn 11x11 Caro Grid centered cleanly on the Granite Stone Table
+            BuildCaroBoard(stageRoot, roundedSp);
 
-            // Phase 2 Quiz Panel (Cozy Wood card)
-            quizPanel = new GameObject("QuizPanel", typeof(RectTransform));
-            quizPanel.transform.SetParent(stage, false);
-            var qRt = quizPanel.GetComponent<RectTransform>();
-            qRt.anchorMin = new Vector2(0.38f, 0.03f);
-            qRt.anchorMax = new Vector2(0.975f, 0.44f);
-            qRt.offsetMin = Vector2.zero;
-            qRt.offsetMax = Vector2.zero;
+            // 7. LAYER 7: Minimal Top HUD (Turn Pill top-left + Exit button top-right)
+            var turnPill = UiFactory.CreatePanel("TurnPill", stageRoot, new Color(0.10f, 0.14f, 0.19f, 0.86f), roundedSp, false);
+            turnPill.rectTransform.anchorMin = new Vector2(0.02f, 0.915f);
+            turnPill.rectTransform.anchorMax = new Vector2(0.28f, 0.975f);
+            turnPill.rectTransform.offsetMin = Vector2.zero;
+            turnPill.rectTransform.offsetMax = Vector2.zero;
 
-            var qCard = UiFactory.CreatePanel("QuizCardBg", quizPanel.transform,
-                new Color(1f, 0.97f, 0.90f, 0.97f), sectionBoxSp ?? roundedSp, true, 1.3f);
-            UiFactory.StretchFill(qCard.rectTransform);
+            var dotGo = new GameObject("TurnDot", typeof(RectTransform), typeof(Image));
+            dotGo.transform.SetParent(turnPill.transform, false);
+            var dRt = dotGo.GetComponent<RectTransform>();
+            dRt.anchorMin = dRt.anchorMax = new Vector2(0.08f, 0.5f);
+            dRt.pivot = new Vector2(0.5f, 0.5f);
+            dRt.sizeDelta = new Vector2(14f, 14f);
+            turnDotImg = dotGo.GetComponent<Image>();
+            turnDotImg.sprite = roundedSp;
+            turnDotImg.color = new Color(0.92f, 0.30f, 0.24f, 1f);
 
-            quizQuestionText = UiFactory.CreateText("QuizQuestion", quizPanel.transform, "",
-                bodyBold, 14.5f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-            quizQuestionText.rectTransform.anchorMin = new Vector2(0.04f, 0.72f);
-            quizQuestionText.rectTransform.anchorMax = new Vector2(0.96f, 0.95f);
-            quizQuestionText.rectTransform.offsetMin = Vector2.zero;
-            quizQuestionText.rectTransform.offsetMax = Vector2.zero;
+            turnLabelText = UiFactory.CreateText("TurnLabel", turnPill.transform, "Lượt Bạn (X)",
+                displayBold, 15f, Color.white, TextAlignmentOptions.Left);
+            turnLabelText.rectTransform.anchorMin = new Vector2(0.16f, 0f);
+            turnLabelText.rectTransform.anchorMax = new Vector2(0.96f, 1f);
+            turnLabelText.rectTransform.offsetMin = Vector2.zero;
+            turnLabelText.rectTransform.offsetMax = Vector2.zero;
 
-            quizFeedbackText = UiFactory.CreateText("QuizFeedback", quizPanel.transform, "",
-                bodyBold, 12.5f, new Color(0.14f, 0.48f, 0.24f, 1f), TextAlignmentOptions.Center);
-            quizFeedbackText.rectTransform.anchorMin = new Vector2(0.04f, 0.57f);
-            quizFeedbackText.rectTransform.anchorMax = new Vector2(0.96f, 0.71f);
-            quizFeedbackText.rectTransform.offsetMin = Vector2.zero;
-            quizFeedbackText.rectTransform.offsetMax = Vector2.zero;
+            var closeBtn = UiFactory.CreateCozyButton("BtnExitCaro", stageRoot, "Esc",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.1f, true);
+            var clRt = closeBtn.GetComponent<RectTransform>();
+            clRt.anchorMin = new Vector2(0.91f, 0.92f);
+            clRt.anchorMax = new Vector2(0.985f, 0.975f);
+            clRt.offsetMin = Vector2.zero;
+            clRt.offsetMax = Vector2.zero;
+            closeBtn.onClick.AddListener(CancelMinigame);
 
-            for (int i = 0; i < 4; i++)
-            {
-                int col = i % 2;
-                int row = i / 2;
-                float xMin = col == 0 ? 0.04f : 0.51f;
-                float xMax = col == 0 ? 0.49f : 0.96f;
-                float yTop = row == 0 ? 0.54f : 0.27f;
-                float yBot = yTop - 0.23f;
-
-                var btn = UiFactory.CreateCozyButton($"BtnQuizOpt_{i}", quizPanel.transform, "",
-                    bodyBold, woodBtnSp, UiTheme.InkOnWood, out var bTxt, 13f, 1.3f, true);
-                var bRt = btn.GetComponent<RectTransform>();
-                bRt.anchorMin = new Vector2(xMin, yBot);
-                bRt.anchorMax = new Vector2(xMax, yTop);
-                bRt.offsetMin = Vector2.zero;
-                bRt.offsetMax = Vector2.zero;
-
-                int captured = i;
-                btn.onClick.AddListener(() => SubmitQuizAnswer(captured));
-                quizButtons[i] = btn;
-                quizBtnTexts[i] = bTxt;
-            }
-
-            quizPanel.SetActive(false);
-            introBubbleRoot.SetActive(false);
             shell.HideAll();
+        }
+
+        void BuildCaroBoard(Transform parent, Sprite roundedSp)
+        {
+            const float boardPx = 418f; // 11 x 38px cells -> crisp, generous, easy to click!
+            const float cellPx = boardPx / GridSize;
+
+            var boardGo = new GameObject("CaroBoardFrame", typeof(RectTransform), typeof(Image));
+            boardGo.transform.SetParent(parent, false);
+            var bRt = boardGo.GetComponent<RectTransform>();
+            bRt.anchorMin = bRt.anchorMax = new Vector2(0.50f, 0.312f);
+            bRt.pivot = new Vector2(0.5f, 0.5f);
+            bRt.sizeDelta = new Vector2(boardPx + 12f, boardPx + 12f);
+
+            // Crisp flat square chalk-dusted surface matching the exact 11x11 board (no fuzzy circular blur!)
+            var boardTint = boardGo.GetComponent<Image>();
+            boardTint.sprite = null;
+            boardTint.color = new Color(0.99f, 0.96f, 0.90f, 0.46f);
+            boardTint.raycastTarget = false;
+
+            var gridRoot = new GameObject("GridContainer", typeof(RectTransform));
+            gridRoot.transform.SetParent(boardGo.transform, false);
+            var gRt = gridRoot.GetComponent<RectTransform>();
+            gRt.anchorMin = gRt.anchorMax = new Vector2(0.5f, 0.5f);
+            gRt.pivot = new Vector2(0.5f, 0.5f);
+            gRt.sizeDelta = new Vector2(boardPx, boardPx);
+
+            // Chalk grid lines (12 vertical + 12 horizontal crisp warm-white chalk lines)
+            Color chalkLineCol = new Color(0.28f, 0.20f, 0.12f, 0.52f);
+            for (int i = 0; i <= GridSize; i++)
+            {
+                float pos = -boardPx * 0.5f + i * cellPx;
+                bool isOuter = i == 0 || i == GridSize;
+                float thick = isOuter ? 3f : 1.8f;
+
+                var vLine = UiFactory.CreatePanel($"VLine_{i}", gridRoot.transform, chalkLineCol, null, false);
+                vLine.rectTransform.anchorMin = vLine.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                vLine.rectTransform.anchoredPosition = new Vector2(pos, 0f);
+                vLine.rectTransform.sizeDelta = new Vector2(thick, boardPx + 2f);
+                vLine.raycastTarget = false;
+
+                var hLine = UiFactory.CreatePanel($"HLine_{i}", gridRoot.transform, chalkLineCol, null, false);
+                hLine.rectTransform.anchorMin = hLine.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                hLine.rectTransform.anchoredPosition = new Vector2(0f, pos);
+                hLine.rectTransform.sizeDelta = new Vector2(boardPx + 2f, thick);
+                hLine.raycastTarget = false;
+            }
+
+            // 11x11 Interactive Cells
+            for (int r = 0; r < GridSize; r++)
+            {
+                for (int c = 0; c < GridSize; c++)
+                {
+                    int cr = r, cc = c;
+                    float cx = -boardPx * 0.5f + (c + 0.5f) * cellPx;
+                    float cy = boardPx * 0.5f - (r + 0.5f) * cellPx;
+
+                    var cellGo = new GameObject($"Cell_{r}_{c}", typeof(RectTransform), typeof(Image), typeof(Button));
+                    cellGo.transform.SetParent(gridRoot.transform, false);
+                    var cRt = cellGo.GetComponent<RectTransform>();
+                    cRt.anchorMin = cRt.anchorMax = new Vector2(0.5f, 0.5f);
+                    cRt.anchoredPosition = new Vector2(cx, cy);
+                    cRt.sizeDelta = new Vector2(cellPx - 2f, cellPx - 2f);
+
+                    var bgImg = cellGo.GetComponent<Image>();
+                    bgImg.color = new Color(1f, 1f, 1f, 0f);
+                    cellBgImgs[r, c] = bgImg;
+
+                    var btn = cellGo.GetComponent<Button>();
+                    btn.transition = Selectable.Transition.None;
+                    btn.onClick.AddListener(() => OnPlayerClickCell(cr, cc));
+
+                    // Hover preview trigger
+                    var trigger = cellGo.AddComponent<EventTrigger>();
+                    var enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+                    enterEntry.callback.AddListener(_ => OnCellHover(cr, cc, true));
+                    trigger.triggers.Add(enterEntry);
+                    var exitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                    exitEntry.callback.AddListener(_ => OnCellHover(cr, cc, false));
+                    trigger.triggers.Add(exitEntry);
+
+                    var markGo = new GameObject("Mark", typeof(RectTransform), typeof(Image));
+                    markGo.transform.SetParent(cellGo.transform, false);
+                    var mRt = markGo.GetComponent<RectTransform>();
+                    UiFactory.StretchFill(mRt, 4f, 4f, 4f, 4f);
+                    var mImg = markGo.GetComponent<Image>();
+                    mImg.preserveAspect = true;
+                    mImg.raycastTarget = false;
+                    mImg.enabled = false;
+
+                    cellMarkImgs[r, c] = mImg;
+                    cellMarkRts[r, c] = mRt;
+                }
+            }
+        }
+
+        static void PlaceTablePropWithShadow(Transform parent, string name, string resPath, Vector2 anchor, Vector2 size, Vector2 shadowSize, Sprite roundedSp)
+        {
+            var sh = UiFactory.CreatePanel(name + "_Shadow", parent, new Color(0.10f, 0.08f, 0.04f, 0.34f), roundedSp, false);
+            sh.rectTransform.anchorMin = sh.rectTransform.anchorMax = new Vector2(anchor.x, anchor.y + 0.008f);
+            sh.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            sh.rectTransform.sizeDelta = shadowSize;
+            sh.raycastTarget = false;
+
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = size;
+            var img = go.GetComponent<Image>();
+            img.sprite = Resources.Load<Sprite>(resPath);
+            img.preserveAspect = true;
+            img.raycastTarget = false;
         }
 
         public void BeginMemorizeForTesting()
         {
             if (!IsRunning) return;
-            BeginMemorizePhase();
+            BeginMatch();
         }
 
         public void CompleteForTesting()
         {
             if (!IsRunning) return;
             shell.HideIntro();
-            BeginMemorizePhase();
-            while (phase == Phase.Memorize)
-                HandleConfirmMemorized();
-            while (phase == Phase.Quiz && currentQuizIndex < quizQuestions.Count)
-            {
-                waitingAdvance = false;
-                SubmitQuizAnswer(quizQuestions[currentQuizIndex].correctIndex);
-                if (waitingAdvance)
-                {
-                    waitingAdvance = false;
-                    AdvanceQuizOrFinish();
-                }
-            }
+            BeginMatch();
+            matchOutcome = 1;
+            FinishMatch();
             shell.ConfirmResultForTesting();
         }
 
         protected override void OnMinigameStart(RepeatableQuestDataSO questData)
         {
-            PickThreeStudents();
-            playerAvatar?.ApplyPlayerOrDefaultProfile(appearanceCatalog);
-            playerAvatar?.SetFacing(2, false, 0);
-            playerAvatar?.ResetIdle();
+            rng = new System.Random(Guid.NewGuid().GetHashCode() ^ Environment.TickCount);
+            int picked = rng.Next(0, Friends.Length);
+            if (Friends.Length > 1 && picked == lastFriendIdx)
+                picked = (picked + 1 + rng.Next(0, Friends.Length - 1)) % Friends.Length;
+            activeFriendIdx = picked;
+            lastFriendIdx = activeFriendIdx;
+            var friend = Friends[activeFriendIdx];
 
-            for (int i = 0; i < 3; i++)
-            {
-                var s = activeFriends[i];
-                friendAvatars[i]?.ApplyProfile(new PlayerProfile
-                {
-                    playerName = s.name,
-                    gender = s.gender,
-                    hairId = s.hairId,
-                    eyeId = s.eyeId,
-                    skinId = s.skinId,
-                    outfitId = s.outfitId
-                }, appearanceCatalog);
-                // Top 2 friends face down-inward; bottom-right friend faces left-inward toward circle center
-                if (i == 2)
-                    friendAvatars[i]?.SetFacing(2, true, 0);
-                else
-                    friendAvatars[i]?.SetFacing(0, false, 0);
-                friendAvatars[i]?.ResetIdle();
-            }
+            if (npcBustImg != null)
+                npcBustImg.sprite = Resources.Load<Sprite>(friend.resourcePath);
 
-            currentIntroIndex = 0;
-            currentQuizIndex = 0;
-            correctCount = 0;
-            waitingAdvance = false;
+            ResetBoard();
             phase = Phase.Intro;
-
-            introBubbleRoot.SetActive(false);
-            quizPanel.SetActive(false);
-            RefreshTrackerSlots(-1);
+            SetNpcSpeech(friend.greeting);
 
             shell.ShowIntro(
-                "KẾT BẠN MỚI — LÀM QUEN BẠN CÙNG TRƯỜNG",
-                "• <b>Pha 1 (Ghi nhớ):</b> 3 bạn mới lần lượt giới thiệu <b>Tên</b>, <b>Quê quán</b> và <b>Ngành học</b> qua bong bóng thoại.\n" +
-                "• <b>Pha 2 (Hỏi lại):</b> Trả lời đúng các câu hỏi về thông tin vừa nghe để kết bạn thành công (+Xu & +Điểm Thân Thiện)!",
-                BeginMemorizePhase);
+                $"CỜ CA-RÔ GỐC ĐIỀU · {friend.name.ToUpper()} ({friend.major})",
+                "• Bạn cầm phấn <b>Đỏ (X)</b>, đối thủ cầm phấn <b>Xanh (O)</b>\n" +
+                "• Xếp đủ <b>5 quân liên tiếp</b> (ngang, dọc hoặc chéo) để chiến thắng\n" +
+                "• Thắng hoặc hòa nhận trọn <b>+60 Xu & +10 Điểm Thân Thiện</b>!",
+                BeginMatch);
         }
 
-        static void PlaceBackdropSprite(Transform parent, string name, string resourcePath, Vector2 anchorMin, Vector2 anchorMax)
+        void ResetBoard()
         {
-            var sp = Resources.Load<Sprite>(resourcePath);
-            if (sp == null) return;
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(parent, false);
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-            var img = go.GetComponent<Image>();
-            img.sprite = sp;
-            img.preserveAspect = true;
-            img.raycastTarget = false;
-        }
+            winningCells.Clear();
+            lastMove = new Vector2Int(-1, -1);
+            hoverCell = new Vector2Int(-1, -1);
+            moveCount = 0;
+            matchOutcome = 0;
 
-        void PickThreeStudents()
-        {
-            var usedNames = new HashSet<string>();
-            var usedTowns = new HashSet<string>();
-            var usedMajors = new HashSet<string>();
-
-            for (int i = 0; i < 3; i++)
+            for (int r = 0; r < GridSize; r++)
             {
-                bool isFemale = Random.value > 0.5f;
-                GenderId g = isFemale ? GenderId.Female : GenderId.Male;
-                string[] nameSrc = isFemale ? FemaleNames : MaleNames;
-                string pickedName;
-                int guard = 0;
-                do { pickedName = nameSrc[Random.Range(0, nameSrc.Length)]; }
-                while (usedNames.Contains(pickedName) && ++guard < 20);
-                usedNames.Add(pickedName);
-
-                string pickedTown;
-                guard = 0;
-                do { pickedTown = HometownPool[Random.Range(0, HometownPool.Length)]; }
-                while (usedTowns.Contains(pickedTown) && ++guard < 20);
-                usedTowns.Add(pickedTown);
-
-                string pickedMajor;
-                guard = 0;
-                do { pickedMajor = MajorPool[Random.Range(0, MajorPool.Length)]; }
-                while (usedMajors.Contains(pickedMajor) && ++guard < 20);
-                usedMajors.Add(pickedMajor);
-
-                string[] hairSrc = isFemale ? FemaleHairs : MaleHairs;
-                activeFriends[i] = new StudentProfile
+                for (int c = 0; c < GridSize; c++)
                 {
-                    name = pickedName,
-                    hometown = pickedTown,
-                    major = pickedMajor,
-                    gender = g,
-                    hairId = hairSrc[Random.Range(0, hairSrc.Length)],
-                    eyeId = Random.value > 0.65f ? GameIds.EYE_GLASSES : GameIds.EYE_ROUND,
-                    skinId = Random.value > 0.5f ? GameIds.SKIN_TAN : GameIds.SKIN_LIGHT,
-                    outfitId = OutfitPool[Random.Range(0, OutfitPool.Length)]
-                };
+                    board[r, c] = 0;
+                    cellPopTimers[r, c] = 0f;
+                    if (cellMarkImgs[r, c] != null)
+                    {
+                        cellMarkImgs[r, c].enabled = false;
+                        cellMarkImgs[r, c].color = Color.white;
+                    }
+                    if (cellMarkRts[r, c] != null) cellMarkRts[r, c].localScale = Vector3.one;
+                    if (cellBgImgs[r, c] != null) cellBgImgs[r, c].color = new Color(1f, 1f, 1f, 0f);
+                }
             }
         }
 
-        void BeginMemorizePhase()
+        void BeginMatch()
         {
             shell.HideIntro();
-            phase = Phase.Memorize;
-            currentIntroIndex = 0;
-            quizPanel.SetActive(false);
-            introBubbleRoot.SetActive(true);
-            ShowCurrentStudentIntro();
+            phase = Phase.PlayerTurn;
+            UpdateTurnHud();
+            SetNpcSpeech(Friends[activeFriendIdx].greeting);
         }
 
-        void ShowCurrentStudentIntro()
+        void UpdateTurnHud()
         {
-            var s = activeFriends[currentIntroIndex];
-            if (phaseHudText != null)
-                phaseHudText.text = $"Pha 1/2 · Ghi nhớ thông tin (Bạn {currentIntroIndex + 1}/3)";
-
-            float[] bubbleXs = { 0.40f, 0.58f, 0.68f };
-            float[] bubbleYs = { 0.56f, 0.56f, 0.44f };
-            introBubbleRt.anchorMin = introBubbleRt.anchorMax = new Vector2(bubbleXs[currentIntroIndex], bubbleYs[currentIntroIndex]);
-            introBubbleRt.anchoredPosition = Vector2.zero;
-
-            introBubbleText.text = $"\"Chào bạn! Mình tên <b>{s.name}</b>, quê ở <b>{s.hometown}</b>, học ngành <b>{s.major}</b>!\"";
-            RefreshTrackerSlots(currentIntroIndex);
-            MinigameAudioController.EnsureInstance()?.PlayNpcChatter();
-        }
-
-        void RefreshTrackerSlots(int activeIdx)
-        {
-            for (int i = 0; i < 3; i++)
+            var friend = Friends[activeFriendIdx];
+            if (phase == Phase.PlayerTurn)
             {
-                bool unlocked = i <= activeIdx || phase == Phase.Quiz || phase == Phase.Result;
-                if (unlocked)
-                {
-                    var s = activeFriends[i];
-                    trackerSlotBgs[i].color = i == activeIdx
-                        ? new Color(0.18f, 0.52f, 0.28f, 1f)
-                        : new Color(0.24f, 0.34f, 0.46f, 1f);
-                    trackerSlotTexts[i].text = $"<b>{s.name}</b>\n{s.hometown}";
-                }
-                else
-                {
-                    trackerSlotBgs[i].color = new Color(0.20f, 0.26f, 0.34f, 0.95f);
-                    trackerSlotTexts[i].text = "?";
-                }
+                if (turnDotImg != null) turnDotImg.color = new Color(0.92f, 0.28f, 0.24f, 1f);
+                if (turnLabelText != null) turnLabelText.text = "Lượt của Bạn (X)";
+            }
+            else if (phase == Phase.AiThinking)
+            {
+                if (turnDotImg != null) turnDotImg.color = new Color(0.24f, 0.62f, 0.96f, 1f);
+                if (turnLabelText != null) turnLabelText.text = $"{friend.name} đang nghĩ (O)...";
+            }
+            else if (phase == Phase.WinHighlight)
+            {
+                if (turnDotImg != null) turnDotImg.color = new Color(0.96f, 0.80f, 0.22f, 1f);
+                if (turnLabelText != null) turnLabelText.text = matchOutcome == 1 ? "CHIẾN THẮNG!" : (matchOutcome == 3 ? "HÒA CỜ!" : $"{friend.name} THẮNG!");
             }
         }
 
-        void HandleConfirmMemorized()
+        void SetNpcSpeech(string msg)
         {
-            if (phase != Phase.Memorize) return;
-            MinigameAudioController.EnsureInstance()?.PlayClick();
-            currentIntroIndex++;
-            if (currentIntroIndex >= 3)
-                BeginQuizPhase();
+            if (bubbleText != null) bubbleText.text = $"\"{msg}\"";
+        }
+
+        void OnCellHover(int r, int c, bool entered)
+        {
+            if (entered)
+                hoverCell = new Vector2Int(r, c);
+            else if (hoverCell.x == r && hoverCell.y == c)
+                hoverCell = new Vector2Int(-1, -1);
+
+            RefreshHoverVisual(r, c, entered);
+        }
+
+        void RefreshHoverVisual(int r, int c, bool showPreview)
+        {
+            if (board[r, c] != 0) return;
+            var img = cellMarkImgs[r, c];
+            if (img == null) return;
+            if (showPreview && phase == Phase.PlayerTurn)
+            {
+                img.sprite = markXSp;
+                img.color = new Color(1f, 1f, 1f, 0.30f);
+                img.enabled = true;
+            }
             else
-                ShowCurrentStudentIntro();
-        }
-
-        void BeginQuizPhase()
-        {
-            phase = Phase.Quiz;
-            currentQuizIndex = 0;
-            correctCount = 0;
-            introBubbleRoot.SetActive(false);
-            quizPanel.SetActive(true);
-            RefreshTrackerSlots(2);
-            BuildQuizQuestions();
-            ShowCurrentQuizQuestion();
-        }
-
-        void BuildQuizQuestions()
-        {
-            quizQuestions.Clear();
-            // Q1: Ask hometown of Friend 0
-            quizQuestions.Add(MakeQuestion(
-                $"Bạn <b>{activeFriends[0].name}</b> quê ở đâu?",
-                activeFriends[0].hometown,
-                CollectDistractors(activeFriends[0].hometown, 1),
-                activeFriends[0].name));
-
-            // Q2: Ask major of Friend 1
-            quizQuestions.Add(MakeQuestion(
-                $"Bạn <b>{activeFriends[1].name}</b> (quê {activeFriends[1].hometown}) học ngành gì?",
-                activeFriends[1].major,
-                CollectDistractors(activeFriends[1].major, 2),
-                activeFriends[1].name));
-
-            // Q3: Ask name of Friend 2
-            quizQuestions.Add(MakeQuestion(
-                $"Ai quê ở <b>{activeFriends[2].hometown}</b> và học ngành <b>{activeFriends[2].major}</b>?",
-                activeFriends[2].name,
-                CollectDistractors(activeFriends[2].name, 0),
-                activeFriends[2].name));
-        }
-
-        static string[] CollectDistractors(string correct, int fieldKind)
-        {
-            var pool = fieldKind == 1 ? HometownPool : (fieldKind == 2 ? MajorPool : new[] { "Minh", "Lan", "Huy", "Thảo", "Khánh", "Vy", "Phúc", "Nhi" });
-            var list = new List<string>(pool.Length);
-            for (int i = 0; i < pool.Length; i++)
             {
-                if (pool[i] != correct) list.Add(pool[i]);
-            }
-            for (int i = list.Count - 1; i > 0; i--)
-            {
-                int swap = Random.Range(0, i + 1);
-                (list[i], list[swap]) = (list[swap], list[i]);
-            }
-            return list.ToArray();
-        }
-
-        static QuizQuestion MakeQuestion(string prompt, string correct, string[] distractors, string friendName)
-        {
-            var opts = new List<string>(4) { correct };
-            for (int i = 0; i < distractors.Length && opts.Count < 4; i++)
-                opts.Add(distractors[i]);
-
-            for (int i = opts.Count - 1; i > 0; i--)
-            {
-                int swap = Random.Range(0, i + 1);
-                (opts[i], opts[swap]) = (opts[swap], opts[i]);
-            }
-
-            return new QuizQuestion
-            {
-                prompt = prompt,
-                options = opts.ToArray(),
-                correctIndex = opts.IndexOf(correct),
-                friendName = friendName
-            };
-        }
-
-        void ShowCurrentQuizQuestion()
-        {
-            var q = quizQuestions[currentQuizIndex];
-            if (phaseHudText != null)
-                phaseHudText.text = $"Pha 2/2 · Hỏi lại để kết bạn (Câu {currentQuizIndex + 1}/{quizQuestions.Count})";
-
-            quizQuestionText.text = q.prompt;
-            quizFeedbackText.text = "Chọn đáp án chính xác [1–4 hoặc Click]:";
-            quizFeedbackText.color = UiSkin.TextColor(quizFeedbackText.transform, UiTheme.InkPrimary);
-
-            for (int i = 0; i < 4; i++)
-            {
-                bool has = i < q.options.Length;
-                quizButtons[i].gameObject.SetActive(has);
-                quizButtons[i].interactable = true;
-                if (has) quizBtnTexts[i].text = $"{i + 1}. {q.options[i]}";
+                img.enabled = false;
+                img.color = Color.white;
             }
         }
 
-        void SubmitQuizAnswer(int chosenIdx)
+        void OnPlayerClickCell(int r, int c)
         {
-            if (phase != Phase.Quiz || waitingAdvance) return;
-            var q = quizQuestions[currentQuizIndex];
-            for (int i = 0; i < 4; i++) quizButtons[i].interactable = false;
+            if (phase != Phase.PlayerTurn || board[r, c] != 0) return;
 
-            bool ok = chosenIdx == q.correctIndex;
-            if (ok)
+            PlaceMark(r, c, 1);
+            MinigameAudioController.EnsureInstance()?.PlayClick();
+
+            if (CheckWinFrom(r, c, 1))
             {
-                correctCount++;
+                matchOutcome = 1;
+                EnterWinHighlight("Đỉnh quá! Kết bạn liền nha!");
+                return;
+            }
+            if (moveCount >= GridSize * GridSize)
+            {
+                matchOutcome = 3;
+                EnterWinHighlight("Bất phân thắng bại! Kết bạn nha!");
+                return;
+            }
+
+            phase = Phase.AiThinking;
+            aiThinkTimer = 0.38f + (float)rng.NextDouble() * 0.24f;
+            UpdateTurnHud();
+        }
+
+        void PlaceMark(int r, int c, int player)
+        {
+            // Clear previous last-move cell highlight
+            if (lastMove.x >= 0 && lastMove.y >= 0 && cellBgImgs[lastMove.x, lastMove.y] != null)
+                cellBgImgs[lastMove.x, lastMove.y].color = new Color(1f, 1f, 1f, 0f);
+
+            board[r, c] = player;
+            moveCount++;
+            lastMove = new Vector2Int(r, c);
+            cellPopTimers[r, c] = 0.18f;
+
+            var mImg = cellMarkImgs[r, c];
+            if (mImg != null)
+            {
+                mImg.sprite = player == 1 ? markXSp : markOSp;
+                mImg.color = Color.white;
+                mImg.enabled = true;
+            }
+            if (cellBgImgs[r, c] != null)
+                cellBgImgs[r, c].color = new Color(1f, 0.88f, 0.34f, 0.28f);
+        }
+
+        void PerformAiMove()
+        {
+            var pick = ChooseBestAiMove(out bool blockedUrgent, out bool createdAttack);
+            if (pick.x < 0)
+            {
+                matchOutcome = 3;
+                EnterWinHighlight("Hết ô rồi — hòa vui vẻ nha!");
+                return;
+            }
+
+            PlaceMark(pick.x, pick.y, 2);
+            MinigameAudioController.EnsureInstance()?.PlayPop();
+
+            if (CheckWinFrom(pick.x, pick.y, 2))
+            {
+                matchOutcome = 2;
+                EnterWinHighlight("Haha mình thắng rồi, ván sau phục thù nha!");
+                return;
+            }
+            if (moveCount >= GridSize * GridSize)
+            {
+                matchOutcome = 3;
+                EnterWinHighlight("Hòa cờ rồi! Kết bạn liền nha!");
+                return;
+            }
+
+            // Contextual lively dialogue!
+            if (blockedUrgent)
+                SetNpcSpeech(BlockUrgentChatter[rng.Next(BlockUrgentChatter.Length)]);
+            else if (createdAttack)
+                SetNpcSpeech(AttackChatter[rng.Next(AttackChatter.Length)]);
+            else if (moveCount % 2 == 0)
+                SetNpcSpeech(NormalChatter[rng.Next(NormalChatter.Length)]);
+
+            phase = Phase.PlayerTurn;
+            UpdateTurnHud();
+        }
+
+        Vector2Int ChooseBestAiMove(out bool blockedUrgent, out bool createdAttack)
+        {
+            blockedUrgent = false;
+            createdAttack = false;
+
+            int bestScore = int.MinValue;
+            Vector2Int bestCell = new Vector2Int(-1, -1);
+            int bestDef = 0, bestAtk = 0;
+
+            for (int r = 0; r < GridSize; r++)
+            {
+                for (int c = 0; c < GridSize; c++)
+                {
+                    if (board[r, c] != 0) continue;
+                    if (moveCount > 0 && !HasNeighborWithin(r, c, 2)) continue;
+
+                    int atk = EvaluatePoint(r, c, 2);
+                    int def = EvaluatePoint(r, c, 1);
+
+                    // Prioritize winning immediately, then blocking player's 4/open-3, then building own threats
+                    int total = atk + (int)(def * 1.12f);
+                    // Slight center preference + subtle human variety on quiet moves
+                    int centerDist = Mathf.Abs(r - GridSize / 2) + Mathf.Abs(c - GridSize / 2);
+                    total += (12 - centerDist) * 8;
+                    if (total < 4000) total += rng.Next(0, 65);
+
+                    if (total > bestScore)
+                    {
+                        bestScore = total;
+                        bestCell = new Vector2Int(r, c);
+                        bestDef = def;
+                        bestAtk = atk;
+                    }
+                }
+            }
+
+            blockedUrgent = bestDef >= 8000;
+            createdAttack = bestAtk >= 5500 && !blockedUrgent;
+            return bestCell;
+        }
+
+        bool HasNeighborWithin(int r, int c, int radius)
+        {
+            for (int dr = -radius; dr <= radius; dr++)
+            {
+                for (int dc = -radius; dc <= radius; dc++)
+                {
+                    if (dr == 0 && dc == 0) continue;
+                    int nr = r + dr, nc = c + dc;
+                    if (nr >= 0 && nr < GridSize && nc >= 0 && nc < GridSize && board[nr, nc] != 0)
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        int EvaluatePoint(int r, int c, int player)
+        {
+            int score = 0;
+            int[,] dirs = { { 1, 0 }, { 0, 1 }, { 1, 1 }, { 1, -1 } };
+            for (int d = 0; d < 4; d++)
+            {
+                int dr = dirs[d, 0], dc = dirs[d, 1];
+                int count = 1;
+                int openEnds = 0;
+
+                // Forward
+                int nr = r + dr, nc = c + dc;
+                while (nr >= 0 && nr < GridSize && nc >= 0 && nc < GridSize && board[nr, nc] == player)
+                {
+                    count++; nr += dr; nc += dc;
+                }
+                if (nr >= 0 && nr < GridSize && nc >= 0 && nc < GridSize && board[nr, nc] == 0) openEnds++;
+
+                // Backward
+                nr = r - dr; nc = c - dc;
+                while (nr >= 0 && nr < GridSize && nc >= 0 && nc < GridSize && board[nr, nc] == player)
+                {
+                    count++; nr -= dr; nc -= dc;
+                }
+                if (nr >= 0 && nr < GridSize && nc >= 0 && nc < GridSize && board[nr, nc] == 0) openEnds++;
+
+                if (count >= 5) score += 100000;
+                else if (count == 4 && openEnds == 2) score += 26000;
+                else if (count == 4 && openEnds == 1) score += 9000;
+                else if (count == 3 && openEnds == 2) score += 8500;
+                else if (count == 3 && openEnds == 1) score += 1100;
+                else if (count == 2 && openEnds == 2) score += 750;
+                else if (count == 2 && openEnds == 1) score += 140;
+                else if (count == 1 && openEnds == 2) score += 35;
+            }
+            return score;
+        }
+
+        bool CheckWinFrom(int r, int c, int player)
+        {
+            int[,] dirs = { { 1, 0 }, { 0, 1 }, { 1, 1 }, { 1, -1 } };
+            for (int d = 0; d < 4; d++)
+            {
+                winningCells.Clear();
+                winningCells.Add(new Vector2Int(r, c));
+                int dr = dirs[d, 0], dc = dirs[d, 1];
+
+                int nr = r + dr, nc = c + dc;
+                while (nr >= 0 && nr < GridSize && nc >= 0 && nc < GridSize && board[nr, nc] == player)
+                {
+                    winningCells.Add(new Vector2Int(nr, nc));
+                    nr += dr; nc += dc;
+                }
+                nr = r - dr; nc = c - dc;
+                while (nr >= 0 && nr < GridSize && nc >= 0 && nc < GridSize && board[nr, nc] == player)
+                {
+                    winningCells.Add(new Vector2Int(nr, nc));
+                    nr -= dr; nc -= dc;
+                }
+
+                if (winningCells.Count >= WinCount)
+                    return true;
+            }
+            winningCells.Clear();
+            return false;
+        }
+
+        void EnterWinHighlight(string speech)
+        {
+            phase = Phase.WinHighlight;
+            winHighlightTimer = 1.25f;
+            SetNpcSpeech(speech);
+            UpdateTurnHud();
+            if (matchOutcome == 1 || matchOutcome == 3)
+            {
                 MinigameAudioController.EnsureInstance()?.PlaySuccess();
-                quizFeedbackText.text = $"Chính xác! Đã kết bạn thành công với {q.friendName}!";
-                quizFeedbackText.color = new Color(0.12f, 0.50f, 0.22f, 1f);
+                shell?.TriggerShake(4f, 0.16f);
             }
             else
             {
                 MinigameAudioController.EnsureInstance()?.PlayFail();
-                quizFeedbackText.text = $"Chưa đúng! Đáp án đúng là: {q.options[q.correctIndex]}";
-                quizFeedbackText.color = new Color(0.68f, 0.18f, 0.14f, 1f);
             }
-
-            waitingAdvance = true;
-            advanceAt = Time.unscaledTime + 0.95f;
-        }
-
-        void AdvanceQuizOrFinish()
-        {
-            currentQuizIndex++;
-            if (currentQuizIndex >= quizQuestions.Count)
-                FinishMinigame();
-            else
-                ShowCurrentQuizQuestion();
         }
 
         void Update()
@@ -614,51 +755,80 @@ namespace HocKyDauTien.Game.Minigames.PersonB
                 return;
             }
 
-            if (phase == Phase.Memorize && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E)))
+            float dt = Time.unscaledDeltaTime;
+
+            // Gentle alive breathing motion on seated NPC
+            if (npcBustRt != null)
             {
-                HandleConfirmMemorized();
-                return;
+                float breath = Mathf.Sin(Time.unscaledTime * 2.2f) * 2.2f;
+                float thinkLean = phase == Phase.AiThinking ? -3.5f : 0f;
+                npcBustRt.anchoredPosition = new Vector2(0f, breath + thinkLean);
             }
 
-            if (phase == Phase.Quiz)
+            // Chalk pop-in animation on newly placed pieces
+            for (int r = 0; r < GridSize; r++)
             {
-                if (waitingAdvance && Time.unscaledTime >= advanceAt)
+                for (int c = 0; c < GridSize; c++)
                 {
-                    waitingAdvance = false;
-                    AdvanceQuizOrFinish();
-                    return;
+                    if (cellPopTimers[r, c] > 0f)
+                    {
+                        cellPopTimers[r, c] = Mathf.Max(0f, cellPopTimers[r, c] - dt);
+                        float t = cellPopTimers[r, c] / 0.18f;
+                        if (cellMarkRts[r, c] != null)
+                            cellMarkRts[r, c].localScale = Vector3.one * (1f + t * 0.28f);
+                    }
                 }
-                if (!waitingAdvance)
+            }
+
+            if (phase == Phase.AiThinking)
+            {
+                aiThinkTimer -= dt;
+                if (aiThinkTimer <= 0f)
+                    PerformAiMove();
+            }
+            else if (phase == Phase.WinHighlight)
+            {
+                float pulse = 0.45f + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 9f)) * 0.45f;
+                Color winCol = matchOutcome == 1
+                    ? new Color(1f, 0.86f, 0.24f, pulse)
+                    : new Color(0.32f, 0.72f, 1f, pulse);
+                for (int i = 0; i < winningCells.Count; i++)
                 {
-                    if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) SubmitQuizAnswer(0);
-                    else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) SubmitQuizAnswer(1);
-                    else if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) SubmitQuizAnswer(2);
-                    else if (Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) SubmitQuizAnswer(3);
+                    var p = winningCells[i];
+                    if (cellBgImgs[p.x, p.y] != null) cellBgImgs[p.x, p.y].color = winCol;
                 }
+
+                winHighlightTimer -= dt;
+                if (winHighlightTimer <= 0f)
+                    FinishMatch();
             }
         }
 
-        void FinishMinigame()
+        void FinishMatch()
         {
             phase = Phase.Result;
             var q = ActiveQuest;
-            bool won = correctCount >= 2;
+            var friend = Friends[activeFriendIdx];
 
-            if (won)
+            if (matchOutcome == 1 || matchOutcome == 3)
             {
-                string rank = correctCount == 3 ? "RANK S" : "RANK A";
-                Color col = correctCount == 3 ? new Color(0.86f, 0.52f, 0.06f, 1f) : new Color(0.18f, 0.56f, 0.30f, 1f);
-                var result = MinigameResult.Success(q.questId, $"Kết bạn thành công ({correctCount}/3 câu đúng)!");
-                shell.ShowResult(rank, col, "KẾT BẠN MỚI THÀNH CÔNG!",
-                    $"Bạn đã nhớ chính xác thông tin <b>{correctCount}/{quizQuestions.Count}</b> bạn mới.\n" +
+                string badge = matchOutcome == 1 ? "CHIẾN THẮNG!" : "HÒA CỜ!";
+                string title = matchOutcome == 1 ? $"KẾT BẠN VỚI {friend.name.ToUpper()} THÀNH CÔNG!" : $"GIAO LƯU CỰC CĂNG VỚI {friend.name.ToUpper()}!";
+                var result = MinigameResult.Success(q.questId, $"Đánh cờ ca-rô kết bạn với {friend.name} ({friend.major})!");
+                shell.ShowResult(badge, new Color(0.16f, 0.58f, 0.28f, 1f), title,
+                    $"Bạn đã kết bạn thành công cùng <b>{friend.name} ({friend.major})</b> dưới Gốc Điều.\n" +
                     $"Thưởng: <b>+{q.rewardCoins} Xu</b> · <b>+{q.rewardFriendlyPoints} Điểm Thân Thiện</b>",
                     () => CompleteMinigame(result));
             }
             else
             {
-                var result = MinigameResult.Failure(q.questId, $"Chỉ nhớ đúng {correctCount}/3 thông tin bạn mới.");
-                shell.ShowResult("CHƯA NHỚ KỸ", new Color(0.58f, 0.24f, 0.20f, 1f), "CHƯA KẾT BẠN ĐƯỢC!",
-                    $"Bạn mới trả lời đúng {correctCount}/{quizQuestions.Count} câu.\nChú ý ghi nhớ Tên, Quê quán và Ngành học ở Pha 1 nhé!",
+                var result = MinigameResult.Success(q.questId,
+                    $"Giao lưu cờ ca-rô vui vẻ với {friend.name} (+30 Xu, +{q.rewardFriendlyPoints} Điểm Thân Thiện)!",
+                    bonusCoins: -Mathf.Max(0, q.rewardCoins - 30));
+                shell.ShowResult("GIAO LƯU", new Color(0.64f, 0.42f, 0.14f, 1f),
+                    $"{friend.name.ToUpper()} THẮNG VÁN NÀY!",
+                    $"Ván cờ rất vui! Hẹn {friend.name} ván sau phục thù nhé.\n" +
+                    $"Thưởng giao lưu: <b>+30 Xu</b> · <b>+{q.rewardFriendlyPoints} Điểm Thân Thiện</b>",
                     () => CompleteMinigame(result));
             }
         }
@@ -666,7 +836,7 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         protected override void OnMinigameCleanup()
         {
             phase = Phase.Intro;
-            waitingAdvance = false;
+            winningCells.Clear();
             if (shell != null) shell.HideAll();
         }
     }

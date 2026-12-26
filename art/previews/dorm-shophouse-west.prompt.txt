@@ -1,0 +1,10 @@
+Target: d:\university\game-development\final-project\art\previews\dorm-shophouse-west.png (2048x1024, 16:9 on solid #FF00FF magenta)
+Runtime Target: d:\university\game-development\final-project\src\Assets\Game\Art\DormStreet\dorm-shophouse-west.png
+References attached: art/previews/dorm-shophouse-backdrop.png, art/previews/rq10-cafe-backdrop-day.png
+
+32-bit Hi-Bit Pixel Art (Octopath Traveler / Chrono Trigger SNES/GBA style, crisp 1px dark outlines, no blur, no text).
+Strictly 0-degree flat orthogonal front-view elevation of a DIFFERENT connected row of 3 narrow 2-story Saigon/Thu Duc student neighborhood shophouses matching the exact scale, daytime palette, and pixel style of the attached reference (must NOT duplicate the colors/shutters of dorm-shophouse-backdrop):
+- Left house (soft sage-green plaster wall): student photocopy/printing storefront with open glass sliding doors, neat awning, potted plants along bottom edge, louvred upstairs windows.
+- Middle house (warm cream/pale-yellow facade): neighborhood mini-grocery store (tap hoa) with red-and-white striped fabric awning, small display shelf inside open doorway, laundry rail on second-floor balcony.
+- Right house (dusty sky-blue & off-white facade): quiet residential townhouse with wrought-iron folding gate, upstairs casement windows and flower boxes, flat concrete parapet roof.
+Isolated completely on a flat solid #FF00FF pure magenta background along a straight flat horizontal bottom edge (NO sky, NO sidewalk tiles, NO road, NO cast ground shadows, NO people, NO readable signboard text).

@@ -1,0 +1,8 @@
+Target: d:\university\game-development\final-project\art\previews\rq04-desk-note.png (3:4 portrait, on solid #FF00FF magenta)
+Runtime Target: d:\university\game-development\final-project\src\Assets\Game\Resources\Minigames\CourseReg\rq04-desk-note.png
+
+32-bit Hi-Bit Pixel Art game prop sprite, straight top-front desk view (0-degree upright orientation, NOT perspective-skewed), centered cleanly on a flat solid #FF00FF pure magenta background, crisp 1px dark warm-ink outline, NO drop shadow, NO text, NO handwriting, NO letters, NO numbers, NO checkboxes:
+- A tall rectangular pale-yellow Vietnamese student sticky notepad / lined study note sheet (ratio ~3:4) designed to sit on a wooden library desk beside a laptop.
+- Warm butter-yellow header strip at the very top pinned by a small strip of pale cream masking tape at top center, slightly curled bottom-right paper corner for cozy tactile depth.
+- Clean empty pale-cream/soft-yellow writing area occupying 85% of the sheet with very faint light-blue horizontal ruled lines so crisp UI text can be overlaid cleanly on top.
+- Warm sunlit 32-bit Hi-Bit pixel art clusters matching cozy RPG UI (no noisy dithering, no blurry gradients, no text baked onto the paper).

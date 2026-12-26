@@ -173,15 +173,17 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             Assert(s9 && stats.Coins == coinsBefore9 + 60 && stats.FriendlyPoints == 10 && questMgr.IsOnCooldown(GameIds.RQ_09),
                 $"RQ-09 awarded +60 Coins and +10 FriendlyPoints (Friendly={stats.FriendlyPoints})");
 
-            // 4. RQ-10 Street Iced Tea (+90 Xu, +50 Sanity, Seated + Patrol chase escape)
+            // 4. RQ-10 Sidewalk Iced-Tea Cutscene (+90 Xu, +50 Sanity)
             int coinsBefore10 = stats.Coins;
             bool s10 = questMgr.TryStartQuest(GameIds.RQ_10);
             var mg10 = hub.ResolveMinigame(GameIds.RQ_10) as RQ10_StreetIcedTeaMinigame;
-            Assert(s10 && mg10 != null && mg10.IsPlayerSeated && mg10.HasVisiblePeople,
-                "RQ-10 spawns seated player, friend, and patrol NPC avatars cleanly");
+            Assert(s10 && mg10 != null && mg10.IsRunning && mg10.HasVisiblePeople,
+                "RQ-10 starts sidewalk iced-tea cutscene with player & cafe owner avatars");
+            mg10.PrepareShowcaseForTesting();
+            bool seatedDuringShowcase = mg10.IsPlayerSeated;
             mg10.CompleteForTesting();
-            Assert(s10 && !mg10.IsPatrolAlertActive && !mg10.IsPlayerSeated && stats.Coins >= coinsBefore10 + 90 && Mathf.Approximately(stats.Sanity, 90f),
-                $"RQ-10 stood up & escaped patrol, awarded >=90 Coins and +50 Sanity (Sanity={stats.Sanity:0.0})");
+            Assert(s10 && seatedDuringShowcase && !mg10.IsPatrolAlertActive && !mg10.IsPlayerSeated && stats.Coins >= coinsBefore10 + 90 && Mathf.Approximately(stats.Sanity, 90f),
+                $"RQ-10 played seated cutscene & finished cleanly, awarded >=90 Coins and +50 Sanity (Sanity={stats.Sanity:0.0})");
 
             // 5. RQ-11 Dorm Coffee Making (Coffee 15 + Milk 10 + Ice 5 = -30 Xu, +45 Stamina, +35 Sanity)
             stats.ModifyStamina(-(stats.Stamina - 40f), "SetupRQ11");
@@ -199,14 +201,15 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 && stats.Coins == coinsBefore11 - RQ11_DormCoffeeMakingMinigame.IngredientCostCoins,
                 $"RQ-11 deducted {RQ11_DormCoffeeMakingMinigame.IngredientCostCoins} Coins and restored +45 Stamina / +35 Sanity (Stamina={stats.Stamina:0.0}, Sanity={stats.Sanity:0.0}, Coins={stats.Coins})");
 
-            // 6. RQ-12 Irregular Polygon Parking Packing Puzzle (8 pieces covering 20/20 cells -> +85 Xu)
+            // 6. RQ-12 Rush Hour Parking Escape Puzzle (9-12 vehicles, BFS solvable -> +85 Xu)
             int coinsBefore12 = stats.Coins;
             bool s12 = questMgr.TryStartQuest(GameIds.RQ_12);
             var mg12 = hub.ResolveMinigame(GameIds.RQ_12) as RQ12_ParkingLotPuzzleMinigame;
-            Assert(s12 && mg12 != null && mg12.HasVisiblePeople, "RQ-12 renders player & parking guard avatars");
+            Assert(s12 && mg12 != null && mg12.HasVisiblePeople && mg12.VehicleCount >= 9,
+                $"RQ-12 spawns {mg12?.VehicleCount ?? 0} vehicles (>=9) with player & guard avatars");
             mg12.SolveForTesting();
-            Assert(s12 && mg12.MoveCount == 8 && mg12.OccupiedCellsCount == 20 && stats.Coins >= coinsBefore12 + 85 && questMgr.IsOnCooldown(GameIds.RQ_12),
-                $"RQ-12 packed 20/20 irregular cells in 8 moves and awarded >=85 Coins (Coins={stats.Coins})");
+            Assert(s12 && mg12.MoveCount > 0 && mg12.IsHeroEscaped && stats.Coins >= coinsBefore12 + 85 && questMgr.IsOnCooldown(GameIds.RQ_12),
+                $"RQ-12 escaped crowded lot in {mg12?.MoveCount ?? 0} moves and awarded >=85 Coins (Coins={stats.Coins})");
 
             // 7. Reload persistence check
             var reloaded = SaveSlotManager.InspectSlot(1);

@@ -1,0 +1,12 @@
+Target: d:\university\game-development\final-project\art\previews\rq07-obstacles-items-sheet.png (1:1 square, 2x2 grid on solid #FF00FF magenta)
+Runtime Targets (Minigames/BusChase/):
+- obs-low-barricade.png (TL — Jump Over)
+- obs-high-barrier.png (TR — Slide Under)
+- obs-parked-scooter.png (BL — Full Lane Block / Switch Lane)
+- item-iced-tea-boost.png (BR — Turbo Boost Pickup)
+
+32-bit Hi-Bit Pixel Art game obstacle & pickup sprite sheet for a 2.5D behind-the-back Vietnamese street runner (Subway Surfers view), strict straight-on 0-degree FRONT/REAR perspective, evenly spaced 2x2 grid on a flat solid #FF00FF pure magenta background, crisp 1px dark warm-ink outlines, NO floor drop shadows, NO grid divider lines, NO text:
+- Top-Left (Low Construction Barricade — JUMP OVER): Compact wide low yellow-and-black diagonal hazard striped street sawhorse barrier flanked by two small orange-and-white traffic cones on the left and right ends, low height clearly meant to jump over.
+- Top-Right (High Overhead Roadwork Barrier — SLIDE UNDER): Tall arched red-and-white striped overhead warning crossbar supported on two tall slim vertical metal side legs on far left and far right, with a VERY WIDE, COMPLETELY EMPTY solid #FF00FF magenta gap occupying the entire bottom 58% underneath the high horizontal bar so a sliding character clearly passes underneath! Two small amber warning blinkers on top of the high bar.
+- Bottom-Left (Parked Vietnamese Commuter Scooter — FULL LANE BLOCK): Strict straight-on REAR VIEW of a parked red-and-silver Vietnamese commuter motorbike (xe máy đậu chắn làn đường) with rear license plate rectangle, red taillight, twin mirrors, rear tire, and one small orange traffic cone beside it — tall solid obstacle clearly requiring a lane switch.
+- Bottom-Right (Iced Kumquat Tea Turbo Boost — Trà Đá Tăng Tốc): Vibrant glowing plastic cup of Vietnamese iced kumquat tea (ly trà tắc đá mát lạnh) with amber-gold tea, clear ice cubes, bright green lime slice, green straw, and two tiny golden pixel speed-sparkle stars orbiting it.

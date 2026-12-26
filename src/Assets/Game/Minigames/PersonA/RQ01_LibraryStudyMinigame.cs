@@ -11,8 +11,9 @@ using UnityEngine.UI;
 namespace HocKyDauTien.Game.Minigames.PersonA
 {
     /// <summary>
-    /// RQ-01: Học bài Thư viện (First-person Laptop Code &amp; Concept Typing).
-    /// Displays the cozy 32-bit library desk, open laptop IDE monitor, 5-row labeled QWERTY keyboard,
+    /// RQ-01: Học bài Thư viện (Full-Bleed First-person Laptop Code &amp; Concept Typing).
+    /// Links directly to the Dewey textbook borrowed inside Thư viện KHTN (Tòa C),
+    /// displaying the cozy 32-bit library desk, open laptop IDE monitor, 5-row labeled QWERTY keyboard,
     /// and a glowing active keycap highlight as the player types.
     /// </summary>
     public sealed class RQ01_LibraryStudyMinigame : MinigameBase
@@ -22,25 +23,74 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         const int PenaltyPerError = 5;
         const int PassingAvgScore = 60;
         const float KeyFlashDuration = 0.16f;
+        const float StageWidth = 1120f;
+        const float StageHeight = 700f;
 
-        static readonly string[] Snippets =
+        struct BookSnippet
         {
-            "int sum(int a, int b) { return a + b; }",
-            "for (int i = 0; i < n; i++) total += i;",
-            "vector<int> arr = {1, 2, 3, 5, 8};",
-            "public static void main(String[] args)",
-            "System.out.println(\"HCMUS KHTN\");",
-            "if (ptr != nullptr) delete ptr;",
-            "class Node { int data; Node* next; };",
-            "while (left <= right) mid = (left + right) / 2;",
-            "Stack LIFO, Queue FIFO, Tree O(log n)",
-            "TCP bat tay 3 buoc truyen tin cay",
-            "Ham de quy can co dieu kien dung",
-            "Da hinh OOP cho phep override phuong thuc"
+            public string subjectId;
+            public string fileName;
+            public string text;
+        }
+
+        static readonly BookSnippet[] Snippets =
+        {
+            // 004 - 006: Lập trình C++ & Java
+            new BookSnippet { subjectId = "programming", fileName = "ham_tinh_tong.cpp", text = "int sum(int a, int b) { return a + b; }" },
+            new BookSnippet { subjectId = "programming", fileName = "vong_lap.cpp", text = "for (int i = 0; i < n; i++) total += i;" },
+            new BookSnippet { subjectId = "programming", fileName = "Main.java", text = "public static void main(String[] args)" },
+            new BookSnippet { subjectId = "programming", fileName = "HelloKHTN.java", text = "System.out.println(\"HCMUS KHTN\");" },
+
+            // 005 - 007: CTDL & Thuật toán
+            new BookSnippet { subjectId = "dsa", fileName = "vector_arr.cpp", text = "vector<int> arr = {1, 2, 3, 5, 8};" },
+            new BookSnippet { subjectId = "dsa", fileName = "linked_list.cpp", text = "class Node { int data; Node* next; };" },
+            new BookSnippet { subjectId = "dsa", fileName = "binary_search.cpp", text = "while (left <= right) mid = (left + right) / 2;" },
+            new BookSnippet { subjectId = "dsa", fileName = "ctdl_note.txt", text = "Stack LIFO, Queue FIFO, Tree O(log n)" },
+
+            // 515 - 536: Giải tích & Vật lý
+            new BookSnippet { subjectId = "math", fileName = "giai_tich_1.txt", text = "lim (1 + 1/n)^n = e (n -> inf)" },
+            new BookSnippet { subjectId = "math", fileName = "vat_ly_dc.txt", text = "d/dx (sin x) = cos x, F = m * a" },
+            new BookSnippet { subjectId = "math", fileName = "dai_so_tt.txt", text = "det(A - lambda * I) = 0" },
+            new BookSnippet { subjectId = "math", fileName = "tich_phan.txt", text = "Tich phan xac dinh tinh dien tich" },
+
+            // 537 - 571: Mạng & Hệ thống
+            new BookSnippet { subjectId = "network", fileName = "tcp_ip.txt", text = "TCP bat tay 3 buoc truyen tin cay" },
+            new BookSnippet { subjectId = "network", fileName = "web_ports.txt", text = "HTTP cong 80, HTTPS cong 443, SSH 22" },
+            new BookSnippet { subjectId = "network", fileName = "dns_query.txt", text = "DNS phan giai ten mien sang dia chi IP" },
+            new BookSnippet { subjectId = "network", fileName = "os_kernel.txt", text = "Deadlock xay ra khi cho doi vong tron" },
+
+            // 571 - 658: OOP & Cơ sở Dữ liệu
+            new BookSnippet { subjectId = "oop_db", fileName = "truy_van.sql", text = "SELECT * FROM SinhVien WHERE gpa >= 3.2;" },
+            new BookSnippet { subjectId = "oop_db", fileName = "memory_safe.cpp", text = "if (ptr != nullptr) delete ptr;" },
+            new BookSnippet { subjectId = "oop_db", fileName = "oop_notes.txt", text = "Da hinh OOP cho phep override phuong thuc" },
+            new BookSnippet { subjectId = "oop_db", fileName = "schema_pk.sql", text = "Khoa chinh Primary Key khong duoc NULL" }
         };
+
+        static string pendingSubjectId;
+        static string pendingDeweyCode;
+        static string pendingSubjectName;
+        static string pendingBookTitle;
+
+        public static void SetPendingBookContext(string subjectId, string deweyCode, string subjectName, string bookTitle)
+        {
+            pendingSubjectId = subjectId;
+            pendingDeweyCode = deweyCode;
+            pendingSubjectName = subjectName;
+            pendingBookTitle = bookTitle;
+        }
+
+        public static void ClearPendingBookContext()
+        {
+            pendingSubjectId = null;
+            pendingDeweyCode = null;
+            pendingSubjectName = null;
+            pendingBookTitle = null;
+        }
 
         MinigameStageShell shell;
 
+        GameObject bookBadgeRoot;
+        TextMeshProUGUI bookBadgeText;
         TextMeshProUGUI roundChipText;
         TextMeshProUGUI timerChipText;
         TextMeshProUGUI scoreChipText;
@@ -56,6 +106,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
         float keyFlashTimer;
         string lastObservedTyped = "";
+        string activeSessionSubjectId;
+        string activeSessionBookLabel;
 
         readonly int[] selectedSnippetIndices = new int[TotalRounds];
         readonly int[] roundScores = new int[TotalRounds];
@@ -70,7 +122,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
         public string ActiveSnippetText =>
             (selectedSnippetIndices != null && currentRound >= 0 && currentRound < TotalRounds)
-                ? Snippets[selectedSnippetIndices[currentRound]]
+                ? Snippets[selectedSnippetIndices[currentRound]].text
                 : "";
 
         public int CurrentScore => currentRoundScore;
@@ -87,12 +139,11 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             Sprite handLeftSp = null, Sprite handRightSp = null,
             Sprite handSleeveLeftSp = null, Sprite handSleeveRightSp = null)
         {
-            // Optional catalog/hand sprites remain accepted for scene builder & hub compatibility.
+            // Full-bleed minimal stage (1120x700) — no bloated header banner or outer modal padding!
             shell = MinigameStageShell.Create(canvasRoot, "Minigame_RQ01_LibraryStudy",
                 displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
-                stageBgSp, new Vector2(880f, 495f));
-            shell.SetHeader("Q1 · HỌC BÀI THƯ VIỆN KHTN — GÕ CODE TRÊN LAPTOP",
-                "Gõ chính xác đoạn code C++/Java hoặc khái niệm vào laptop trước khi hết giờ (sai/thiếu chữ -5 điểm/lỗi)");
+                stageBgSp, new Vector2(StageWidth, StageHeight));
+            shell.SetFullBleedMode(true);
             shell.BindClose(CancelMinigame);
 
             var stage = shell.StageViewport;
@@ -101,6 +152,46 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 shell.StageBackground.color = Color.white;
                 shell.StageBackground.preserveAspect = false;
             }
+
+            // Compact top-left Borrowed Textbook badge + compact top-right Esc button
+            var badgeBg = UiFactory.CreatePanel("BorrowedBookBadge", stage, new Color(0.08f, 0.13f, 0.20f, 0.88f), roundedSp, false);
+            bookBadgeRoot = badgeBg.gameObject;
+            badgeBg.rectTransform.anchorMin = new Vector2(0.015f, 0.92f);
+            badgeBg.rectTransform.anchorMax = new Vector2(0.36f, 0.98f);
+            badgeBg.rectTransform.offsetMin = Vector2.zero;
+            badgeBg.rectTransform.offsetMax = Vector2.zero;
+
+            var bookIconSp = Resources.Load<Sprite>("Library/lib-held-book");
+            if (bookIconSp != null)
+            {
+                var icGo = new GameObject("BookIcon", typeof(RectTransform), typeof(Image));
+                icGo.transform.SetParent(badgeBg.transform, false);
+                var icRt = icGo.GetComponent<RectTransform>();
+                icRt.anchorMin = new Vector2(0.02f, 0.12f);
+                icRt.anchorMax = new Vector2(0.13f, 0.88f);
+                icRt.offsetMin = Vector2.zero;
+                icRt.offsetMax = Vector2.zero;
+                var icImg = icGo.GetComponent<Image>();
+                icImg.sprite = bookIconSp;
+                icImg.preserveAspect = true;
+                icImg.raycastTarget = false;
+            }
+
+            bookBadgeText = UiFactory.CreateText("BookBadgeText", badgeBg.transform, "Thư viện KHTN · Ôn tập",
+                bodyBold, 13f, new Color(0.95f, 0.96f, 0.98f, 1f), TextAlignmentOptions.MidlineLeft);
+            bookBadgeText.rectTransform.anchorMin = new Vector2(bookIconSp != null ? 0.145f : 0.04f, 0f);
+            bookBadgeText.rectTransform.anchorMax = new Vector2(0.97f, 1f);
+            bookBadgeText.rectTransform.offsetMin = Vector2.zero;
+            bookBadgeText.rectTransform.offsetMax = Vector2.zero;
+
+            var escBtn = UiFactory.CreateCozyButton("BtnExitLibraryStudy", stage, "Esc",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.1f, true);
+            var escRt = escBtn.GetComponent<RectTransform>();
+            escRt.anchorMin = new Vector2(0.91f, 0.92f);
+            escRt.anchorMax = new Vector2(0.985f, 0.98f);
+            escRt.offsetMin = Vector2.zero;
+            escRt.offsetMax = Vector2.zero;
+            escBtn.onClick.AddListener(CancelMinigame);
 
             // 1. IDE interface framed flush inside the 32-bit laptop screen bezel (x=98..342, y=18..142 on 440x248)
             var laptopFrame = UiFactory.CreatePanel("LibraryLaptopFrame", stage, new Color(0.09f, 0.12f, 0.16f, 0.96f), null, false);
@@ -202,13 +293,13 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             keyHighlightRt = keyHighlightImg.rectTransform;
             keyHighlightRt.anchorMin = keyHighlightRt.anchorMax = new Vector2(0.5f, 0.5f);
             keyHighlightRt.anchoredPosition = KeyGridToStagePos(2, 3, 11);
-            keyHighlightRt.sizeDelta = new Vector2(36f, 15f);
+            keyHighlightRt.sizeDelta = new Vector2(46f, 21f);
 
             // 3. Crisp QWERTY keycap labels layered cleanly across the 5-row keyboard
             BuildKeyboardKeyLabels(stage, bodyBold);
         }
 
-        static void BuildKeyboardKeyLabels(RectTransform stage, TMP_FontAsset font)
+        internal static void BuildKeyboardKeyLabels(RectTransform stage, TMP_FontAsset font)
         {
             var layer = new GameObject("KeyboardKeyLabels", typeof(RectTransform));
             layer.transform.SetParent(stage, false);
@@ -220,22 +311,22 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             string[] row3 = { "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/", "'" };
 
             for (int c = 0; c < row0.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row0[c], KeyGridToStagePos(0, c, row0.Length), row0[c].Length > 1 ? 8.2f : 9.8f, 36f);
+                SpawnKeyLabel(layer.transform, font, row0[c], KeyGridToStagePos(0, c, row0.Length), row0[c].Length > 1 ? 10.5f : 12.2f, 46f);
             for (int c = 0; c < row1.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row1[c], KeyGridToStagePos(1, c, row1.Length), 9.8f, 38f);
+                SpawnKeyLabel(layer.transform, font, row1[c], KeyGridToStagePos(1, c, row1.Length), 12.2f, 48f);
             for (int c = 0; c < row2.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row2[c], KeyGridToStagePos(2, c, row2.Length), row2[c].Length > 1 ? 8.2f : 9.8f, 38f);
+                SpawnKeyLabel(layer.transform, font, row2[c], KeyGridToStagePos(2, c, row2.Length), row2[c].Length > 1 ? 10.5f : 12.2f, 48f);
             for (int c = 0; c < row3.Length; c++)
-                SpawnKeyLabel(layer.transform, font, row3[c], KeyGridToStagePos(3, c, row3.Length), 9.8f, 40f);
+                SpawnKeyLabel(layer.transform, font, row3[c], KeyGridToStagePos(3, c, row3.Length), 12.2f, 50f);
 
             // Row 4: Left Ctrl/Alt, Center Spacebar, Right Alt/Fn
             float[] botFracs = { 0.07f, 0.205f, 0.50f, 0.795f, 0.93f };
             string[] botLabels = { "CTRL", "ALT", "SPACE", "ALT", "FN" };
-            float[] botWidths = { 54f, 48f, 180f, 48f, 54f };
+            float[] botWidths = { 68f, 60f, 228f, 60f, 68f };
             for (int i = 0; i < botLabels.Length; i++)
             {
                 Vector2 pos = BottomRowFracToStagePos(botFracs[i]);
-                SpawnKeyLabel(layer.transform, font, botLabels[i], pos, botLabels[i] == "SPACE" ? 9.5f : 7.8f, botWidths[i]);
+                SpawnKeyLabel(layer.transform, font, botLabels[i], pos, botLabels[i] == "SPACE" ? 11.5f : 9.8f, botWidths[i]);
             }
         }
 
@@ -246,7 +337,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             txt.raycastTarget = false;
             txt.rectTransform.anchorMin = txt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             txt.rectTransform.anchoredPosition = stagePos;
-            txt.rectTransform.sizeDelta = new Vector2(boxWidth, 16f);
+            txt.rectTransform.sizeDelta = new Vector2(boxWidth, 22f);
         }
 
         static Vector2 BottomRowFracToStagePos(float frac)
@@ -256,7 +347,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             float lx0 = 106f - t0 * 18f;
             float rx0 = 334f + t0 * 18f;
             float xMid440 = lx0 + frac * (rx0 - lx0);
-            return new Vector2((xMid440 - 220f) * 2.0f, (124f - yMid440) * (495f / 248f));
+            return new Vector2((xMid440 - 220f) * (StageWidth / 440f), (124f - yMid440) * (StageHeight / 248f));
         }
 
         public void PrepareShowcaseForTesting(char sampleKey = 'D')
@@ -284,7 +375,21 @@ namespace HocKyDauTien.Game.Minigames.PersonA
 
         protected override void OnMinigameStart(RepeatableQuestDataSO questData)
         {
-            PickDistinctSnippets();
+            activeSessionSubjectId = pendingSubjectId;
+            string dewey = pendingDeweyCode;
+            string subjectName = pendingSubjectName;
+            string bookTitle = pendingBookTitle;
+            ClearPendingBookContext();
+
+            activeSessionBookLabel = !string.IsNullOrEmpty(dewey)
+                ? $"Kệ {dewey} · {subjectName}"
+                : "Thư viện KHTN · Ôn tập tổng hợp";
+            if (bookBadgeText != null)
+                bookBadgeText.text = activeSessionBookLabel;
+            if (bookBadgeRoot != null)
+                bookBadgeRoot.SetActive(true);
+
+            PickDistinctSnippets(activeSessionSubjectId);
 
             playing = false;
             waitingResult = false;
@@ -298,24 +403,40 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             for (int i = 0; i < TotalRounds; i++) roundScores[i] = 0;
             if (statusFeedbackText != null)
             {
-                statusFeedbackText.text = "Mẹo: Gõ đúng hết dòng tự nộp bài!";
+                statusFeedbackText.text = "Gõ đúng hết dòng tự nộp bài";
                 statusFeedbackText.color = new Color(0.72f, 0.82f, 0.92f, 1f);
             }
 
             PrepareRound(0);
 
+            string introTitle = !string.IsNullOrEmpty(subjectName)
+                ? $"ÔN BÀI THƯ VIỆN · {subjectName.ToUpperInvariant()}"
+                : "ÔN BÀI THƯ VIỆN · 3 BÀI GÕ";
+            string bookLine = !string.IsNullOrEmpty(bookTitle)
+                ? $"• Giáo trình đang mở: <b>{bookTitle}</b> (Kệ {dewey})\n"
+                : "";
             shell.ShowIntro(
-                "HỌC BÀI THƯ VIỆN — GÕ CODE TRÊN LAPTOP",
-                "Ngồi vào bàn tự học Thư viện hoàn thành <b>3 bài gõ code C++/Java & khái niệm</b>!\n" +
-                "- Mỗi bài có <b>26 giây</b>. Gõ sai hoặc thiếu ký tự bị trừ <b>5 điểm/lỗi</b>.\n" +
-                "- Điểm trung bình từ <b>60/100</b> trở lên qua bài (+80 Xu, +25 Kiến thức; đạt >= 85 thưởng thêm +5 Kiến thức).",
+                introTitle,
+                bookLine +
+                "• Gõ đúng <b>3 đoạn code / khái niệm</b> trên laptop (26 giây/bài)\n" +
+                "• Đạt trung bình từ <b>60/100</b> để qua bài (+80 Xu · +25 Kiến thức)",
                 BeginPlay);
         }
 
-        void PickDistinctSnippets()
+        void PickDistinctSnippets(string subjectFilter)
         {
             var pool = new List<int>(Snippets.Length);
-            for (int i = 0; i < Snippets.Length; i++) pool.Add(i);
+            if (!string.IsNullOrEmpty(subjectFilter))
+            {
+                for (int i = 0; i < Snippets.Length; i++)
+                    if (Snippets[i].subjectId == subjectFilter) pool.Add(i);
+            }
+            if (pool.Count < TotalRounds)
+            {
+                pool.Clear();
+                for (int i = 0; i < Snippets.Length; i++) pool.Add(i);
+            }
+
             for (int i = pool.Count - 1; i > 0; i--)
             {
                 int swap = Random.Range(0, i + 1);
@@ -449,7 +570,7 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (keyHighlightRt != null && keyHighlightImg != null)
             {
                 keyHighlightRt.anchoredPosition = keyPos;
-                keyHighlightRt.sizeDelta = isSpace ? new Vector2(180f, 15f) : new Vector2(36f, 15f);
+                keyHighlightRt.sizeDelta = isSpace ? new Vector2(228f, 21f) : new Vector2(46f, 21f);
                 keyHighlightImg.color = isCorrect
                     ? new Color(0.28f, 0.92f, 0.48f, 0.82f)
                     : new Color(1f, 0.42f, 0.38f, 0.82f);
@@ -457,8 +578,8 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             }
         }
 
-        // Exact pixel-matched mapping onto q1-library-stage.png's 5-row perspective keyboard (440x248 -> 880x495)
-        static Vector2 KeyGridToStagePos(int row, int col, int colsInRow)
+        // Exact pixel-matched mapping onto q1-library-stage.png's 5-row perspective keyboard (440x248 -> 1120x700)
+        internal static Vector2 KeyGridToStagePos(int row, int col, int colsInRow)
         {
             float t0 = row / 5f;
             float yMid440 = 158f + row * 9f + 3.5f;
@@ -468,12 +589,12 @@ namespace HocKyDauTien.Game.Minigames.PersonA
                 ? 220f
                 : lx0 + (col + 0.5f) * (rx0 - lx0) / Mathf.Max(1, colsInRow);
 
-            float sx = (xMid440 - 220f) * 2.0f;
-            float sy = (124f - yMid440) * (495f / 248f);
+            float sx = (xMid440 - 220f) * (StageWidth / 440f);
+            float sy = (124f - yMid440) * (StageHeight / 248f);
             return new Vector2(sx, sy);
         }
 
-        static bool TryMapCharToQwertyKey(char ch, out int row, out int col, out int colsInRow, out bool isSpace)
+        internal static bool TryMapCharToQwertyKey(char ch, out int row, out int col, out int colsInRow, out bool isSpace)
         {
             if (ch == ' ')
             {
@@ -593,9 +714,9 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             }
             currentRoundScore = Mathf.Clamp(100 - liveErrors * PenaltyPerError, 0, 100);
 
-            string fileLabel = (target.Contains("class") || target.Contains("System") || target.Contains("main"))
-                ? "bai_tap.java"
-                : (target.Contains(";") ? "cau_truc.cpp" : "ly_thuyet.txt");
+            string fileLabel = (selectedSnippetIndices != null && currentRound >= 0 && currentRound < TotalRounds)
+                ? Snippets[selectedSnippetIndices[currentRound]].fileName
+                : "bai_tap.cpp";
 
             if (roundChipText != null)
                 roundChipText.text = $"{fileLabel} · Bài {currentRound + 1}/{TotalRounds}";

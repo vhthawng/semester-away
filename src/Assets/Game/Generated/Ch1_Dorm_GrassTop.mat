@@ -25,12 +25,12 @@ Material:
     m_TexEnvs:
     - _MainTex:
         m_Texture: {fileID: 2800000, guid: d2b2536aecea1ee42839248ad6cfb9a1, type: 3}
-        m_Scale: {x: 16, y: 2.875}
+        m_Scale: {x: 16, y: 2.4}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _WorldTile: 0
     m_Colors:
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 0.76, g: 0.85, b: 0.74, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

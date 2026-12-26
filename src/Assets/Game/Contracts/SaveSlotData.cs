@@ -62,6 +62,7 @@ namespace HocKyDauTien.Game.Contracts
         public float dayElapsedSeconds;
         public bool hasStudentCard;
         public bool fastTravelDormUnlocked;
+        public int bestBusRunMeters;
         public bool isReadyToGoHome;
 
         public int fridgeFoodServings;

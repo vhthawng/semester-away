@@ -1,0 +1,13 @@
+Tool: image-generator (Nano Banana)
+Reference: d:\university\game-development\final-project\art\previews\rq10-player-seated-sheet.png
+Generated Previews (1:1 2x2 on solid #FF00FF magenta):
+- d:\university\game-development\final-project\art\previews\rq08-thrower-male.png (Male soft dark brown hair, KHTN polo)
+- d:\university\game-development\final-project\art\previews\rq08-thrower-mbuzz.png (Male buzz-cut hair, KHTN polo)
+- d:\university\game-development\final-project\art\previews\rq08-thrower-female.png (Female long wavy hair, KHTN PE shirt)
+- d:\university\game-development\final-project\art\previews\rq08-thrower-fbob.png (Female bob hair, KHTN PE shirt)
+
+Poses (2x2 grid facing RIGHT):
+- Top-Left: Ready (standing facing right holding tied white trash bag at waist height)
+- Top-Right: Windup (leaning back aiming right with tied white trash bag pulled back)
+- Bottom-Left: Throw Release (stepping forward dynamically with empty open hand, no trash bag)
+- Bottom-Right: Cheer (celebratory fist-pump with big smile, no trash bag)

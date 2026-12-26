@@ -321,6 +321,15 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (introOverlay != null) introOverlay.SetActive(false);
         }
 
+        public void ShowStageOnly()
+        {
+            gameObject.SetActive(true);
+            transform.SetAsLastSibling();
+            FitCardToViewport(force: true);
+            if (introOverlay != null) introOverlay.SetActive(false);
+            if (resultOverlay != null) resultOverlay.SetActive(false);
+        }
+
         public void ConfirmResultForTesting()
         {
             onContinueClicked?.Invoke();

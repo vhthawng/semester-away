@@ -1,0 +1,13 @@
+Target: d:\university\game-development\final-project\art\previews\rq10-player-seated-sheet.png (2048x2048, 2x2 grid on solid #FF00FF magenta)
+Runtime Targets (Minigames/SidewalkCafe/):
+- player-seated-0.png (TL: male soft hair)
+- player-seated-1.png (TR: male buzz hair)
+- player-seated-2.png (BL: female long hair)
+- player-seated-3.png (BR: female bob hair)
+
+32-bit Hi-Bit Pixel Art chibi RPG character sprite sheet matching KHTN student proportions, strict 0-degree side-view facing RIGHT, evenly spaced 2x2 grid on a flat solid #FF00FF pure magenta background, crisp 1px dark ink outline, no chair/stool drawn, no floor shadows, no text:
+All 4 variants are sitting relaxed on an invisible low sidewalk stool facing RIGHT, knees bent comfortably, feet resting flat, holding an iced-tea glass with white straw:
+- Top-Left: Male Vietnamese student (soft dark brown hair, white-and-navy HCMUS KHTN polo, dark navy pants, white sneakers).
+- Top-Right: Male Vietnamese student (short buzz-cut dark brown hair, white-and-navy HCMUS KHTN polo, dark navy pants, white sneakers).
+- Bottom-Left: Female Vietnamese student (long dark brown hair, light-blue/white KHTN PE shirt, dark pants, white sneakers).
+- Bottom-Right: Female Vietnamese student (shoulder-length dark brown bob hair, light-blue/white KHTN PE shirt, dark pants, white sneakers).
