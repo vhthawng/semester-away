@@ -107,6 +107,20 @@ namespace HocKyDauTien.Game.Contracts
         public List<BannerPityEntry> gachaPityCounters = new List<BannerPityEntry>();
         public List<string> redeemedGiftCodes = new List<string>();
 
+        // Final Exam Week (Unlocked at 300 Knowledge)
+        public bool examScheduleUnlocked;
+        public bool examStudiedAtDorm;
+        public int examStageCompleted;
+        public int lastExamAttemptDay;
+        public int examFailCount;
+        public int examDocCount;
+        public bool examPortalChecked;
+        public bool examPackingCompleted;
+
+        public bool IsFinalExamUnlocked => examScheduleUnlocked || knowledge >= PassingKnowledgeThreshold;
+        public bool HasExamAttemptToday => lastExamAttemptDay != dayIndex;
+        public int RemainingDocumentExams => Math.Max(0, 2 - Math.Min(2, examStageCompleted));
+
         public DayShiftId CurrentShift
         {
             get

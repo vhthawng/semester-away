@@ -218,8 +218,10 @@ namespace HocKyDauTien.Game.Core.Survival
 
             if (oldVal < SaveSlotData.PassingKnowledgeThreshold && Slot.knowledge >= SaveSlotData.PassingKnowledgeThreshold)
             {
+                Slot.examScheduleUnlocked = true;
+                GameEventManager.RaiseFinalExamStateChanged();
                 GameEventManager.RaiseSystemToast(
-                    $"Đạt mốc {SaveSlotData.PassingKnowledgeThreshold} Kiến thức — đủ điều kiện qua môn!",
+                    $"Đạt mốc {SaveSlotData.PassingKnowledgeThreshold} Kiến thức! Đã có Lịch Thi Kết Thúc Học Phần trên Điện thoại — hãy về phòng trọ ôn bài!",
                     ToastSeverity.Positive);
             }
         }

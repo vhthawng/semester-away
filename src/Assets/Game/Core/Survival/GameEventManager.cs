@@ -77,6 +77,7 @@ namespace HocKyDauTien.Game.Core.Survival
         public static event Action<bool> OnWeatherChanged;
         public static event Action<string, float> OnHudHighlightRequested;
         public static event Action<string, float> OnHudSpotlightChanged;
+        public static event Action OnFinalExamStateChanged;
 
         public static void RaiseStatChanged(StatChangedEvent e) => OnStatChanged?.Invoke(e);
         public static void RaiseShiftChanged(ShiftChangedEvent e) => OnShiftChanged?.Invoke(e);
@@ -93,6 +94,7 @@ namespace HocKyDauTien.Game.Core.Survival
         public static void RaiseWeatherChanged(bool isRaining) => OnWeatherChanged?.Invoke(isRaining);
         public static void RaiseHudHighlightRequested(string hudKey, float seconds = 1.8f) => OnHudHighlightRequested?.Invoke(hudKey, seconds);
         public static void RaiseHudSpotlightChanged(string hudKey, float seconds = 0f) => OnHudSpotlightChanged?.Invoke(hudKey ?? "", seconds);
+        public static void RaiseFinalExamStateChanged() => OnFinalExamStateChanged?.Invoke();
 
         public static void ClearAllListeners()
         {
@@ -111,6 +113,7 @@ namespace HocKyDauTien.Game.Core.Survival
             OnWeatherChanged = null;
             OnHudHighlightRequested = null;
             OnHudSpotlightChanged = null;
+            OnFinalExamStateChanged = null;
         }
     }
 }
