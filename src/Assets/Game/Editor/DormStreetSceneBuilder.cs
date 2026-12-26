@@ -43,6 +43,7 @@ namespace HocKyDauTien.Game.Editor
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Minigames");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/NPC/Landlady");
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/Art/Survival");
+            CampusExpansionSceneBuilder.EnsureGymTextureImportSettings();
             CharacterCreateSceneBuilder.ReimportFolder("Assets/Game/UI/Common/Sprites/CozyWood");
             RepeatableQuestAssetGenerator.GenerateOrUpdateAll();
 
@@ -291,19 +292,17 @@ namespace HocKyDauTien.Game.Editor
         {
             var root = new GameObject("Zone_Exterior_HcmcDormStreet").transform;
 
-            // Background greenery / upper lawn
-            Chapter1SceneBuilder.PlaceTiled(root, "Dorm_GrassTop", new Vector2(0f, 5.2f), new Vector2(64f, 11.5f),
-                "Assets/Game/Art/Ground/grass.png", new Vector2(16f, 2.875f), Color.white, -9000, quad, tiledShader);
-            // HCMC Terrazzo sidewalk + curb
-            Chapter1SceneBuilder.PlaceSolidQuad(root, "Dorm_SidewalkCurbNorth", new Vector2(0f, 1.45f), new Vector2(64f, 0.25f),
-                new Color(0.56f, 0.52f, 0.46f, 1f), -8900, quad);
-            Chapter1SceneBuilder.PlaceTiled(root, "Dorm_SidewalkHcmc", new Vector2(0f, -0.8f), new Vector2(64f, 4.3f),
-                DormArt + "tile-sidewalk-hcmc-32bit.png", new Vector2(64f, 4.3f), Color.white, -8800, quad, tiledShader);
-            Chapter1SceneBuilder.PlaceSolidQuad(root, "Dorm_SidewalkCurbSouth", new Vector2(0f, -3.05f), new Vector2(64f, 0.30f),
-                new Color(0.52f, 0.50f, 0.48f, 1f), -8750, quad);
-            // Asphalt road + dashed lane markings
-            Chapter1SceneBuilder.PlaceTiled(root, "Dorm_AsphaltRoad", new Vector2(0f, -6.2f), new Vector2(64f, 6.2f),
-                "Assets/CampusPrototype/Art/Tiles/tile-betong-32bit.png", new Vector2(64f, 6.2f), new Color(0.68f, 0.70f, 0.73f, 1f), -8950, quad, tiledShader);
+            // Background lush dimmed tree backdrop behind rooftop skyline (no harsh bare lawn strip)
+            Chapter1SceneBuilder.PlaceTiled(root, "Dorm_GrassTop", new Vector2(0f, 6.4f), new Vector2(64f, 9.6f),
+                "Assets/Game/Art/Ground/grass.png", new Vector2(16f, 2.4f), new Color(0.76f, 0.85f, 0.74f, 1f), -9000, quad, tiledShader);
+            // Authentic Vietnamese Red Terrazzo Sidewalk flush to shophouses + Concrete Curb Trim + Dark Urban Asphalt Road
+            Chapter1SceneBuilder.PlaceTiled(root, "Dorm_SidewalkHcmc", new Vector2(0f, -0.45f), new Vector2(64f, 5.1f),
+                DormArt + "tile-sidewalk-red-vn.png", new Vector2(32f, 2.55f), Color.white, -8800, quad, tiledShader);
+            Chapter1SceneBuilder.PlaceTiled(root, "Dorm_SidewalkCurbSouth", new Vector2(0f, -3.04f), new Vector2(64f, 0.44f),
+                DormArt + "tile-curb-concrete-vn.png", new Vector2(22f, 1f), Color.white, -8750, quad, tiledShader);
+            // Dark charcoal Vietnamese urban asphalt + clean lane markings
+            Chapter1SceneBuilder.PlaceTiled(root, "Dorm_AsphaltRoad", new Vector2(0f, -6.28f), new Vector2(64f, 6.2f),
+                DormArt + "tile-asphalt-dark-vn.png", new Vector2(32f, 3.1f), Color.white, -8950, quad, tiledShader);
             for (float dx = -26f; dx <= 26f; dx += 4.2f)
             {
                 Chapter1SceneBuilder.PlaceSolidQuad(root, $"Dorm_RoadDash_{dx:0}", new Vector2(dx, -6.1f), new Vector2(2.0f, 0.16f),
@@ -319,17 +318,22 @@ namespace HocKyDauTien.Game.Editor
                 new Vector3(-17.4f, -0.45f, 0f), 1.0f, true, new Vector2(0.9f, 0.55f), new Vector2(0f, 0.3f));
             groundBoxObj.AddComponent<PickupStyrofoamBoxInteractable>().Configure(ctrl);
 
+            // West Shophouse Row (Photocopy / Tap Hoa / Residential House) flush behind the two Bus Shelters
+            EnsureDormShophouseImporter(DormArt + "dorm-shophouse-west.png");
+            Chapter1SceneBuilder.PlaceCampusProp(root, "DormShophouseWest", DormArt + "dorm-shophouse-west.png",
+                new Vector3(-10.0f, 1.80f, 0f), 1.42f, true, new Vector2(10.8f, 1.4f), new Vector2(0f, 0.9f));
+
             // 2. TWO HORIZONTAL BUS SHELTERS ON SIDEWALK + TWO HORIZONTAL ELECTRIC VINBUS ON ASPHALT ROAD!
             var shelter1 = Chapter1SceneBuilder.PlaceCampusProp(root, "BusShelter_08_West", DormArt + "bus-shelter-hcmc.png",
-                new Vector3(-13.8f, 0.85f, 0f), 1.32f, true, new Vector2(3.8f, 1.15f), new Vector2(0f, 0.75f));
+                new Vector3(-13.8f, 0.72f, 0f), 1.32f, true, new Vector2(3.8f, 1.15f), new Vector2(0f, 0.75f));
             shelter1.AddComponent<BusStop08Interactable>().Configure(ctrl);
             shelter1.AddComponent<WorldQuestBeacon>().Configure(
                 new[] { GameIds.RQ_07 }, new Vector3(0f, 2.05f, -0.05f), displayBold, beaconDiscSp);
 
             var shelter2 = Chapter1SceneBuilder.PlaceCampusProp(root, "BusShelter_08_East", DormArt + "bus-shelter-hcmc.png",
-                new Vector3(-5.8f, 0.85f, 0f), 1.32f, true, new Vector2(3.8f, 1.15f), new Vector2(0f, 0.75f));
+                new Vector3(-5.8f, 0.72f, 0f), 1.32f, true, new Vector2(3.8f, 1.15f), new Vector2(0f, 0.75f));
             shelter2.AddComponent<BusStop08Interactable>().Configure(ctrl);
-            CreateWorldLabel(root, "Label_Bus08", "TRẠM VINBUS ĐIỆN 08 → KHTN", displayBold, new Vector3(-9.8f, 4.15f, 0f));
+            CreateWorldLabel(root, "Label_Bus08", "TRẠM VINBUS ĐIỆN 08 → KHTN", displayBold, new Vector3(-9.8f, 8.65f, 0f));
 
             // Yellow painted BUS STOP bay box markings on the asphalt lane in front of both shelters!
             BuildBusStopRoadBay(root, "BusBay_West", -13.8f, -4.15f, 6.4f, 1.85f, quad);
@@ -341,11 +345,17 @@ namespace HocKyDauTien.Game.Editor
             BuildAnimatedVinBus(root, "VinBus_Electric_2", new Vector3(-18.5f, -6.45f, 0f), 1.48f,
                 hasCollider: false, isPatrolBus: true, stopX: -5.8f, shadowSprite);
 
-            // 3. HORIZONTAL SAIGON DRINK CART + 2-TAB HUB (RQ-10 + VISUAL DRINK SHOP)
-            var drinkCart = Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonDrinkCart_Horiz", DormArt + "saigon-drink-cart.png",
-                new Vector3(3.6f, 0.95f, 0f), 1.25f, true, new Vector2(2.6f, 1.05f), new Vector2(0f, 0.65f));
+            // 3. COZY SAIGON DRINK STALL CORNER + 2-TAB HUB (RQ-10 Cutscene + Shop, preserving HUB_DORM_DRINK_STALL & beacons)
+            const string CafeArt = "Assets/Game/Resources/Minigames/SidewalkCafe/";
+            // Authentic 3-shophouse Saigon street facade directly behind the sidewalk drink corner (matches RQ-10 cutscene backdrop!)
+            EnsureDormShophouseImporter(DormArt + "dorm-shophouse-row.png");
+            Chapter1SceneBuilder.PlaceCampusProp(root, "DormShophouseRow", DormArt + "dorm-shophouse-row.png",
+                new Vector3(3.8f, 1.80f, 0f), 1.42f, true, new Vector2(10.8f, 1.4f), new Vector2(0f, 0.9f));
+
+            var drinkCart = Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonDrinkCart_Horiz", CafeArt + "cafe-cart.png",
+                new Vector3(3.6f, 0.85f, 0f), 0.86f, true, new Vector2(2.75f, 1.15f), new Vector2(0f, 0.60f));
             var drinkBeacon = drinkCart.AddComponent<WorldQuestBeacon>();
-            drinkBeacon.Configure(new[] { GameIds.RQ_10 }, new Vector3(0f, 1.95f, -0.05f), displayBold, beaconDiscSp);
+            drinkBeacon.Configure(new[] { GameIds.RQ_10 }, new Vector3(0f, 3.60f, -0.05f), displayBold, beaconDiscSp);
             drinkCart.AddComponent<LocationHubInteractable>().Configure(
                 "HUB_DORM_DRINK_STALL",
                 "Quán Nước Vỉa Hè",
@@ -385,25 +395,48 @@ namespace HocKyDauTien.Game.Editor
                     }
                 },
                 hubModal, drinkBeacon);
-            CreateWorldLabel(root, "Label_DrinkKiosk", "QUÁN NƯỚC VỈA HÈ", displayBold, new Vector3(3.6f, 4.25f, 0f));
+            CreateWorldLabel(root, "Label_DrinkKiosk", "QUÁN NƯỚC VỈA HÈ", displayBold, new Vector3(3.8f, 8.65f, 0f));
 
-            // Separate table + stool props placed cleanly on both sides of the drink cart
-            Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonCafeTable_Left", DormArt + "saigon-cafe-table.png",
-                new Vector3(0.6f, 0.15f, 0f), 1.12f, true, new Vector2(1.4f, 0.75f), new Vector2(0f, 0.4f));
-            Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonCafeTable_Right", DormArt + "saigon-cafe-table.png",
-                new Vector3(6.6f, 0.15f, 0f), 1.12f, true, new Vector2(1.4f, 0.75f), new Vector2(0f, 0.4f));
+            // Cozy sidewalk cafe props: friendly stall owner + 2 low plastic tables with 4 red stools + bamboo Edison light stands
+            Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonCafeOwner", CafeArt + "cafe-owner.png",
+                new Vector3(5.35f, 0.78f, 0f), 0.74f, false, Vector2.zero, Vector2.zero);
 
-            // 4. DÃY PHÒNG TRỌ THỦ ĐỨC 2 TẦNG (East: x = +16.8)
+            var standL = Chapter1SceneBuilder.PlaceCampusProp(root, "CafeStringLight_Left", DormArt + "dorm-stringlight-stand.png",
+                new Vector3(0.45f, 1.48f, 0f), 0.78f, false, Vector2.zero, Vector2.zero);
+            var standR = Chapter1SceneBuilder.PlaceCampusProp(root, "CafeStringLight_Right", DormArt + "dorm-stringlight-stand.png",
+                new Vector3(7.15f, 1.48f, 0f), 0.78f, false, Vector2.zero, Vector2.zero);
+            var standRSr = standR.GetComponentInChildren<SpriteRenderer>();
+            if (standRSr != null) standRSr.flipX = true;
+            nightGlows.Add(CreateNightGlowHalo(root, "CafeStandGlow_L", new Vector3(1.1f, 3.0f, 0f), 3.4f, shadowSprite));
+            nightGlows.Add(CreateNightGlowHalo(root, "CafeStandGlow_R", new Vector3(6.5f, 3.0f, 0f), 3.4f, shadowSprite));
+
+            Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonCafeTable_Left", CafeArt + "cafe-table.png",
+                new Vector3(1.15f, -0.45f, 0f), 0.60f, true, new Vector2(1.45f, 0.80f), new Vector2(0f, 0.45f));
+            Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonCafeStool_L1", CafeArt + "cafe-stool.png",
+                new Vector3(0.05f, -0.35f, 0f), 0.56f, false, Vector2.zero, Vector2.zero);
+            Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonCafeStool_L2", CafeArt + "cafe-stool.png",
+                new Vector3(2.25f, -0.35f, 0f), 0.56f, false, Vector2.zero, Vector2.zero);
+
+            Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonCafeTable_Right", CafeArt + "cafe-table.png",
+                new Vector3(6.35f, -0.45f, 0f), 0.60f, true, new Vector2(1.45f, 0.80f), new Vector2(0f, 0.45f));
+            Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonCafeStool_R1", CafeArt + "cafe-stool.png",
+                new Vector3(5.25f, -0.35f, 0f), 0.56f, false, Vector2.zero, Vector2.zero);
+            Chapter1SceneBuilder.PlaceCampusProp(root, "SaigonCafeStool_R2", CafeArt + "cafe-stool.png",
+                new Vector3(7.45f, -0.35f, 0f), 0.56f, false, Vector2.zero, Vector2.zero);
+
+            nightGlows.Add(CreateNightGlowHalo(root, "DrinkCornerLampGlow", new Vector3(3.6f, 2.0f, 0f), 4.2f, shadowSprite));
+
+            // 4. DÃY PHÒNG TRỌ THỦ ĐỨC 2 TẦNG (East: x = +16.8, flush on red terrazzo sidewalk)
             Chapter1SceneBuilder.PlaceCampusProp(root, "DormBuilding_ThuDuc", DormArt + "dorm-building-hcmc.png",
-                new Vector3(16.8f, 1.25f, 0f), 1.50f, true, new Vector2(5.2f, 2.2f), new Vector2(0f, 1.6f));
-            CreateWorldLabel(root, "Label_DormBuilding", "DÃY PHÒNG TRỌ P.204", displayBold, new Vector3(16.8f, 7.95f, 0f));
+                new Vector3(16.8f, 1.75f, 0f), 1.50f, true, new Vector2(5.2f, 2.2f), new Vector2(0f, 1.6f));
+            CreateWorldLabel(root, "Label_DormBuilding", "DÃY PHÒNG TRỌ P.204", displayBold, new Vector3(16.8f, 8.65f, 0f));
 
             // Welcome doormat & clickable trigger portal into Personal Dorm Room P.204
-            Chapter1SceneBuilder.PlaceSolidQuad(root, "DormExt_EntranceMat", new Vector2(16.5f, 1.22f), new Vector2(2.0f, 0.55f),
+            Chapter1SceneBuilder.PlaceSolidQuad(root, "DormExt_EntranceMat", new Vector2(16.5f, 1.72f), new Vector2(2.0f, 0.55f),
                 new Color(0.76f, 0.50f, 0.24f, 0.92f), -8680, quad);
             var dormDoor = new GameObject("Portal_EnterDormP204");
             dormDoor.transform.SetParent(root, false);
-            dormDoor.transform.position = new Vector3(16.5f, 1.15f, 0f);
+            dormDoor.transform.position = new Vector3(16.5f, 1.65f, 0f);
             var doorCol = dormDoor.AddComponent<BoxCollider2D>();
             doorCol.isTrigger = true;
             doorCol.size = new Vector2(2.4f, 2.4f);
@@ -415,28 +448,55 @@ namespace HocKyDauTien.Game.Editor
             // NPC Cô Chủ Trọ standing warmly by the dorm entrance
             landladyNpc = ExplorationUiBuilder.SpawnNpc("NPC_Landlady", "NPC-LANDLADY", "Cô Chủ Trọ",
                 "Trò chuyện với Cô Chủ Trọ", "Content/Dialogues/dorm_landlady_unlock",
-                new Vector3(13.2f, 0.45f, 0f), "Assets/Game/Art/NPC/Landlady", shadowSprite);
+                new Vector3(13.2f, 0.55f, 0f), "Assets/Game/Art/NPC/Landlady", shadowSprite);
             landladyNpc.transform.SetParent(root, true);
 
             // Trash Bin & Streetlamp at dorm alley (target for Q8!)
             Chapter1SceneBuilder.PlaceCampusProp(root, "TrashBinAndLamp_Alley", DormArt + "trash-bin-lamp-hcmc.png",
                 new Vector3(22.0f, 0.45f, 0f), 1.15f, true, new Vector2(1.1f, 0.7f), new Vector2(0f, 0.35f));
 
-            // Street trees (genuine 32-bit campus trees, clear of VinBus 08 shelters) & night lamp glow halos
-            float[] treeXs = { -23.2f, -0.8f, 10.4f, 24.5f };
+            // 5. SIDEWALK TREE PITS + STREET TREES + SAIGON URBAN PROPS
+            float[] treeXs = { -22.8f, -16.8f, -3.05f, 10.6f, 23.8f };
             foreach (float tx in treeXs)
             {
-                Chapter1SceneBuilder.PlaceCampusProp(root, $"StreetTree_{tx:0}", "Assets/CampusPrototype/Art/cay-tan-rong-v1.png",
-                    new Vector3(tx, 2.8f, 0f), 0.82f, true, new Vector2(0.8f, 0.55f), new Vector2(0f, 0.25f));
+                var pitGo = Chapter1SceneBuilder.PlaceCampusProp(root, $"DormTreePit_{tx:0.#}", DormArt + "dorm-tree-pit.png",
+                    new Vector3(tx, 0.72f, 0f), 0.92f, false, Vector2.zero, Vector2.zero);
+                var pitSr = pitGo.GetComponentInChildren<SpriteRenderer>();
+                if (pitSr != null) pitSr.sortingOrder = -8720;
+
+                Chapter1SceneBuilder.PlaceCampusProp(root, $"StreetTree_{tx:0.#}", "Assets/CampusPrototype/Art/cay-tan-rong-v1.png",
+                    new Vector3(tx, 1.38f, 0f), 0.80f, true, new Vector2(0.75f, 0.50f), new Vector2(0f, 0.25f));
             }
 
-            // Warm golden night lamp halos (automatically toggled on during Night shift)
-            float[] glowXs = { -14.2f, -3.2f, 8.8f, 22.0f };
-            foreach (float gx in glowXs)
-                nightGlows.Add(CreateNightGlowHalo(root, $"NightLampGlow_{gx:0}", new Vector3(gx, 1.8f, 0f), 4.4f, shadowSprite));
+            // Parked classic white Honda Cub scooters along the sidewalk (1 by Tap Hoa, 1 by Dorm entrance)
+            Chapter1SceneBuilder.PlaceCampusProp(root, "ParkedCub_West", DormArt + "dorm-parked-cub.png",
+                new Vector3(-9.8f, 1.05f, 0f), 0.85f, true, new Vector2(1.5f, 0.5f), new Vector2(0f, 0.4f));
+            Chapter1SceneBuilder.PlaceCampusProp(root, "ParkedCub_East", DormArt + "dorm-parked-cub.png",
+                new Vector3(19.6f, 1.05f, 0f), 0.85f, true, new Vector2(1.5f, 0.5f), new Vector2(0f, 0.4f));
+
+            // Green Saigon public trash bin near east bus shelter
+            Chapter1SceneBuilder.PlaceCampusProp(root, "SidewalkTrashBin_Mid", DormArt + "dorm-trash-bin.png",
+                new Vector3(-1.9f, 0.95f, 0f), 0.78f, true, new Vector2(0.6f, 0.4f), new Vector2(0f, 0.25f));
+
+            // Tall Saigon concrete streetlamps along the southern curb + warm night halos (avoid double-lamp at 22.0)
+            float[] lampXs = { -21.5f, -3.05f, 10.6f, 25.0f };
+            foreach (float lx in lampXs)
+            {
+                Chapter1SceneBuilder.PlaceCampusProp(root, $"DormStreetlamp_{lx:0.#}", DormArt + "dorm-streetlamp.png",
+                    new Vector3(lx, -2.75f, 0f), 0.95f, true, new Vector2(0.35f, 0.25f), new Vector2(0f, 0.2f));
+                nightGlows.Add(CreateNightGlowHalo(root, $"NightLampGlow_{lx:0.#}", new Vector3(lx + 0.65f, 0.65f, 0f), 4.4f, shadowSprite));
+            }
+
+            // Striped sidewalk bollards framing the concrete curb
+            float[] bollardXs = { -17.8f, -1.9f, 13.8f, 19.4f };
+            foreach (float bx in bollardXs)
+            {
+                Chapter1SceneBuilder.PlaceCampusProp(root, $"CurbBollard_{bx:0.#}", DormArt + "dorm-bollard.png",
+                    new Vector3(bx, -2.72f, 0f), 0.72f, true, new Vector2(0.28f, 0.25f), new Vector2(0f, 0.15f));
+            }
 
             // Walkable street boundaries
-            Chapter1SceneBuilder.CreateBoundaryBox(root, "StreetBoundNorth", new Vector2(0f, 2.2f), new Vector2(60f, 0.6f));
+            Chapter1SceneBuilder.CreateBoundaryBox(root, "StreetBoundNorth", new Vector2(0f, 2.35f), new Vector2(60f, 0.6f));
             Chapter1SceneBuilder.CreateBoundaryBox(root, "StreetBoundSouth", new Vector2(0f, -3.5f), new Vector2(60f, 0.6f));
             Chapter1SceneBuilder.CreateBoundaryBox(root, "StreetBoundWest", new Vector2(-26.5f, -0.5f), new Vector2(0.8f, 10f));
             Chapter1SceneBuilder.CreateBoundaryBox(root, "StreetBoundEast", new Vector2(26.5f, -0.5f), new Vector2(0.8f, 10f));
@@ -1322,6 +1382,28 @@ namespace HocKyDauTien.Game.Editor
 
             var live = busGo.AddComponent<VinBusLiveBehavior>();
             live.Configure(isPatrolBus, stopX, headGo, boardGo, signalGo, brakeGo, openDoorGo, rearWh, frontWh, chassisGo.transform);
+        }
+
+        static void EnsureDormShophouseImporter(string assetPath)
+        {
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null) return;
+            bool dirty = false;
+            if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; dirty = true; }
+            if (importer.spriteImportMode != SpriteImportMode.Single) { importer.spriteImportMode = SpriteImportMode.Single; dirty = true; }
+            if (importer.filterMode != FilterMode.Point) { importer.filterMode = FilterMode.Point; dirty = true; }
+            if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; dirty = true; }
+            if (!Mathf.Approximately(importer.spritePixelsPerUnit, 48f)) { importer.spritePixelsPerUnit = 48f; dirty = true; }
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            if (settings.spriteAlignment != (int)SpriteAlignment.BottomCenter || Vector2.Distance(settings.spritePivot, new Vector2(0.5f, 0f)) > 0.001f)
+            {
+                settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
+                settings.spritePivot = new Vector2(0.5f, 0f);
+                importer.SetTextureSettings(settings);
+                dirty = true;
+            }
+            if (dirty) importer.SaveAndReimport();
         }
     }
 }

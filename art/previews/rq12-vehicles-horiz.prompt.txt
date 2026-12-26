@@ -1,0 +1,12 @@
+Target: d:\university\game-development\final-project\art\previews\rq12-vehicles-horiz.png (2048x2048, 2x2 grid on solid #FF00FF magenta)
+Runtime Targets (Minigames/Parking/):
+- veh-h-hero.png (TL)
+- veh-h-red.png (TR)
+- veh-h-white.png (BL)
+- veh-h-van.png (BR)
+
+32-bit Hi-Bit Pixel Art top-down vehicle sprite sheet, STRICT 90-degree bird's-eye top-down orthographic view, all vehicles pointing HORIZONTALLY RIGHT, evenly spaced 2x2 grid on a flat solid #FF00FF pure magenta background, crisp 1px dark outline, no cast floor shadows, no text:
+- Top-Left: Hero student motorbike/scooter (bright vibrant yellow-and-teal Vietnamese scooter, 2:1 horizontal proportions, clear handlebars, mirrors, seat, headlight at right).
+- Top-Right: Classic red Vietnamese Honda Wave-style motorbike (2:1 horizontal proportions, top-down).
+- Bottom-Left: Cream-white Vietnamese Vision-style scooter (2:1 horizontal proportions, top-down).
+- Bottom-Right: Compact blue-and-white campus utility mini-van (3:1 longer horizontal proportions, clean roof and windshield on right, top-down).

@@ -108,7 +108,7 @@ namespace HocKyDauTien.Game.Editor
                 return;
             }
 
-            if (assetPath.StartsWith("Assets/Game/Resources/Foliage/"))
+            if (assetPath.StartsWith("Assets/Game/Resources/Foliage/") && !assetPath.StartsWith("Assets/Game/Resources/Foliage/Trees/"))
             {
                 ConfigureSprite(importer, 48f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
                 return;

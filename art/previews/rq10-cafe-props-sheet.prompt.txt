@@ -1,0 +1,12 @@
+Target: d:\university\game-development\final-project\art\previews\rq10-cafe-props-sheet.png (2048x2048, 2x2 grid on solid #FF00FF magenta)
+Runtime Targets (Minigames/SidewalkCafe/):
+- cafe-cart.png (TL)
+- cafe-owner.png (TR)
+- cafe-table.png (BL)
+- cafe-stool.png (BR)
+
+32-bit Hi-Bit Pixel Art prop & NPC sprite sheet, strict 0-degree flat orthogonal side/front view, evenly spaced 2x2 grid on a flat solid #FF00FF pure magenta background, crisp 1px dark outline, no cast floor shadows, no text:
+- Top-Left: Classic Vietnamese sidewalk iced-tea pushcart (xe day tra da) with metal frame, small glass cabinet holding lemons and cups, blue plastic ice box underneath, and a warm yellow hanging bulb.
+- Top-Right: Friendly middle-aged Vietnamese female drink-stall owner (co chu quan) wearing a tidy floral blouse and dark apron, standing calmly facing front/slightly right with a warm smile, chibi RPG proportions.
+- Bottom-Left: Low blue Vietnamese plastic sidewalk table (ban nhua thap) seen strictly 0-degree front view, topped with two tall glasses of iced kumquat tea (tra tac) and a small white saucer of sunflower seeds.
+- Bottom-Right: Single low red Vietnamese plastic sidewalk stool (ghe nhua lun) seen strictly 0-degree side/front view, clean flat top so a seated character can sit squarely on it.

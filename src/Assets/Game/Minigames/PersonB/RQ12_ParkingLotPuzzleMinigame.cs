@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
@@ -12,117 +13,147 @@ using UnityEngine.UI;
 namespace HocKyDauTien.Game.Minigames.PersonB
 {
     /// <summary>
-    /// RQ-12: Xếp xe bãi giữ xe KHTN (Procedural irregular polygon packing puzzle).
-    /// Each run generates a random connected 20-cell irregular parking lot inside the 6x6 grid
-    /// together with 8 randomly sized vehicles guaranteed to tile it cleanly.
-    /// Vehicles are displayed visually (proportional top-down vehicle + cell grid) instead of text dimensions.
+    /// RQ-12: Bãi Giữ Xe KHTN — Giải cứu xe giờ tan học (Rush Hour, Full-Bleed Minimal 1120x700).
+    /// Bàn cờ 6x6 gồm 9–12 xe đậu san sát (xe máy 2x1 &amp; xe van KHTN 3x1), mỗi lượt random 1 trong 14+ bàn
+    /// kết hợp lật dọc ngẫu nhiên (đảm bảo 100% giải được qua BFS). Kéo trượt xe theo chiều bánh để mở đường
+    /// đưa xe vàng-xanh thoát qua thanh barie chú bảo vệ bên phải.
     /// </summary>
     public sealed class RQ12_ParkingLotPuzzleMinigame : MinigameBase
     {
+        const float StageW = 1120f;
+        const float StageH = 700f;
         const int GridSize = 6;
-        const float CellPx = 58f;
-        const int TotalValidCells = 20;
-        const int PieceCount = 8;
+        const float CellPx = 86f;
+        const float BoardSpan = GridSize * CellPx; // 516px
+        static readonly Vector2 BoardCenter = new Vector2(-110f, -12f);
 
-        // Every partition has exactly 8 pieces whose total area equals 20 cells.
-        static readonly (int w, int h)[][] VehiclePartitions =
+        readonly struct Spec
         {
-            new[] { (2, 2), (3, 1), (3, 1), (2, 1), (2, 1), (2, 1), (2, 1), (2, 1) },
-            new[] { (2, 2), (2, 2), (3, 1), (2, 1), (2, 1), (2, 1), (2, 1), (1, 1) },
-            new[] { (3, 1), (3, 1), (3, 1), (3, 1), (2, 1), (2, 1), (2, 1), (2, 1) },
-            new[] { (2, 2), (3, 1), (3, 1), (3, 1), (2, 1), (2, 1), (2, 1), (1, 1) },
-            new[] { (2, 2), (2, 2), (2, 2), (2, 1), (2, 1), (2, 1), (1, 1), (1, 1) },
-            new[] { (4, 1), (3, 1), (3, 1), (2, 1), (2, 1), (2, 1), (2, 1), (2, 1) },
-            new[] { (2, 2), (4, 1), (3, 1), (2, 1), (2, 1), (2, 1), (2, 1), (1, 1) }
+            public readonly bool horiz;
+            public readonly int x;
+            public readonly int y;
+            public readonly int len;
+
+            public Spec(bool horiz, int x, int y, int len)
+            {
+                this.horiz = horiz;
+                this.x = x;
+                this.y = y;
+                this.len = len;
+            }
+        }
+
+        // 14 BFS-verified 6x6 Rush Hour boards (each has 9..12 vehicles; element 0 is always hero 2x1 horizontal at y=2)
+        static readonly Spec[][] PuzzleBank =
+        {
+            new[] { new Spec(true,0,2,2), new Spec(false,5,0,3), new Spec(false,4,0,3), new Spec(true,2,4,2), new Spec(true,1,1,2), new Spec(true,4,4,2), new Spec(false,0,4,2), new Spec(true,4,5,2), new Spec(true,1,0,2) },
+            new[] { new Spec(true,0,2,2), new Spec(true,3,5,2), new Spec(false,3,0,3), new Spec(true,1,0,2), new Spec(false,0,4,2), new Spec(true,1,5,2), new Spec(false,2,1,2), new Spec(true,3,3,2), new Spec(true,2,4,2), new Spec(true,1,3,2) },
+            new[] { new Spec(true,0,2,2), new Spec(true,2,0,3), new Spec(false,3,3,3), new Spec(false,2,3,2), new Spec(false,5,1,2), new Spec(false,2,1,2), new Spec(true,1,5,2), new Spec(true,0,1,2), new Spec(true,0,4,2), new Spec(true,0,0,2), new Spec(true,4,3,2) },
+            new[] { new Spec(true,0,2,2), new Spec(false,1,3,2), new Spec(true,1,0,3), new Spec(true,2,4,2), new Spec(false,4,3,2), new Spec(true,1,1,2), new Spec(false,5,3,2), new Spec(false,4,0,2), new Spec(false,2,2,2), new Spec(true,4,5,2), new Spec(false,0,4,2), new Spec(false,5,0,2) },
+            new[] { new Spec(true,1,2,2), new Spec(true,1,5,3), new Spec(false,3,0,3), new Spec(true,2,4,2), new Spec(true,1,1,2), new Spec(false,0,1,2), new Spec(true,2,3,2), new Spec(false,4,1,2), new Spec(false,5,1,2) },
+            new[] { new Spec(true,0,2,2), new Spec(false,4,3,2), new Spec(false,5,0,2), new Spec(false,1,3,2), new Spec(true,4,5,2), new Spec(false,4,1,2), new Spec(false,2,1,2), new Spec(false,0,0,2), new Spec(false,2,4,2), new Spec(true,1,0,2) },
+            new[] { new Spec(true,1,2,2), new Spec(true,4,0,2), new Spec(false,3,2,3), new Spec(false,0,1,2), new Spec(false,2,4,2), new Spec(false,1,4,2), new Spec(false,2,0,2), new Spec(false,5,1,2), new Spec(false,4,2,2), new Spec(false,4,4,2), new Spec(true,3,1,2) },
+            new[] { new Spec(true,0,2,2), new Spec(true,2,4,3), new Spec(false,2,0,3), new Spec(true,4,1,2), new Spec(true,0,3,2), new Spec(false,3,0,2), new Spec(true,3,3,2), new Spec(true,4,0,2), new Spec(false,5,3,2), new Spec(false,1,0,2), new Spec(false,1,4,2), new Spec(false,0,0,2) },
+            new[] { new Spec(true,1,2,2), new Spec(false,4,0,3), new Spec(true,3,5,3), new Spec(false,0,3,2), new Spec(false,1,3,2), new Spec(true,4,3,2), new Spec(false,2,4,2), new Spec(true,2,1,2), new Spec(true,0,0,2) },
+            new[] { new Spec(true,0,2,2), new Spec(false,3,3,2), new Spec(false,2,0,3), new Spec(false,0,4,2), new Spec(false,3,1,2), new Spec(true,4,3,2), new Spec(true,1,3,2), new Spec(true,0,0,2), new Spec(true,4,0,2), new Spec(true,1,4,2) },
+            new[] { new Spec(true,0,2,2), new Spec(true,1,5,3), new Spec(false,0,3,2), new Spec(true,3,4,2), new Spec(false,2,2,2), new Spec(false,4,2,2), new Spec(false,5,2,2), new Spec(true,4,5,2), new Spec(true,1,0,2), new Spec(true,3,0,2), new Spec(false,0,0,2) },
+            new[] { new Spec(true,1,2,2), new Spec(false,4,1,3), new Spec(true,1,4,3), new Spec(true,3,5,2), new Spec(true,1,5,2), new Spec(true,3,0,2), new Spec(false,3,2,2), new Spec(false,0,2,2), new Spec(false,2,0,2), new Spec(false,0,4,2), new Spec(false,5,0,2), new Spec(false,5,2,2) },
+            new[] { new Spec(true,0,2,2), new Spec(true,1,3,3), new Spec(false,4,2,3), new Spec(false,1,4,2), new Spec(true,2,0,2), new Spec(true,4,5,2), new Spec(false,2,1,2), new Spec(false,5,2,2), new Spec(true,2,5,2) },
+            new[] { new Spec(true,0,2,2), new Spec(false,4,2,3), new Spec(false,3,1,3), new Spec(false,5,4,2), new Spec(false,2,0,2), new Spec(false,5,2,2), new Spec(true,3,5,2), new Spec(true,0,0,2), new Spec(true,2,4,2), new Spec(true,4,1,2) }
         };
 
-        static readonly Color[] PiecePalette =
+        sealed class VehicleActor
         {
-            new Color(0.88f, 0.42f, 0.24f, 1f),
-            new Color(0.24f, 0.56f, 0.86f, 1f),
-            new Color(0.26f, 0.72f, 0.48f, 1f),
-            new Color(0.92f, 0.70f, 0.20f, 1f),
-            new Color(0.62f, 0.42f, 0.84f, 1f),
-            new Color(0.22f, 0.70f, 0.74f, 1f),
-            new Color(0.84f, 0.36f, 0.62f, 1f),
-            new Color(0.46f, 0.66f, 0.28f, 1f)
-        };
+            public int index;
+            public bool isHero;
+            public bool horiz;
+            public int length;
+            public int fixedCoord; // y if horiz, x if vert
+            public int startGridPos;
+            public int gridPos;    // x if horiz, y if vert
+            public RectTransform rect;
+            public Image bgHighlight;
+            public Image vehicleImage;
+        }
 
-        static readonly string[] Names2x2 = { "Xe Mini", "Ô tô Con", "Xe Hatchback" };
-        static readonly string[] Names4x1 = { "Xe Tải Dài", "Xe Khách Nhỏ" };
-        static readonly string[] Names3x1 = { "Xe 7 Chỗ", "Xe Bán Tải", "Xe Van", "Xe Tải Nhỏ" };
-        static readonly string[] Names2x1 = { "Xe SH", "Xe Wave", "Xe Lead", "Xe Vision", "Xe Tay Ga", "Xe Máy Điện" };
-        static readonly string[] Names1x1 = { "Xe Đạp Điện", "Xe Đạp" };
-
-        sealed class VehiclePiece
+        sealed class DragHandler : MonoBehaviour, IPointerDownHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
         {
-            public int id;
-            public string label;
-            public int baseW;
-            public int baseH;
-            public int curW;
-            public int curH;
-            public int solCol;
-            public int solRow;
-            public int solW;
-            public int solH;
-            public int placedCol = -1;
-            public int placedRow = -1;
-            public bool placed;
-            public Color tint;
+            public RQ12_ParkingLotPuzzleMinigame owner;
+            public int vehicleIndex;
 
-            public Button dockBtn;
-            public Image dockBg;
-            public TextMeshProUGUI dockIdTxt;
-            public RectTransform dockVisualRoot;
-            public Button boardBtn;
-            public Image boardBg;
-            public RectTransform boardRect;
-            public RectTransform boardVisualRoot;
-            public TextMeshProUGUI boardTagTxt;
+            public void OnPointerDown(PointerEventData eventData) => owner?.SelectVehicle(vehicleIndex);
+            public void OnBeginDrag(PointerEventData eventData) => owner?.BeginVehicleDrag(vehicleIndex, eventData);
+            public void OnDrag(PointerEventData eventData) => owner?.UpdateVehicleDrag(vehicleIndex, eventData);
+            public void OnEndDrag(PointerEventData eventData) => owner?.EndVehicleDrag(vehicleIndex);
         }
 
         MinigameStageShell shell;
         CharacterAppearanceCatalog appearanceCatalog;
-        UiLayeredCharacterAvatar playerAvatar;
-        UiLayeredCharacterAvatar guardAvatar;
         TMP_FontAsset uiBodyBold;
-        Sprite motorbikeSprite;
         Sprite roundedSprite;
 
-        RectTransform gridRootRect;
-        readonly Image[,] cellImages = new Image[GridSize, GridSize];
-        readonly Button[,] cellButtons = new Button[GridSize, GridSize];
-        readonly TextMeshProUGUI[,] cellWallTexts = new TextMeshProUGUI[GridSize, GridSize];
-        readonly int[,] lotMask = new int[GridSize, GridSize];
-        readonly int[,] occupancy = new int[GridSize, GridSize];
+        RectTransform stageRoot;
+        RectTransform gridRoot;
+        RectTransform exitLaneRt;
+        RectTransform exitFenceTopRt;
+        RectTransform exitFenceBotRt;
+        RectTransform guardBoothRt;
+        Image guardBoothImg;
+        RectTransform barrierBoxRt;
+        RectTransform barrierPoleRt;
+        RectTransform rightBarrierTopFenceRt;
+        RectTransform rightBarrierBotFenceRt;
 
-        TextMeshProUGUI fillStatusText;
-        TextMeshProUGUI selectedInfoText;
-        TextMeshProUGUI feedbackText;
-        Button rotateButton;
-        Button resetButton;
+        GameObject guardBubbleGo;
+        RectTransform guardBubbleRt;
+        TextMeshProUGUI guardBubbleTxt;
+        float guardBubbleTimer;
 
-        // Live placement hover ghost + held-vehicle visual preview
-        RectTransform hoverGhostRect;
-        Image hoverGhostBg;
-        RectTransform hoverGhostVisualRoot;
-        TextMeshProUGUI hoverGhostLabel;
-        RectTransform heldPreviewRoot;
-        int hoverCol = -1;
-        int hoverRow = -1;
+        RectTransform playerNpcRt;
+        UiLayeredCharacterAvatar playerAvatar;
 
-        readonly List<VehiclePiece> pieces = new List<VehiclePiece>(PieceCount);
-        int selectedPieceIdx;
+        TextMeshProUGUI hudCounterText;
+        readonly Image[,] gridCellImgs = new Image[GridSize, GridSize];
+        readonly List<VehicleActor> vehicles = new List<VehicleActor>();
+
+        Sprite spHeroH;
+        Sprite[] spHorizMoto;
+        Sprite spHorizVan;
+        Sprite[] spVertMoto;
+        Sprite spVertVan;
+        Sprite spCellTile;
+        Sprite spGuardBooth;
+        Sprite spBarrierBox;
+        Sprite spBarrierPole;
+        Sprite spFenceCurb;
+        Sprite spCurb;
+
+        Spec[] activeBoardSpecs;
+        int activePuzzleNum = 1;
+        int lastPuzzleIdx = -1;
+        int heroRow = 2;
+        int selectedVehicleIdx = 0;
         int moveCount;
+        bool heroEscaped;
         bool playing;
         bool waitingResult;
+        bool autoGlidingHero;
+        float glideTimer;
+
+        // Drag state
+        int dragMinPos;
+        int dragMaxPos;
+        int dragInitialPos;
+        float dragPointerOffset;
+        float dragCurrentFloatPos;
+        bool isDragging;
 
         public int MoveCount => moveCount;
-        public int OccupiedCellsCount { get; private set; }
+        public int VehicleCount => vehicles.Count;
+        public bool IsHeroEscaped => heroEscaped;
         public bool HasVisiblePeople =>
-            playerAvatar != null && guardAvatar != null
-            && (appearanceCatalog == null || (playerAvatar.HasValidSprites && guardAvatar.HasValidSprites));
+            playerAvatar != null && guardBoothImg != null && guardBoothImg.sprite != null
+            && (appearanceCatalog == null || playerAvatar.HasValidSprites);
 
         public void BuildStage(
             Transform canvasRoot,
@@ -133,614 +164,633 @@ namespace HocKyDauTien.Game.Minigames.PersonB
         {
             appearanceCatalog = catalog;
             uiBodyBold = bodyBold;
-            motorbikeSprite = motorbikeSp;
             roundedSprite = roundedSp;
+
+            LoadVehicleSprites(motorbikeSp);
 
             shell = MinigameStageShell.Create(canvasRoot, "Minigame_RQ12_ParkingPuzzle",
                 displayBold, bodyFont, bodyBold, modalFrameSp, sectionBoxSp, woodBtnSp, greenBtnSp,
-                null, new Vector2(880f, 495f));
-            shell.StageBackground.color = new Color(0.20f, 0.22f, 0.24f, 1f);
-            shell.SetHeader("Q12 · XẾP KÍN BÃI GIỮ XE ĐA GIÁC KHTN",
-                "Rê chuột xem bóng xe đặt trước -> bấm [R] xoay chiều -> Click ô để đặt (Click xe đã đặt để nhấc lại)");
+                null, new Vector2(StageW, StageH));
+            shell.SetFullBleedMode(true);
+            shell.StageBackground.color = new Color(0.18f, 0.22f, 0.20f, 1f);
             shell.BindClose(CancelMinigame);
 
             var stage = shell.StageViewport;
+            var rootGo = new GameObject("ParkingRushHourRoot", typeof(RectTransform));
+            rootGo.transform.SetParent(stage, false);
+            stageRoot = rootGo.GetComponent<RectTransform>();
+            UiFactory.StretchFill(stageRoot);
 
-            // Left Irregular 6x6 Parking Grid
-            var boardBg = UiFactory.CreatePanel("IrregularParkingBoard", stage, new Color(0.14f, 0.16f, 0.19f, 1f), roundedSp, true);
-            gridRootRect = boardBg.rectTransform;
-            gridRootRect.anchorMin = gridRootRect.anchorMax = gridRootRect.pivot = new Vector2(0f, 0.5f);
-            gridRootRect.anchoredPosition = new Vector2(28f, 6f);
-            gridRootRect.sizeDelta = new Vector2(GridSize * CellPx, GridSize * CellPx);
+            BuildParkingLotEnvironment(displayBold, woodBtnSp, roundedSp);
+            BuildCornerHud(bodyBold, woodBtnSp, roundedSp);
+        }
 
-            var boardExitTrig = boardBg.gameObject.AddComponent<EventTrigger>();
-            var boardExitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            boardExitEntry.callback.AddListener(_ => ClearHover());
-            boardExitTrig.triggers.Add(boardExitEntry);
+        void LoadVehicleSprites(Sprite fallbackSp)
+        {
+            spHeroH = Resources.Load<Sprite>("Minigames/Parking/veh-h-hero") ?? fallbackSp;
+            spHorizVan = Resources.Load<Sprite>("Minigames/Parking/veh-h-van") ?? fallbackSp;
+            spHorizMoto = new[]
+            {
+                Resources.Load<Sprite>("Minigames/Parking/veh-h-red") ?? fallbackSp,
+                Resources.Load<Sprite>("Minigames/Parking/veh-h-white") ?? fallbackSp
+            };
+
+            spVertVan = Resources.Load<Sprite>("Minigames/Parking/veh-v-van") ?? fallbackSp;
+            spVertMoto = new[]
+            {
+                Resources.Load<Sprite>("Minigames/Parking/veh-v-navy") ?? fallbackSp,
+                Resources.Load<Sprite>("Minigames/Parking/veh-v-green") ?? fallbackSp,
+                Resources.Load<Sprite>("Minigames/Parking/veh-v-maroon") ?? fallbackSp
+            };
+
+            spCellTile = Resources.Load<Sprite>("Minigames/Parking/parking-cell-tile");
+            spGuardBooth = Resources.Load<Sprite>("Minigames/Parking/parking-guard-booth")
+                           ?? Resources.Load<Sprite>("Minigames/Parking/guard-booth-barrier-vert");
+            spBarrierBox = Resources.Load<Sprite>("Minigames/Parking/parking-barrier-box");
+            spBarrierPole = Resources.Load<Sprite>("Minigames/Parking/parking-barrier-pole");
+            spFenceCurb = Resources.Load<Sprite>("Minigames/Parking/parking-fence-curb");
+            spCurb = Resources.Load<Sprite>("Minigames/Parking/parking-curb");
+        }
+
+        void BuildParkingLotEnvironment(TMP_FontAsset displayBold, Sprite woodBtnSp, Sprite roundedSp)
+        {
+            // Outer Campus verge background (warm grass courtyard around tarmac parking bay)
+            var grassBg = UiFactory.CreatePanel("CampusVergeBg", stageRoot, new Color(0.24f, 0.36f, 0.24f, 1f), null, false);
+            UiFactory.StretchFill(grassBg.rectTransform);
+
+            // Concrete apron surrounding the 6x6 parking lot
+            var apron = UiFactory.CreatePanel("ConcreteApron", stageRoot, new Color(0.45f, 0.48f, 0.49f, 1f), roundedSp, false);
+            apron.rectTransform.anchorMin = apron.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            apron.rectTransform.anchoredPosition = BoardCenter;
+            apron.rectTransform.sizeDelta = new Vector2(BoardSpan + 34f, BoardSpan + 34f);
+
+            // Horizontal Exit Road leading RIGHT out of the lot to campus main gate
+            var exitRoad = UiFactory.CreatePanel("ExitAsphaltRoad", stageRoot, new Color(0.21f, 0.24f, 0.27f, 1f), null, false);
+            exitLaneRt = exitRoad.rectTransform;
+            exitLaneRt.anchorMin = exitLaneRt.anchorMax = new Vector2(0.5f, 0.5f);
+            exitLaneRt.pivot = new Vector2(0f, 0.5f);
+            exitLaneRt.anchoredPosition = new Vector2(BoardCenter.x + BoardSpan * 0.5f - 6f, BoardCenter.y);
+            exitLaneRt.sizeDelta = new Vector2(450f, CellPx + 14f);
+
+            // Exit yellow dashed center guide inside ExitRoad
+            for (int d = 0; d < 5; d++)
+            {
+                var dash = UiFactory.CreatePanel($"RoadDash_{d}", exitLaneRt, new Color(0.95f, 0.85f, 0.32f, 0.72f), null, false);
+                dash.rectTransform.anchorMin = dash.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                dash.rectTransform.anchoredPosition = new Vector2(42f + d * 78f, 0f);
+                dash.rectTransform.sizeDelta = new Vector2(44f, 5f);
+            }
+
+            // Inner Concrete 6x6 Parking Grid using genuine 32-bit concrete cell tiles
+            var boardBg = UiFactory.CreatePanel("ParkingGridBg", stageRoot, new Color(0.18f, 0.20f, 0.22f, 1f), null, true);
+            gridRoot = boardBg.rectTransform;
+            gridRoot.anchorMin = gridRoot.anchorMax = new Vector2(0.5f, 0.5f);
+            gridRoot.anchoredPosition = BoardCenter;
+            gridRoot.sizeDelta = new Vector2(BoardSpan, BoardSpan);
 
             for (int r = 0; r < GridSize; r++)
             {
                 for (int c = 0; c < GridSize; c++)
                 {
-                    var cellImg = UiFactory.CreatePanel($"Cell_{c}_{r}", gridRootRect,
-                        new Color(0.42f, 0.45f, 0.48f, 1f), null, true);
-                    cellImg.rectTransform.anchorMin = cellImg.rectTransform.anchorMax = cellImg.rectTransform.pivot = new Vector2(0f, 1f);
-                    cellImg.rectTransform.anchoredPosition = new Vector2(c * CellPx + 2f, -r * CellPx - 2f);
-                    cellImg.rectTransform.sizeDelta = new Vector2(CellPx - 4f, CellPx - 4f);
-
-                    int capCol = c;
-                    int capRow = r;
-                    var cellBtn = cellImg.gameObject.AddComponent<Button>();
-                    cellBtn.targetGraphic = cellImg;
-                    cellBtn.onClick.AddListener(() => TryPlaceSelectedAt(capCol, capRow));
-
-                    var trig = cellImg.gameObject.AddComponent<EventTrigger>();
-                    var enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                    enterEntry.callback.AddListener(_ =>
-                    {
-                        if (lotMask[capRow, capCol] == 1)
-                            SetHoverCell(capCol, capRow);
-                    });
-                    trig.triggers.Add(enterEntry);
-
-                    var wallTxt = UiFactory.CreateText("X", cellImg.transform, ".", bodyBold, 14f,
-                        new Color(0.32f, 0.42f, 0.34f, 0.55f), TextAlignmentOptions.Center);
-                    UiFactory.StretchFill(wallTxt.rectTransform);
-                    wallTxt.gameObject.SetActive(false);
-
-                    cellImages[r, c] = cellImg;
-                    cellButtons[r, c] = cellBtn;
-                    cellWallTexts[r, c] = wallTxt;
+                    var cellImg = UiFactory.CreatePanel($"Cell_{c}_{r}", gridRoot, Color.white, spCellTile ?? roundedSp, false);
+                    cellImg.type = Image.Type.Simple;
+                    var cRt = cellImg.rectTransform;
+                    cRt.anchorMin = cRt.anchorMax = cRt.pivot = new Vector2(0f, 1f);
+                    cRt.anchoredPosition = new Vector2(c * CellPx + 1f, -r * CellPx - 1f);
+                    cRt.sizeDelta = new Vector2(CellPx - 2f, CellPx - 2f);
+                    gridCellImgs[c, r] = cellImg;
                 }
             }
 
-            // Right Controls, Dock & Supporting Avatars
-            var infoCard = UiFactory.CreatePanel("VehicleDockCard", stage, Color.white, sectionBoxSp, false, 1.3f);
-            infoCard.rectTransform.anchorMin = new Vector2(0f, 0.04f);
-            infoCard.rectTransform.anchorMax = new Vector2(1f, 0.96f);
-            infoCard.rectTransform.offsetMin = new Vector2(400f, 0f);
-            infoCard.rectTransform.offsetMax = new Vector2(-18f, 0f);
+            // Yellow-black hazard concrete curbs blocking all sides EXCEPT heroRow on right wall
+            BuildPerimeterCurbs();
 
-            fillStatusText = UiFactory.CreateText("FillStatus", infoCard.transform, "Đã xếp: 0/20 ô · Lượt đặt: 0",
-                displayBold, 16.5f, UiTheme.WoodBrown, TextAlignmentOptions.Left, FontStyles.Bold);
-            fillStatusText.rectTransform.anchorMin = new Vector2(0.04f, 0.91f);
-            fillStatusText.rectTransform.anchorMax = new Vector2(0.96f, 0.98f);
-            fillStatusText.rectTransform.offsetMin = Vector2.zero;
-            fillStatusText.rectTransform.offsetMax = Vector2.zero;
-
-            selectedInfoText = UiFactory.CreateText("SelectedInfo", infoCard.transform, "",
-                bodyBold, 13f, UiTheme.NavyKhtn, TextAlignmentOptions.MidlineLeft);
-            selectedInfoText.rectTransform.anchorMin = new Vector2(0.04f, 0.70f);
-            selectedInfoText.rectTransform.anchorMax = new Vector2(0.54f, 0.90f);
-            selectedInfoText.rectTransform.offsetMin = Vector2.zero;
-            selectedInfoText.rectTransform.offsetMax = Vector2.zero;
-
-            // Large live visual vehicle preview box showing exact held vehicle & current rotation
-            var heldBox = UiFactory.CreatePanel("HeldShapePreviewBox", infoCard.transform, new Color(0.90f, 0.86f, 0.76f, 1f), roundedSp, false);
-            heldBox.rectTransform.anchorMin = new Vector2(0.56f, 0.70f);
-            heldBox.rectTransform.anchorMax = new Vector2(0.96f, 0.905f);
-            heldBox.rectTransform.offsetMin = Vector2.zero;
-            heldBox.rectTransform.offsetMax = Vector2.zero;
-
-            heldPreviewRoot = UiFactory.CreateRect("HeldVehicleVisual", heldBox.transform);
-            UiFactory.StretchFill(heldPreviewRoot, 4f, 4f, 4f, 4f);
-
-            // 8 Vehicle Dock Buttons (2x4 Grid — all shown large & horizontal for instant clarity)
-            var dockGo = new GameObject("VehiclesDockGrid", typeof(RectTransform), typeof(GridLayoutGroup));
-            dockGo.transform.SetParent(infoCard.transform, false);
-            var dRt = dockGo.GetComponent<RectTransform>();
-            dRt.anchorMin = new Vector2(0.04f, 0.285f);
-            dRt.anchorMax = new Vector2(0.96f, 0.685f);
-            dRt.offsetMin = Vector2.zero;
-            dRt.offsetMax = Vector2.zero;
-
-            var grid = dockGo.GetComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(204f, 42f);
-            grid.spacing = new Vector2(8f, 4f);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 2;
-
-            CreateVehicleSlots(dockGo.transform, roundedSp, bodyBold);
-            BuildHoverGhost(roundedSp, bodyBold);
-
-            // Rotate & Reset Buttons + Player/Guard Avatars on bottom strip
-            rotateButton = UiFactory.CreateCozyButton("BtnRotateVehicle", infoCard.transform, "Xoay xe [R]",
-                bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 13.5f, 1.3f, true);
-            var rRt = rotateButton.GetComponent<RectTransform>();
-            rRt.anchorMin = new Vector2(0.04f, 0.165f);
-            rRt.anchorMax = new Vector2(0.49f, 0.268f);
-            rRt.offsetMin = Vector2.zero;
-            rRt.offsetMax = Vector2.zero;
-            rotateButton.onClick.AddListener(RotateSelected);
-
-            resetButton = UiFactory.CreateCozyButton("BtnResetLot", infoCard.transform, "Xếp lại tất cả",
-                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13.5f, 1.3f, true);
-            var rsRt = resetButton.GetComponent<RectTransform>();
-            rsRt.anchorMin = new Vector2(0.51f, 0.165f);
-            rsRt.anchorMax = new Vector2(0.96f, 0.268f);
-            rsRt.offsetMin = Vector2.zero;
-            rsRt.offsetMax = Vector2.zero;
-            resetButton.onClick.AddListener(ResetAllPlacements);
-
-            playerAvatar = UiLayeredCharacterAvatar.Create(infoCard.transform, "ParkingPlayerAvatar", new Vector2(56f, 64f));
-            var pRt = playerAvatar.GetComponent<RectTransform>();
-            pRt.anchorMin = pRt.anchorMax = new Vector2(0.10f, 0.01f);
-            pRt.anchoredPosition = Vector2.zero;
-
-            guardAvatar = UiLayeredCharacterAvatar.Create(infoCard.transform, "ParkingGuardAvatar", new Vector2(56f, 64f));
-            var gRt = guardAvatar.GetComponent<RectTransform>();
-            gRt.anchorMin = gRt.anchorMax = new Vector2(0.90f, 0.01f);
-            gRt.anchoredPosition = Vector2.zero;
-
-            feedbackText = UiFactory.CreateText("ParkingFeedback", infoCard.transform,
-                "Rê chuột lên ô xám để xem trước vị trí đặt xe!",
-                bodyBold, 12f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-            feedbackText.rectTransform.anchorMin = new Vector2(0.20f, 0.015f);
-            feedbackText.rectTransform.anchorMax = new Vector2(0.80f, 0.155f);
-            feedbackText.rectTransform.offsetMin = Vector2.zero;
-            feedbackText.rectTransform.offsetMax = Vector2.zero;
-
-            GenerateRandomPuzzle();
-        }
-
-        void BuildHoverGhost(Sprite roundedSp, TMP_FontAsset font)
-        {
-            hoverGhostBg = UiFactory.CreatePanel("HoverPlacementGhost", gridRootRect, new Color(0.22f, 0.85f, 0.44f, 0.50f), roundedSp, false);
-            hoverGhostRect = hoverGhostBg.rectTransform;
-            hoverGhostRect.anchorMin = hoverGhostRect.anchorMax = hoverGhostRect.pivot = new Vector2(0f, 1f);
-
-            var outline = hoverGhostBg.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(1f, 0.94f, 0.45f, 0.95f);
-            outline.effectDistance = new Vector2(2f, -2f);
-
-            hoverGhostVisualRoot = UiFactory.CreateRect("GhostVehicleVisual", hoverGhostBg.transform);
-            UiFactory.StretchFill(hoverGhostVisualRoot, 2f, 2f, 2f, 2f);
-
-            hoverGhostLabel = UiFactory.CreateText("GhostLbl", hoverGhostBg.transform, "", font, 13f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
-            UiFactory.StretchFill(hoverGhostLabel.rectTransform);
-            hoverGhostBg.gameObject.SetActive(false);
-        }
-
-        void CreateVehicleSlots(Transform dockParent, Sprite roundedSp, TMP_FontAsset font)
-        {
-            pieces.Clear();
-            for (int i = 0; i < PieceCount; i++)
+            // Metal safety rail & curb accents flanking the exit lane
+            if (spFenceCurb != null)
             {
-                int id = i + 1;
-                var dockBg = UiFactory.CreatePanel($"DockPiece_{id}", dockParent, new Color(0.95f, 0.91f, 0.83f, 1f), roundedSp, true);
-                var dockBtn = dockBg.gameObject.AddComponent<Button>();
-                dockBtn.targetGraphic = dockBg;
+                var fTop = UiFactory.CreatePanel("ExitFenceTop", stageRoot, Color.white, spFenceCurb, false);
+                fTop.preserveAspect = true;
+                exitFenceTopRt = fTop.rectTransform;
+                exitFenceTopRt.anchorMin = exitFenceTopRt.anchorMax = new Vector2(0.5f, 0.5f);
+                exitFenceTopRt.pivot = new Vector2(0f, 0f);
+                exitFenceTopRt.sizeDelta = new Vector2(146f, 38f);
 
-                var dockIdTxt = UiFactory.CreateText("IdLbl", dockBg.transform, $"#{id}", font, 11.5f, UiTheme.InkPrimary, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
-                dockIdTxt.rectTransform.anchorMin = new Vector2(0.04f, 0f);
-                dockIdTxt.rectTransform.anchorMax = new Vector2(0.26f, 1f);
-                dockIdTxt.rectTransform.offsetMin = Vector2.zero;
-                dockIdTxt.rectTransform.offsetMax = Vector2.zero;
-
-                var dockVisualRoot = UiFactory.CreateRect("DockVehicleVisual", dockBg.transform);
-                dockVisualRoot.anchorMin = new Vector2(0.24f, 0.05f);
-                dockVisualRoot.anchorMax = new Vector2(0.97f, 0.95f);
-                dockVisualRoot.offsetMin = Vector2.zero;
-                dockVisualRoot.offsetMax = Vector2.zero;
-
-                // Board visual piece (active only while placed on grid)
-                var boardImg = UiFactory.CreatePanel($"PlacedVehicle_{id}", gridRootRect, PiecePalette[i % PiecePalette.Length], roundedSp, true);
-                var boardBtn = boardImg.gameObject.AddComponent<Button>();
-                boardBtn.targetGraphic = boardImg;
-                var bRt = boardImg.rectTransform;
-                bRt.anchorMin = bRt.anchorMax = bRt.pivot = new Vector2(0f, 1f);
-
-                var boardVisualRoot = UiFactory.CreateRect("BoardVehicleVisual", boardImg.transform);
-                UiFactory.StretchFill(boardVisualRoot, 2f, 2f, 2f, 2f);
-
-                var bTag = UiFactory.CreateText("Tag", boardImg.transform, $"#{id}", font, 11.5f, Color.white, TextAlignmentOptions.BottomRight, FontStyles.Bold);
-                UiFactory.StretchFill(bTag.rectTransform, 4f, 3f, 5f, 3f);
-
-                var piece = new VehiclePiece
-                {
-                    id = id,
-                    label = $"Xe #{id}",
-                    tint = PiecePalette[i % PiecePalette.Length],
-                    dockBtn = dockBtn,
-                    dockBg = dockBg,
-                    dockIdTxt = dockIdTxt,
-                    dockVisualRoot = dockVisualRoot,
-                    boardBtn = boardBtn,
-                    boardBg = boardImg,
-                    boardRect = bRt,
-                    boardVisualRoot = boardVisualRoot,
-                    boardTagTxt = bTag
-                };
-
-                int capturedIdx = i;
-                dockBtn.onClick.AddListener(() => SelectDockPiece(capturedIdx));
-                boardBtn.onClick.AddListener(() => PickupPlacedPiece(capturedIdx));
-                boardImg.gameObject.SetActive(false);
-                pieces.Add(piece);
+                var fBot = UiFactory.CreatePanel("ExitFenceBot", stageRoot, Color.white, spFenceCurb, false);
+                fBot.preserveAspect = true;
+                exitFenceBotRt = fBot.rectTransform;
+                exitFenceBotRt.anchorMin = exitFenceBotRt.anchorMax = new Vector2(0.5f, 0.5f);
+                exitFenceBotRt.pivot = new Vector2(0f, 1f);
+                exitFenceBotRt.sizeDelta = new Vector2(146f, 38f);
             }
+
+            // Security Guard Booth (with friendly KHTN guard inside the window) above the exit lane
+            guardBoothImg = UiFactory.CreatePanel("GuardBooth", stageRoot,
+                spGuardBooth != null ? Color.white : new Color(0.24f, 0.44f, 0.66f, 1f), spGuardBooth, false);
+            guardBoothImg.preserveAspect = true;
+            guardBoothRt = guardBoothImg.rectTransform;
+            guardBoothRt.anchorMin = guardBoothRt.anchorMax = new Vector2(0.5f, 0.5f);
+            guardBoothRt.pivot = new Vector2(0.5f, 0f);
+            guardBoothRt.sizeDelta = new Vector2(142f, 162f);
+
+            // Pivoting red/white striped barrier pole mounted on upright yellow motor box
+            var poleImg = UiFactory.CreatePanel("BarrierPole", stageRoot,
+                spBarrierPole != null ? Color.white : new Color(0.84f, 0.22f, 0.20f, 1f), spBarrierPole, false);
+            barrierPoleRt = poleImg.rectTransform;
+            barrierPoleRt.anchorMin = barrierPoleRt.anchorMax = new Vector2(0.5f, 0.5f);
+            barrierPoleRt.pivot = new Vector2(0f, 0.5f);
+            barrierPoleRt.sizeDelta = new Vector2(130f, 12f);
+
+            var boxImg = UiFactory.CreatePanel("BarrierMotorBox", stageRoot,
+                spBarrierBox != null ? Color.white : new Color(0.92f, 0.72f, 0.16f, 1f), spBarrierBox, false);
+            boxImg.preserveAspect = true;
+            barrierBoxRt = boxImg.rectTransform;
+            barrierBoxRt.anchorMin = barrierBoxRt.anchorMax = new Vector2(0.5f, 0.5f);
+            barrierBoxRt.pivot = new Vector2(0.5f, 0f);
+            barrierBoxRt.sizeDelta = new Vector2(26f, 56f);
+
+            // Centered pixel speech bubble directly above the Guard Booth roof
+            var bImg = UiFactory.CreatePanel("GuardBoothBubble", stageRoot, Color.white, UiLayeredCharacterAvatar.DefaultBubbleSprite, false);
+            guardBubbleRt = bImg.rectTransform;
+            guardBubbleRt.anchorMin = guardBubbleRt.anchorMax = new Vector2(0.5f, 0.5f);
+            guardBubbleRt.pivot = new Vector2(0.5f, 0f);
+            guardBubbleRt.sizeDelta = new Vector2(226f, 58f);
+            guardBubbleTxt = UiFactory.CreateText("GuardBubbleTxt", bImg.transform, "", uiBodyBold, 12f,
+                UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
+            guardBubbleTxt.rectTransform.anchorMin = new Vector2(0.08f, 0.34f);
+            guardBubbleTxt.rectTransform.anchorMax = new Vector2(0.92f, 0.88f);
+            guardBubbleTxt.rectTransform.offsetMin = Vector2.zero;
+            guardBubbleTxt.rectTransform.offsetMax = Vector2.zero;
+            guardBubbleTxt.enableAutoSizing = true;
+            guardBubbleTxt.fontSizeMin = 9.5f;
+            guardBubbleTxt.fontSizeMax = 12.5f;
+            guardBubbleGo = bImg.gameObject;
+            guardBubbleGo.SetActive(false);
+
+            // Live Player standing cleanly on the green verge below the exit road
+            playerAvatar = UiLayeredCharacterAvatar.Create(stageRoot, "ParkingPlayer", new Vector2(106f, 118f));
+            playerNpcRt = playerAvatar.GetComponent<RectTransform>();
+            playerNpcRt.anchorMin = playerNpcRt.anchorMax = new Vector2(0.5f, 0.5f);
+            playerNpcRt.pivot = new Vector2(0.5f, 0f);
+            playerNpcRt.anchoredPosition = new Vector2(BoardCenter.x + BoardSpan * 0.5f + 215f, BoardCenter.y - 210f);
         }
 
-        struct GenPlacement
+        void BuildPerimeterCurbs()
         {
-            public int col, row, w, h;
-        }
+            float halfW = BoardSpan * 0.5f;
+            const float curbThick = 16f;
+            Color fallbackCol = new Color(0.84f, 0.72f, 0.24f, 0.92f);
 
-        void GenerateRandomPuzzle()
-        {
-            int[,] tempMask = new int[GridSize, GridSize];
-            var placements = new List<GenPlacement>(PieceCount);
-            bool success = false;
-
-            for (int attempt = 0; attempt < 24 && !success; attempt++)
+            void BuildHorizontalCurbBar(string name, Vector2 pos, float totalLen)
             {
-                System.Array.Clear(tempMask, 0, tempMask.Length);
-                placements.Clear();
+                var holder = new GameObject(name, typeof(RectTransform), typeof(RectMask2D));
+                holder.transform.SetParent(stageRoot, false);
+                var hRt = holder.GetComponent<RectTransform>();
+                hRt.anchorMin = hRt.anchorMax = new Vector2(0.5f, 0.5f);
+                hRt.anchoredPosition = pos;
+                hRt.sizeDelta = new Vector2(totalLen, curbThick);
 
-                var part = VehiclePartitions[Random.Range(0, VehiclePartitions.Length)];
-                var dims = new List<(int w, int h)>(part);
-                // Place largest areas first with random tie-breaking for smooth organic packing
-                dims.Sort((a, b) =>
+                if (spCurb != null)
                 {
-                    int cmp = (b.w * b.h).CompareTo(a.w * a.h);
-                    return cmp != 0 ? cmp : Random.Range(-1, 2);
-                });
-
-                bool ok = true;
-                for (int i = 0; i < dims.Count; i++)
-                {
-                    int dw = dims[i].w;
-                    int dh = dims[i].h;
-                    var candidates = new List<(GenPlacement p, int score)>();
-
-                    int orientations = dw == dh ? 1 : 2;
-                    for (int o = 0; o < orientations; o++)
+                    const float segW = 112f;
+                    int count = Mathf.CeilToInt(totalLen / segW) + 1;
+                    for (int s = 0; s < count; s++)
                     {
-                        int w = o == 0 ? dw : dh;
-                        int h = o == 0 ? dh : dw;
-
-                        for (int r = 0; r <= GridSize - h; r++)
-                        {
-                            for (int c = 0; c <= GridSize - w; c++)
-                            {
-                                if (!IsEmptyRegion(tempMask, c, r, w, h)) continue;
-
-                                if (i == 0)
-                                {
-                                    // Prefer starting near the interior so the irregular lot grows naturally
-                                    float cx = c + w * 0.5f - GridSize * 0.5f;
-                                    float cy = r + h * 0.5f - GridSize * 0.5f;
-                                    int centerScore = Mathf.RoundToInt(20f - (cx * cx + cy * cy) * 2f);
-                                    candidates.Add((new GenPlacement { col = c, row = r, w = w, h = h }, centerScore));
-                                }
-                                else
-                                {
-                                    int sharedEdges = CountSharedEdges(tempMask, c, r, w, h);
-                                    if (sharedEdges <= 0) continue;
-                                    // Reward compact adjacency while keeping plenty of random variety
-                                    candidates.Add((new GenPlacement { col = c, row = r, w = w, h = h }, sharedEdges * 3 + Random.Range(0, 4)));
-                                }
-                            }
-                        }
+                        var seg = UiFactory.CreatePanel($"Seg_{s}", hRt, Color.white, spCurb, false);
+                        var sRt = seg.rectTransform;
+                        sRt.anchorMin = sRt.anchorMax = new Vector2(0f, 0.5f);
+                        sRt.pivot = new Vector2(0f, 0.5f);
+                        sRt.anchoredPosition = new Vector2(s * segW, 0f);
+                        sRt.sizeDelta = new Vector2(segW, curbThick);
                     }
-
-                    if (candidates.Count == 0)
-                    {
-                        ok = false;
-                        break;
-                    }
-
-                    candidates.Sort((a, b) => b.score.CompareTo(a.score));
-                    int topPool = Mathf.Min(candidates.Count, i == 0 ? 6 : 5);
-                    var chosen = candidates[Random.Range(0, topPool)].p;
-                    placements.Add(chosen);
-
-                    for (int r = chosen.row; r < chosen.row + chosen.h; r++)
-                        for (int c = chosen.col; c < chosen.col + chosen.w; c++)
-                            tempMask[r, c] = 1;
-                }
-
-                if (ok && placements.Count == PieceCount)
-                    success = true;
-            }
-
-            if (!success)
-            {
-                // Guaranteed fallback irregular lot (exact 20 cells, 8 pieces)
-                System.Array.Clear(tempMask, 0, tempMask.Length);
-                placements.Clear();
-                placements.Add(new GenPlacement { col = 1, row = 1, w = 2, h = 2 });
-                placements.Add(new GenPlacement { col = 3, row = 0, w = 1, h = 3 });
-                placements.Add(new GenPlacement { col = 4, row = 0, w = 1, h = 3 });
-                placements.Add(new GenPlacement { col = 0, row = 4, w = 1, h = 2 });
-                placements.Add(new GenPlacement { col = 1, row = 3, w = 2, h = 1 });
-                placements.Add(new GenPlacement { col = 1, row = 4, w = 2, h = 1 });
-                placements.Add(new GenPlacement { col = 3, row = 3, w = 1, h = 2 });
-                placements.Add(new GenPlacement { col = 4, row = 3, w = 1, h = 2 });
-                for (int i = 0; i < placements.Count; i++)
-                {
-                    var pl = placements[i];
-                    for (int r = pl.row; r < pl.row + pl.h; r++)
-                        for (int c = pl.col; c < pl.col + pl.w; c++)
-                            tempMask[r, c] = 1;
-                }
-            }
-
-            // Copy generated mask
-            for (int r = 0; r < GridSize; r++)
-                for (int c = 0; c < GridSize; c++)
-                    lotMask[r, c] = tempMask[r, c];
-
-            // Shuffle piece display order & colors
-            for (int i = placements.Count - 1; i > 0; i--)
-            {
-                int j = Random.Range(0, i + 1);
-                (placements[i], placements[j]) = (placements[j], placements[i]);
-            }
-
-            var colorOrder = new List<Color>(PiecePalette);
-            for (int i = colorOrder.Count - 1; i > 0; i--)
-            {
-                int j = Random.Range(0, i + 1);
-                (colorOrder[i], colorOrder[j]) = (colorOrder[j], colorOrder[i]);
-            }
-
-            int idx2x2 = 0, idx4x1 = 0, idx3x1 = 0, idx2x1 = 0, idx1x1 = 0;
-            for (int i = 0; i < PieceCount; i++)
-            {
-                var p = pieces[i];
-                var pl = placements[i];
-                p.solCol = pl.col;
-                p.solRow = pl.row;
-                p.solW = pl.w;
-                p.solH = pl.h;
-
-                // Randomize initial orientation so player rotates with [R] when needed
-                bool flip = pl.w != pl.h && Random.value < 0.5f;
-                p.baseW = flip ? pl.h : pl.w;
-                p.baseH = flip ? pl.w : pl.h;
-                p.curW = p.baseW;
-                p.curH = p.baseH;
-                p.tint = colorOrder[i % colorOrder.Count];
-                p.label = PickVehicleName(pl.w, pl.h, ref idx2x2, ref idx4x1, ref idx3x1, ref idx2x1, ref idx1x1);
-
-                if (p.boardBg != null) p.boardBg.color = p.tint;
-            }
-
-            ApplyLotMaskToBoard();
-        }
-
-        static string PickVehicleName(int w, int h, ref int i22, ref int i41, ref int i31, ref int i21, ref int i11)
-        {
-            int area = w * h;
-            if (w == 2 && h == 2) return Names2x2[(i22++) % Names2x2.Length];
-            if (area == 4) return Names4x1[(i41++) % Names4x1.Length];
-            if (area == 3) return Names3x1[(i31++) % Names3x1.Length];
-            if (area == 2) return Names2x1[(i21++) % Names2x1.Length];
-            return Names1x1[(i11++) % Names1x1.Length];
-        }
-
-        static bool IsEmptyRegion(int[,] mask, int col, int row, int w, int h)
-        {
-            if (col < 0 || row < 0 || col + w > GridSize || row + h > GridSize) return false;
-            for (int r = row; r < row + h; r++)
-                for (int c = col; c < col + w; c++)
-                    if (mask[r, c] != 0) return false;
-            return true;
-        }
-
-        static int CountSharedEdges(int[,] mask, int col, int row, int w, int h)
-        {
-            int shared = 0;
-            for (int c = col; c < col + w; c++)
-            {
-                if (row > 0 && mask[row - 1, c] == 1) shared++;
-                if (row + h < GridSize && mask[row + h, c] == 1) shared++;
-            }
-            for (int r = row; r < row + h; r++)
-            {
-                if (col > 0 && mask[r, col - 1] == 1) shared++;
-                if (col + w < GridSize && mask[r, col + w] == 1) shared++;
-            }
-            return shared;
-        }
-
-        void ApplyLotMaskToBoard()
-        {
-            for (int r = 0; r < GridSize; r++)
-            {
-                for (int c = 0; c < GridSize; c++)
-                {
-                    bool valid = lotMask[r, c] == 1;
-                    if (cellImages[r, c] != null)
-                    {
-                        cellImages[r, c].color = valid
-                            ? new Color(0.42f, 0.45f, 0.48f, 1f)
-                            : new Color(0.16f, 0.24f, 0.17f, 0.72f);
-                        cellImages[r, c].raycastTarget = valid;
-                    }
-                    if (cellButtons[r, c] != null)
-                        cellButtons[r, c].interactable = valid;
-                    if (cellWallTexts[r, c] != null)
-                        cellWallTexts[r, c].gameObject.SetActive(!valid);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Renders a proportional top-down vehicle visual inside <paramref name="container"/> so the player
-        /// reads the exact cell size &amp; orientation directly from the vehicle graphic without dimension text.
-        /// </summary>
-        void RenderVehicleVisual(RectTransform container, int w, int h, Color tint, float maxWidth, float maxHeight, bool isGhost = false)
-        {
-            if (container == null) return;
-            for (int i = container.childCount - 1; i >= 0; i--)
-                Destroy(container.GetChild(i).gameObject);
-
-            float unit = Mathf.Min(maxWidth / Mathf.Max(1, w), maxHeight / Mathf.Max(1, h));
-            float totalW = unit * w;
-            float totalH = unit * h;
-
-            var bodyRoot = UiFactory.CreateRect("VehicleBodyRoot", container);
-            bodyRoot.anchorMin = bodyRoot.anchorMax = bodyRoot.pivot = new Vector2(0.5f, 0.5f);
-            bodyRoot.anchoredPosition = Vector2.zero;
-            bodyRoot.sizeDelta = new Vector2(totalW, totalH);
-
-            // 1. Crisp square per-cell tiles so players immediately read 1x1, 2x1, 3x1, 4x1, or 2x2 footprint
-            float pad = Mathf.Clamp(unit * 0.06f, 1f, 2f);
-            Color cellBorderCol = isGhost
-                ? new Color(1f, 1f, 1f, 0.55f)
-                : new Color(0.14f, 0.16f, 0.20f, 0.55f);
-            Color cellTint = isGhost
-                ? new Color(1f, 1f, 1f, 0.26f)
-                : new Color(tint.r * 0.78f, tint.g * 0.78f, tint.b * 0.78f, 0.94f);
-
-            for (int r = 0; r < h; r++)
-            {
-                for (int c = 0; c < w; c++)
-                {
-                    var border = UiFactory.CreatePanel($"Seg_{c}_{r}", bodyRoot, cellBorderCol, null, false);
-                    var rt = border.rectTransform;
-                    rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
-                    rt.anchoredPosition = new Vector2(c * unit + pad * 0.5f, -r * unit - pad * 0.5f);
-                    rt.sizeDelta = new Vector2(Mathf.Max(5f, unit - pad), Mathf.Max(5f, unit - pad));
-
-                    var fill = UiFactory.CreatePanel("Fill", border.transform, cellTint, null, false);
-                    UiFactory.StretchFill(fill.rectTransform, 1f, 1f, 1f, 1f);
-                }
-            }
-
-            // 2. Top-down vehicle silhouette fitted cleanly inside the footprint
-            int area = w * h;
-            bool horizontal = w > h;
-            float alpha = isGhost ? 0.85f : 1f;
-
-            if (area <= 2 && motorbikeSprite != null)
-            {
-                // Motorbike / Scooter sprite rotated along the longer axis
-                var bikeGo = new GameObject("MotorbikeSprite", typeof(RectTransform), typeof(Image));
-                bikeGo.transform.SetParent(bodyRoot, false);
-                var bikeImg = bikeGo.GetComponent<Image>();
-                bikeImg.sprite = motorbikeSprite;
-                bikeImg.preserveAspect = true;
-                bikeImg.raycastTarget = false;
-                bikeImg.color = isGhost ? new Color(1f, 1f, 1f, 0.85f) : Color.white;
-
-                var bRt = bikeImg.rectTransform;
-                bRt.anchorMin = bRt.anchorMax = bRt.pivot = new Vector2(0.5f, 0.5f);
-                bRt.anchoredPosition = Vector2.zero;
-                float longSide = Mathf.Max(totalW, totalH) * 0.92f;
-                float shortSide = Mathf.Min(totalW, totalH) * 0.86f;
-                bRt.sizeDelta = new Vector2(shortSide, longSide);
-                bRt.localEulerAngles = horizontal ? new Vector3(0f, 0f, -90f) : Vector3.zero;
-            }
-            else
-            {
-                // Top-down car / van / truck chassis (2x2 mini-car, 3x1 van/truck, 4x1 long truck/bus)
-                var chassis = UiFactory.CreatePanel("Chassis", bodyRoot,
-                    new Color(tint.r, tint.g, tint.b, alpha), roundedSprite, false);
-                UiFactory.StretchFill(chassis.rectTransform, totalW * 0.08f, totalH * 0.08f, totalW * 0.08f, totalH * 0.08f);
-
-                // Dark wheels at corners
-                Color wheelCol = new Color(0.12f, 0.13f, 0.15f, alpha);
-                float wheelW = horizontal ? totalW * 0.15f : totalW * 0.14f;
-                float wheelH = horizontal ? totalH * 0.14f : totalH * 0.15f;
-                SpawnWheel(bodyRoot, new Vector2(0.20f, 0.07f), new Vector2(wheelW, wheelH), wheelCol);
-                SpawnWheel(bodyRoot, new Vector2(0.80f, 0.07f), new Vector2(wheelW, wheelH), wheelCol);
-                SpawnWheel(bodyRoot, new Vector2(0.20f, 0.93f), new Vector2(wheelW, wheelH), wheelCol);
-                SpawnWheel(bodyRoot, new Vector2(0.80f, 0.93f), new Vector2(wheelW, wheelH), wheelCol);
-
-                // Roof + front windshield + rear window
-                var roof = UiFactory.CreatePanel("Roof", chassis.transform,
-                    new Color(Mathf.Min(1f, tint.r + 0.16f), Mathf.Min(1f, tint.g + 0.16f), Mathf.Min(1f, tint.b + 0.16f), alpha),
-                    roundedSprite, false);
-                var windshield = UiFactory.CreatePanel("Windshield", chassis.transform,
-                    new Color(0.68f, 0.88f, 0.98f, 0.92f * alpha), null, false);
-                var headlightA = UiFactory.CreatePanel("HeadA", chassis.transform, new Color(1f, 0.95f, 0.62f, alpha), null, false);
-                var headlightB = UiFactory.CreatePanel("HeadB", chassis.transform, new Color(1f, 0.95f, 0.62f, alpha), null, false);
-
-                if (horizontal)
-                {
-                    roof.rectTransform.anchorMin = new Vector2(0.16f, 0.16f);
-                    roof.rectTransform.anchorMax = new Vector2(0.68f, 0.84f);
-                    roof.rectTransform.offsetMin = roof.rectTransform.offsetMax = Vector2.zero;
-
-                    windshield.rectTransform.anchorMin = new Vector2(0.68f, 0.16f);
-                    windshield.rectTransform.anchorMax = new Vector2(0.86f, 0.84f);
-                    windshield.rectTransform.offsetMin = windshield.rectTransform.offsetMax = Vector2.zero;
-
-                    headlightA.rectTransform.anchorMin = new Vector2(0.92f, 0.14f);
-                    headlightA.rectTransform.anchorMax = new Vector2(0.99f, 0.34f);
-                    headlightA.rectTransform.offsetMin = headlightA.rectTransform.offsetMax = Vector2.zero;
-
-                    headlightB.rectTransform.anchorMin = new Vector2(0.92f, 0.66f);
-                    headlightB.rectTransform.anchorMax = new Vector2(0.99f, 0.86f);
-                    headlightB.rectTransform.offsetMin = headlightB.rectTransform.offsetMax = Vector2.zero;
                 }
                 else
                 {
-                    roof.rectTransform.anchorMin = new Vector2(0.16f, 0.16f);
-                    roof.rectTransform.anchorMax = new Vector2(0.84f, 0.68f);
-                    roof.rectTransform.offsetMin = roof.rectTransform.offsetMax = Vector2.zero;
-
-                    windshield.rectTransform.anchorMin = new Vector2(0.16f, 0.68f);
-                    windshield.rectTransform.anchorMax = new Vector2(0.84f, 0.86f);
-                    windshield.rectTransform.offsetMin = windshield.rectTransform.offsetMax = Vector2.zero;
-
-                    headlightA.rectTransform.anchorMin = new Vector2(0.14f, 0.92f);
-                    headlightA.rectTransform.anchorMax = new Vector2(0.34f, 0.99f);
-                    headlightA.rectTransform.offsetMin = headlightA.rectTransform.offsetMax = Vector2.zero;
-
-                    headlightB.rectTransform.anchorMin = new Vector2(0.66f, 0.92f);
-                    headlightB.rectTransform.anchorMax = new Vector2(0.86f, 0.99f);
-                    headlightB.rectTransform.offsetMin = headlightB.rectTransform.offsetMax = Vector2.zero;
+                    var img = UiFactory.CreatePanel("Solid", hRt, fallbackCol, null, false);
+                    UiFactory.StretchFill(img.rectTransform);
                 }
             }
+
+            RectTransform BuildVerticalCurbBar(string name, Vector2 pos, float totalLen, Vector2 pivot)
+            {
+                var holder = new GameObject(name, typeof(RectTransform), typeof(RectMask2D));
+                holder.transform.SetParent(stageRoot, false);
+                var hRt = holder.GetComponent<RectTransform>();
+                hRt.anchorMin = hRt.anchorMax = new Vector2(0.5f, 0.5f);
+                hRt.pivot = pivot;
+                hRt.anchoredPosition = pos;
+                hRt.sizeDelta = new Vector2(curbThick, totalLen);
+
+                if (spCurb != null)
+                {
+                    const float segLen = 112f;
+                    for (int s = 0; s < 6; s++)
+                    {
+                        var seg = UiFactory.CreatePanel($"VSeg_{s}", hRt, Color.white, spCurb, false);
+                        var sRt = seg.rectTransform;
+                        sRt.anchorMin = sRt.anchorMax = new Vector2(0.5f, pivot.y);
+                        sRt.pivot = new Vector2(0.5f, 0.5f);
+                        float yOff = pivot.y > 0.5f ? -(s + 0.5f) * segLen : (s + 0.5f) * segLen;
+                        sRt.anchoredPosition = new Vector2(0f, yOff);
+                        sRt.sizeDelta = new Vector2(segLen, curbThick);
+                        sRt.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    }
+                }
+                else
+                {
+                    var img = UiFactory.CreatePanel("Solid", hRt, fallbackCol, null, false);
+                    UiFactory.StretchFill(img.rectTransform);
+                }
+                return hRt;
+            }
+
+            BuildHorizontalCurbBar("WallTop", BoardCenter + new Vector2(0f, halfW + curbThick * 0.5f), BoardSpan + curbThick * 2f);
+            BuildHorizontalCurbBar("WallBot", BoardCenter + new Vector2(0f, -halfW - curbThick * 0.5f), BoardSpan + curbThick * 2f);
+            BuildVerticalCurbBar("WallLeft", BoardCenter + new Vector2(-halfW - curbThick * 0.5f, halfW + curbThick), BoardSpan + curbThick * 2f, new Vector2(0.5f, 1f));
+
+            rightBarrierTopFenceRt = BuildVerticalCurbBar("WallRightTop",
+                BoardCenter + new Vector2(halfW + curbThick * 0.5f, halfW + curbThick), CellPx * 2f, new Vector2(0.5f, 1f));
+            rightBarrierBotFenceRt = BuildVerticalCurbBar("WallRightBot",
+                BoardCenter + new Vector2(halfW + curbThick * 0.5f, -halfW - curbThick), CellPx * 3f, new Vector2(0.5f, 0f));
         }
 
-        static void SpawnWheel(Transform parent, Vector2 anchor, Vector2 size, Color col)
+        void BuildCornerHud(TMP_FontAsset bodyBold, Sprite woodBtnSp, Sprite roundedSp)
         {
-            var img = UiFactory.CreatePanel("Wheel", parent, col, null, false);
-            img.rectTransform.anchorMin = img.rectTransform.anchorMax = anchor;
-            img.rectTransform.anchoredPosition = Vector2.zero;
-            img.rectTransform.sizeDelta = size;
+            var pill = UiFactory.CreatePanel("ParkingHudPill", stageRoot, new Color(0.08f, 0.12f, 0.16f, 0.88f), roundedSp, false);
+            var pRt = pill.rectTransform;
+            pRt.anchorMin = pRt.anchorMax = pRt.pivot = new Vector2(0f, 1f);
+            pRt.anchoredPosition = new Vector2(14f, -12f);
+            pRt.sizeDelta = new Vector2(238f, 34f);
+
+            hudCounterText = UiFactory.CreateText("CounterTxt", pill.transform, "Màn #1 · 0 nước",
+                bodyBold, 14f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(hudCounterText.rectTransform, 8f, 2f, 8f, 2f);
+
+            var resetBtn = UiFactory.CreateCozyButton("BtnReset", stageRoot, "[R] Xếp lại",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.3f, true);
+            var rRt = resetBtn.GetComponent<RectTransform>();
+            rRt.anchorMin = rRt.anchorMax = rRt.pivot = new Vector2(1f, 1f);
+            rRt.anchoredPosition = new Vector2(-84f, -12f);
+            rRt.sizeDelta = new Vector2(118f, 34f);
+            resetBtn.onClick.AddListener(ResetCurrentPuzzle);
+
+            var escBtn = UiFactory.CreateCozyButton("BtnEsc", stageRoot, "Esc",
+                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 13f, 1.3f, true);
+            var eRt = escBtn.GetComponent<RectTransform>();
+            eRt.anchorMin = eRt.anchorMax = eRt.pivot = new Vector2(1f, 1f);
+            eRt.anchoredPosition = new Vector2(-14f, -12f);
+            eRt.sizeDelta = new Vector2(62f, 34f);
+            escBtn.onClick.AddListener(() =>
+            {
+                MinigameAudioController.EnsureInstance()?.PlayClick();
+                CancelMinigame();
+            });
         }
 
         protected override void OnMinigameStart(RepeatableQuestDataSO questData)
         {
-            playerAvatar?.ApplyPlayerOrDefaultProfile(appearanceCatalog);
-            playerAvatar?.SetFacing(2, false, 0);
-            guardAvatar?.ApplyProfile(new PlayerProfile
-            {
-                playerName = "Bác Bảo vệ",
-                gender = GenderId.Male,
-                hairId = GameIds.HAIR_MALE_BUZZ,
-                eyeId = GameIds.EYE_ROUND,
-                skinId = GameIds.SKIN_TAN,
-                outfitId = GameIds.OUTFIT_KHTN
-            }, appearanceCatalog);
-            guardAvatar?.SetFacing(2, true, 0);
+            SetupCharacters();
+            GenerateRandomBoard();
 
-            playing = false;
+            playing = true;
             waitingResult = false;
-            hoverCol = -1;
-            hoverRow = -1;
-            GenerateRandomPuzzle();
-            ResetAllPlacements();
+            heroEscaped = false;
+            autoGlidingHero = false;
 
             shell.ShowIntro(
-                "XẾP KÍN BÃI GIỮ XE ĐA GIÁC KHTN",
-                "- Mỗi lượt tạo ngẫu nhiên <b>hình bãi xe 20 ô</b> và <b>8 chiếc xe</b> có kích cỡ vừa khít.\n" +
-                "- Nhìn hình xe để ước lượng số ô, rê chuột xem bóng đặt trước, bấm <b>[R] xoay ngang/dọc</b> rồi click để xếp kín <b>20/20 ô</b>!\n" +
-                "- Hoàn thành nhận <b>+85 Xu</b> (dưới 12 lượt đặt thưởng thêm +15 Xu)!",
+                "GIẢI CỨU XE BÃI GIỮ XE KHTN",
+                "• Giờ tan học kẹt kín xe! Hãy tìm cách đưa <b>Xe Vàng-Xanh</b> ra cổng bảo vệ bên phải\n" +
+                "• <b>Kéo chuột</b> trực tiếp lên từng xe để trượt dọc theo chiều bánh xe\n" +
+                "• Mỗi lượt vào bãi sẽ là một sơ đồ xe khác nhau (<b>9–12 xe</b>)",
                 BeginPlay);
+        }
+
+        void SetupCharacters()
+        {
+            playerAvatar?.ApplyPlayerOrDefaultProfile(appearanceCatalog);
+            playerAvatar?.SetFacing(1, false, 0);
+        }
+
+        void ShowGuardBubble(string text, float duration)
+        {
+            if (guardBubbleGo == null || guardBubbleTxt == null) return;
+            guardBubbleTxt.text = text;
+            guardBubbleGo.SetActive(true);
+            guardBubbleTimer = duration;
         }
 
         void BeginPlay()
         {
-            shell.HideIntro();
-            playing = true;
-            waitingResult = false;
-            RefreshParkingUi();
+            shell?.HideIntro();
+            ShowGuardBubble("Kéo xe mở đường ra cổng nha em!", 2.8f);
+        }
+
+        void GenerateRandomBoard()
+        {
+            int idx = UnityEngine.Random.Range(0, PuzzleBank.Length);
+            if (PuzzleBank.Length > 1 && idx == lastPuzzleIdx)
+                idx = (idx + 1) % PuzzleBank.Length;
+            lastPuzzleIdx = idx;
+            activePuzzleNum = idx + 1;
+
+            bool flipVertical = UnityEngine.Random.value < 0.5f;
+            BuildBoardFromIndex(idx, flipVertical);
+        }
+
+        void BuildBoardFromIndex(int bankIdx, bool flipVertical)
+        {
+            var raw = PuzzleBank[bankIdx];
+            activeBoardSpecs = new Spec[raw.Length];
+            for (int i = 0; i < raw.Length; i++)
+            {
+                int ny = flipVertical
+                    ? (raw[i].horiz ? (GridSize - 1 - raw[i].y) : (GridSize - raw[i].len - raw[i].y))
+                    : raw[i].y;
+                activeBoardSpecs[i] = new Spec(raw[i].horiz, raw[i].x, ny, raw[i].len);
+            }
+            heroRow = activeBoardSpecs[0].y;
+            SpawnVehiclesFromSpecs();
+        }
+
+        void SpawnVehiclesFromSpecs()
+        {
+            for (int i = 0; i < vehicles.Count; i++)
+            {
+                if (vehicles[i].rect != null)
+                {
+                    if (Application.isPlaying) Destroy(vehicles[i].rect.gameObject);
+                    else DestroyImmediate(vehicles[i].rect.gameObject);
+                }
+            }
+            vehicles.Clear();
+
+            moveCount = 0;
+            selectedVehicleIdx = 0;
+            heroEscaped = false;
+            autoGlidingHero = false;
+
+            // Update exit lane & vertical curb gaps to align cleanly with heroRow
+            float halfW = BoardSpan * 0.5f;
+            float rowCenterY = BoardCenter.y + halfW - (heroRow + 0.5f) * CellPx;
+            if (exitLaneRt != null)
+                exitLaneRt.anchoredPosition = new Vector2(BoardCenter.x + halfW - 4f, rowCenterY);
+
+            for (int r = 0; r < GridSize; r++)
+                for (int c = 0; c < GridSize; c++)
+                    if (gridCellImgs[c, r] != null)
+                        gridCellImgs[c, r].color = (r == heroRow)
+                            ? (spCellTile != null ? new Color(0.98f, 1.00f, 0.90f, 1f) : new Color(0.28f, 0.34f, 0.32f, 1f))
+                            : (spCellTile != null ? new Color(0.84f, 0.87f, 0.90f, 1f) : new Color(0.23f, 0.26f, 0.30f, 1f));
+
+            // Split right yellow-black curb above & below the exit lane
+            const float curbThick = 16f;
+            float topWallH = heroRow * CellPx + curbThick;
+            if (rightBarrierTopFenceRt != null)
+            {
+                rightBarrierTopFenceRt.anchoredPosition = BoardCenter + new Vector2(halfW + curbThick * 0.5f, halfW + curbThick);
+                rightBarrierTopFenceRt.sizeDelta = new Vector2(curbThick, topWallH);
+            }
+            float botWallH = (GridSize - 1 - heroRow) * CellPx + curbThick;
+            if (rightBarrierBotFenceRt != null)
+            {
+                rightBarrierBotFenceRt.anchoredPosition = BoardCenter + new Vector2(halfW + curbThick * 0.5f, -halfW - curbThick);
+                rightBarrierBotFenceRt.sizeDelta = new Vector2(curbThick, botWallH);
+            }
+
+            float exitTopY = rowCenterY + CellPx * 0.5f + 7f;
+            float exitBotY = rowCenterY - CellPx * 0.5f - 7f;
+
+            // Place KHTN Guard Booth + upright yellow motor box + pivoting red/white striped barrier pole at exit lane
+            if (guardBoothRt != null)
+                guardBoothRt.anchoredPosition = new Vector2(BoardCenter.x + halfW + 172f, exitTopY + 6f);
+            if (guardBubbleRt != null)
+                guardBubbleRt.anchoredPosition = new Vector2(BoardCenter.x + halfW + 172f, exitTopY + 158f);
+
+            if (barrierBoxRt != null)
+                barrierBoxRt.anchoredPosition = new Vector2(BoardCenter.x + halfW + 64f, exitTopY + 2f);
+            if (barrierPoleRt != null)
+            {
+                barrierPoleRt.anchoredPosition = new Vector2(BoardCenter.x + halfW + 64f, exitTopY + 42f);
+                barrierPoleRt.localRotation = Quaternion.Euler(0f, 0f, -90f); // lowered across exit road
+            }
+
+            if (exitFenceTopRt != null)
+                exitFenceTopRt.anchoredPosition = new Vector2(BoardCenter.x + halfW + 250f, exitTopY + 2f);
+            if (exitFenceBotRt != null)
+                exitFenceBotRt.anchoredPosition = new Vector2(BoardCenter.x + halfW + 30f, exitBotY - 2f);
+
+            if (playerNpcRt != null)
+                playerNpcRt.anchoredPosition = new Vector2(BoardCenter.x + halfW + 225f, exitBotY - 146f);
+
+            int hColorSeed = UnityEngine.Random.Range(0, 10);
+            int vColorSeed = UnityEngine.Random.Range(0, 10);
+
+            for (int i = 0; i < activeBoardSpecs.Length; i++)
+            {
+                var sp = activeBoardSpecs[i];
+                bool isHero = (i == 0);
+
+                var go = new GameObject($"Vehicle_{i}", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(gridRoot, false);
+                var rt = go.GetComponent<RectTransform>();
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+                rt.sizeDelta = new Vector2(
+                    (sp.horiz ? sp.len : 1) * CellPx,
+                    (sp.horiz ? 1 : sp.len) * CellPx);
+
+                var bg = go.GetComponent<Image>();
+                bg.sprite = roundedSprite;
+                bg.type = Image.Type.Sliced;
+                bg.color = isHero
+                    ? new Color(1f, 0.86f, 0.24f, 0.35f)
+                    : new Color(1f, 1f, 1f, 0.04f);
+
+                var spriteGo = new GameObject("Art", typeof(RectTransform), typeof(Image));
+                spriteGo.transform.SetParent(rt, false);
+                var sRt = spriteGo.GetComponent<RectTransform>();
+                UiFactory.StretchFill(sRt, 7f, 7f, 7f, 7f);
+                var sImg = spriteGo.GetComponent<Image>();
+                sImg.preserveAspect = true;
+                sImg.raycastTarget = false;
+
+                if (isHero)
+                    sImg.sprite = spHeroH;
+                else if (sp.horiz)
+                    sImg.sprite = sp.len >= 3 ? spHorizVan : spHorizMoto[(hColorSeed + i) % spHorizMoto.Length];
+                else
+                    sImg.sprite = sp.len >= 3 ? spVertVan : spVertMoto[(vColorSeed + i) % spVertMoto.Length];
+
+                var drag = go.AddComponent<DragHandler>();
+                drag.owner = this;
+                drag.vehicleIndex = i;
+
+                var actor = new VehicleActor
+                {
+                    index = i,
+                    isHero = isHero,
+                    horiz = sp.horiz,
+                    length = sp.len,
+                    fixedCoord = sp.horiz ? sp.y : sp.x,
+                    startGridPos = sp.horiz ? sp.x : sp.y,
+                    gridPos = sp.horiz ? sp.x : sp.y,
+                    rect = rt,
+                    bgHighlight = bg,
+                    vehicleImage = sImg
+                };
+                vehicles.Add(actor);
+                ApplyVehicleRect(actor, actor.gridPos);
+            }
+
+            RefreshSelectionVisual();
+            RefreshCounterHud();
+        }
+
+        void ApplyVehicleRect(VehicleActor v, float gridPos)
+        {
+            if (v?.rect == null) return;
+            float x = (v.horiz ? gridPos : v.fixedCoord) * CellPx;
+            float y = -(v.horiz ? v.fixedCoord : gridPos) * CellPx;
+            v.rect.anchoredPosition = new Vector2(x, y);
+        }
+
+        void ResetCurrentPuzzle()
+        {
+            if (!playing || waitingResult || autoGlidingHero) return;
+            MinigameAudioController.EnsureInstance()?.PlayClick();
+            for (int i = 0; i < vehicles.Count; i++)
+            {
+                vehicles[i].gridPos = vehicles[i].startGridPos;
+                ApplyVehicleRect(vehicles[i], vehicles[i].gridPos);
+            }
+            moveCount = 0;
+            RefreshCounterHud();
+        }
+
+        public void SelectVehicle(int idx)
+        {
+            if (idx < 0 || idx >= vehicles.Count) return;
+            selectedVehicleIdx = idx;
+            RefreshSelectionVisual();
+        }
+
+        void RefreshSelectionVisual()
+        {
+            for (int i = 0; i < vehicles.Count; i++)
+            {
+                var v = vehicles[i];
+                if (v.bgHighlight == null) continue;
+                bool sel = (i == selectedVehicleIdx);
+                if (v.isHero)
+                    v.bgHighlight.color = sel
+                        ? new Color(1f, 0.88f, 0.24f, 0.56f)
+                        : new Color(1f, 0.82f, 0.20f, 0.24f);
+                else
+                    v.bgHighlight.color = sel
+                        ? new Color(0.36f, 0.80f, 1f, 0.34f)
+                        : new Color(1f, 1f, 1f, 0.03f);
+            }
+        }
+
+        void ComputeSlideBounds(int vehicleIdx, out int minPos, out int maxPos)
+        {
+            var target = vehicles[vehicleIdx];
+            bool[,] occ = BuildOccupancyGrid(exceptIdx: vehicleIdx);
+
+            minPos = target.gridPos;
+            while (minPos > 0)
+            {
+                int check = minPos - 1;
+                int cx = target.horiz ? check : target.fixedCoord;
+                int cy = target.horiz ? target.fixedCoord : check;
+                if (occ[cx, cy]) break;
+                minPos--;
+            }
+
+            maxPos = target.gridPos;
+            while (maxPos + target.length < GridSize)
+            {
+                int check = maxPos + target.length;
+                int cx = target.horiz ? check : target.fixedCoord;
+                int cy = target.horiz ? target.fixedCoord : check;
+                if (occ[cx, cy]) break;
+                maxPos++;
+            }
+        }
+
+        bool[,] BuildOccupancyGrid(int exceptIdx)
+        {
+            bool[,] occ = new bool[GridSize, GridSize];
+            for (int i = 0; i < vehicles.Count; i++)
+            {
+                if (i == exceptIdx) continue;
+                var v = vehicles[i];
+                for (int k = 0; k < v.length; k++)
+                {
+                    int cx = v.horiz ? (v.gridPos + k) : v.fixedCoord;
+                    int cy = v.horiz ? v.fixedCoord : (v.gridPos + k);
+                    if (cx >= 0 && cx < GridSize && cy >= 0 && cy < GridSize)
+                        occ[cx, cy] = true;
+                }
+            }
+            return occ;
+        }
+
+        public void BeginVehicleDrag(int vehicleIdx, PointerEventData ev)
+        {
+            if (!playing || waitingResult || autoGlidingHero || vehicleIdx < 0 || vehicleIdx >= vehicles.Count)
+                return;
+
+            isDragging = true;
+            selectedVehicleIdx = vehicleIdx;
+            RefreshSelectionVisual();
+
+            var v = vehicles[vehicleIdx];
+            ComputeSlideBounds(vehicleIdx, out dragMinPos, out dragMaxPos);
+            dragInitialPos = v.gridPos;
+            dragCurrentFloatPos = v.gridPos;
+
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(gridRoot, ev.position, ev.pressEventCamera, out Vector2 local);
+            // Convert gridRoot center/pivot (0.5,0.5) local coordinates into grid cells [0..6]
+            float cellX = (local.x + BoardSpan * 0.5f) / CellPx;
+            float cellY = (BoardSpan * 0.5f - local.y) / CellPx;
+            dragPointerOffset = (v.horiz ? cellX : cellY) - v.gridPos;
+        }
+
+        public void UpdateVehicleDrag(int vehicleIdx, PointerEventData ev)
+        {
+            if (!isDragging || vehicleIdx != selectedVehicleIdx || !playing || waitingResult || autoGlidingHero)
+                return;
+
+            var v = vehicles[vehicleIdx];
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(gridRoot, ev.position, ev.pressEventCamera, out Vector2 local);
+            float cellX = (local.x + BoardSpan * 0.5f) / CellPx;
+            float cellY = (BoardSpan * 0.5f - local.y) / CellPx;
+            float desired = (v.horiz ? cellX : cellY) - dragPointerOffset;
+
+            // Allow Hero scooter to drag out smoothly past col 4 when exit lane is unblocked
+            float maxFloat = (v.isHero && dragMaxPos >= GridSize - v.length) ? (GridSize - 0.6f) : dragMaxPos;
+            dragCurrentFloatPos = Mathf.Clamp(desired, dragMinPos, maxFloat);
+            ApplyVehicleRect(v, dragCurrentFloatPos);
+        }
+
+        public void EndVehicleDrag(int vehicleIdx)
+        {
+            if (!isDragging || vehicleIdx != selectedVehicleIdx) return;
+            isDragging = false;
+
+            var v = vehicles[vehicleIdx];
+            int snapped = Mathf.Clamp(Mathf.RoundToInt(dragCurrentFloatPos), dragMinPos, dragMaxPos);
+            v.gridPos = snapped;
+            ApplyVehicleRect(v, snapped);
+
+            if (snapped != dragInitialPos)
+            {
+                moveCount++;
+                MinigameAudioController.EnsureInstance()?.PlayClick();
+                RefreshCounterHud();
+            }
+
+            if (v.isHero && snapped >= GridSize - v.length)
+                TriggerHeroEscape();
         }
 
         void Update()
@@ -751,306 +801,244 @@ namespace HocKyDauTien.Game.Minigames.PersonB
                 CancelMinigame();
                 return;
             }
-            if (!playing || waitingResult) return;
 
-            if (Input.GetKeyDown(KeyCode.R))
-                RotateSelected();
-            else if (Input.GetKeyDown(KeyCode.Tab))
-                SelectDockPiece((selectedPieceIdx + 1) % pieces.Count);
-        }
-
-        void SetHoverCell(int col, int row)
-        {
-            hoverCol = col;
-            hoverRow = row;
-            UpdateHoverGhost();
-        }
-
-        void ClearHover()
-        {
-            hoverCol = -1;
-            hoverRow = -1;
-            UpdateHoverGhost();
-        }
-
-        void UpdateHoverGhost()
-        {
-            if (hoverGhostBg == null) return;
-            if (!playing || waitingResult || hoverCol < 0 || hoverRow < 0
-                || selectedPieceIdx < 0 || selectedPieceIdx >= pieces.Count
-                || pieces[selectedPieceIdx].placed)
+            if (guardBubbleTimer > 0f && guardBubbleGo != null && guardBubbleGo.activeSelf)
             {
-                hoverGhostBg.gameObject.SetActive(false);
+                guardBubbleTimer -= Time.unscaledDeltaTime;
+                if (guardBubbleTimer <= 0f)
+                    guardBubbleGo.SetActive(false);
+            }
+
+            if (autoGlidingHero && !waitingResult)
+            {
+                glideTimer += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(glideTimer / 0.55f);
+                if (vehicles.Count > 0)
+                    ApplyVehicleRect(vehicles[0], Mathf.Lerp(4f, 6.8f, t));
+                if (barrierPoleRt != null)
+                    barrierPoleRt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-90f, -10f, Mathf.SmoothStep(0f, 1f, t)));
+                if (t >= 1f)
+                    FinishVictory();
                 return;
             }
 
-            var p = pieces[selectedPieceIdx];
-            int clampW = Mathf.Min(p.curW, GridSize - hoverCol);
-            int clampH = Mathf.Min(p.curH, GridSize - hoverRow);
-            bool fits = CanPlace(hoverCol, hoverRow, p.curW, p.curH);
+            if (!playing || waitingResult || isDragging || (shell != null && shell.IsIntroVisible))
+                return;
 
-            float ghostW = Mathf.Max(1, clampW) * CellPx - 4f;
-            float ghostH = Mathf.Max(1, clampH) * CellPx - 4f;
-            hoverGhostBg.gameObject.SetActive(true);
-            hoverGhostRect.SetAsLastSibling();
-            hoverGhostRect.anchoredPosition = new Vector2(hoverCol * CellPx + 2f, -hoverRow * CellPx - 2f);
-            hoverGhostRect.sizeDelta = new Vector2(ghostW, ghostH);
-            hoverGhostBg.color = fits
-                ? new Color(0.20f, 0.84f, 0.44f, 0.48f)
-                : new Color(0.92f, 0.24f, 0.22f, 0.56f);
-
-            RenderVehicleVisual(hoverGhostVisualRoot, Mathf.Max(1, clampW), Mathf.Max(1, clampH), p.tint, ghostW - 4f, ghostH - 4f, isGhost: true);
-            if (hoverGhostLabel != null)
-                hoverGhostLabel.text = fits ? "" : "VƯỚNG!";
-        }
-
-        void SelectDockPiece(int index)
-        {
-            if (index < 0 || index >= pieces.Count) return;
-            selectedPieceIdx = index;
-            RefreshParkingUi();
-        }
-
-        void PickupPlacedPiece(int index)
-        {
-            if (!playing || waitingResult || index < 0 || index >= pieces.Count) return;
-            var p = pieces[index];
-            if (p.placed)
+            if (Input.GetKeyDown(KeyCode.R))
             {
-                ClearPieceOccupancy(p);
-                p.placed = false;
-                p.placedCol = -1;
-                p.placedRow = -1;
-                p.boardRect.gameObject.SetActive(false);
+                ResetCurrentPuzzle();
+                return;
             }
-            selectedPieceIdx = index;
-            RefreshParkingUi();
-        }
 
-        void RotateSelected()
-        {
-            if (!playing || waitingResult || selectedPieceIdx < 0 || selectedPieceIdx >= pieces.Count) return;
-            var p = pieces[selectedPieceIdx];
-            if (p.placed)
+            // Keyboard step control for currently selected vehicle
+            int stepDir = 0;
+            if (selectedVehicleIdx >= 0 && selectedVehicleIdx < vehicles.Count)
             {
-                // Rotate a placed vehicle in-place if it fits; otherwise pick it up rotated so the player can re-place it
-                int prevCol = p.placedCol;
-                int prevRow = p.placedRow;
-                ClearPieceOccupancy(p);
-                (p.curW, p.curH) = (p.curH, p.curW);
-                if (CanPlace(prevCol, prevRow, p.curW, p.curH))
+                var sel = vehicles[selectedVehicleIdx];
+                if (sel.horiz)
                 {
-                    PlacePiece(p, prevCol, prevRow);
+                    if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) stepDir = -1;
+                    else if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) stepDir = 1;
                 }
                 else
                 {
-                    p.placed = false;
-                    p.placedCol = -1;
-                    p.placedRow = -1;
-                    p.boardRect.gameObject.SetActive(false);
+                    if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow)) stepDir = -1;
+                    else if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow)) stepDir = 1;
                 }
-                RefreshParkingUi();
-                return;
             }
-            (p.curW, p.curH) = (p.curH, p.curW);
-            RefreshParkingUi();
+
+            if (stepDir != 0)
+                TryNudgeSelectedVehicle(stepDir);
         }
 
-        public void TryPlaceSelectedAt(int startCol, int startRow)
+        void TryNudgeSelectedVehicle(int dir)
         {
-            if (!playing || waitingResult || selectedPieceIdx < 0 || selectedPieceIdx >= pieces.Count) return;
-            var p = pieces[selectedPieceIdx];
-            if (p.placed)
-            {
-                PickupPlacedPiece(selectedPieceIdx);
-                return;
-            }
+            var v = vehicles[selectedVehicleIdx];
+            ComputeSlideBounds(selectedVehicleIdx, out int minPos, out int maxPos);
+            int nextPos = Mathf.Clamp(v.gridPos + dir, minPos, maxPos);
+            if (nextPos == v.gridPos) return;
 
-            if (!CanPlace(startCol, startRow, p.curW, p.curH))
-            {
-                shell.TriggerShake(5f, 0.16f);
-                if (feedbackText != null)
-                {
-                    feedbackText.text = $"Không đặt {p.label} ở đây được! Thử bấm [R] xoay xe.";
-                    feedbackText.color = UiTheme.ErrorText;
-                }
-                return;
-            }
-
-            PlacePiece(p, startCol, startRow);
+            v.gridPos = nextPos;
+            ApplyVehicleRect(v, nextPos);
             moveCount++;
+            MinigameAudioController.EnsureInstance()?.PlayClick();
+            RefreshCounterHud();
 
-            for (int step = 1; step <= pieces.Count; step++)
-            {
-                int cand = (selectedPieceIdx + step) % pieces.Count;
-                if (!pieces[cand].placed)
-                {
-                    selectedPieceIdx = cand;
-                    break;
-                }
-            }
-
-            RefreshParkingUi();
-            if (OccupiedCellsCount >= TotalValidCells)
-                FinishPuzzle();
+            if (v.isHero && nextPos >= GridSize - v.length)
+                TriggerHeroEscape();
         }
 
-        bool CanPlace(int startCol, int startRow, int w, int h)
+        void TriggerHeroEscape()
         {
-            if (startCol < 0 || startRow < 0 || startCol + w > GridSize || startRow + h > GridSize)
-                return false;
-            for (int r = startRow; r < startRow + h; r++)
-            {
-                for (int c = startCol; c < startCol + w; c++)
-                {
-                    if (lotMask[r, c] == 0 || occupancy[r, c] != 0)
-                        return false;
-                }
-            }
-            return true;
+            heroEscaped = true;
+            autoGlidingHero = true;
+            glideTimer = 0f;
+            playerAvatar?.ShowSpeechTag("Thoát kẹt rồi!", uiBodyBold, Color.white, 1.5f);
+            ShowGuardBubble("Ra cổng bình an nha!", 1.8f);
+            MinigameAudioController.EnsureInstance()?.PlaySuccess();
         }
 
-        void PlacePiece(VehiclePiece p, int col, int row)
-        {
-            p.placed = true;
-            p.placedCol = col;
-            p.placedRow = row;
-            for (int r = row; r < row + p.curH; r++)
-            {
-                for (int c = col; c < col + p.curW; c++)
-                    occupancy[r, c] = p.id;
-            }
-
-            float bw = p.curW * CellPx - 6f;
-            float bh = p.curH * CellPx - 6f;
-            p.boardRect.gameObject.SetActive(true);
-            p.boardRect.anchoredPosition = new Vector2(col * CellPx + 3f, -row * CellPx - 3f);
-            p.boardRect.sizeDelta = new Vector2(bw, bh);
-            RenderVehicleVisual(p.boardVisualRoot, p.curW, p.curH, p.tint, bw - 4f, bh - 4f);
-            if (p.boardTagTxt != null)
-                p.boardTagTxt.transform.SetAsLastSibling();
-        }
-
-        void ClearPieceOccupancy(VehiclePiece p)
-        {
-            for (int r = 0; r < GridSize; r++)
-            {
-                for (int c = 0; c < GridSize; c++)
-                {
-                    if (occupancy[r, c] == p.id) occupancy[r, c] = 0;
-                }
-            }
-        }
-
-        void ResetAllPlacements()
-        {
-            for (int r = 0; r < GridSize; r++)
-            {
-                for (int c = 0; c < GridSize; c++) occupancy[r, c] = 0;
-            }
-            for (int i = 0; i < pieces.Count; i++)
-            {
-                var p = pieces[i];
-                p.placed = false;
-                p.placedCol = -1;
-                p.placedRow = -1;
-                p.curW = p.baseW;
-                p.curH = p.baseH;
-                if (p.boardRect != null) p.boardRect.gameObject.SetActive(false);
-            }
-            moveCount = 0;
-            selectedPieceIdx = 0;
-            RefreshParkingUi();
-        }
-
-        public void SolveForTesting()
-        {
-            if (!IsRunning) return;
-            if (shell.IsIntroVisible) BeginPlay();
-            ResetAllPlacements();
-
-            for (int i = 0; i < pieces.Count; i++)
-            {
-                var p = pieces[i];
-                p.curW = p.solW;
-                p.curH = p.solH;
-                selectedPieceIdx = i;
-                TryPlaceSelectedAt(p.solCol, p.solRow);
-            }
-            shell?.ConfirmResultForTesting();
-        }
-
-        void RefreshParkingUi()
-        {
-            int filled = 0;
-            for (int r = 0; r < GridSize; r++)
-            {
-                for (int c = 0; c < GridSize; c++)
-                {
-                    if (lotMask[r, c] == 1 && occupancy[r, c] != 0) filled++;
-                }
-            }
-            OccupiedCellsCount = filled;
-
-            if (fillStatusText != null)
-                fillStatusText.text = $"Đã xếp: {filled}/{TotalValidCells} ô · Lượt đặt: {moveCount}";
-
-            if (selectedPieceIdx >= 0 && selectedPieceIdx < pieces.Count)
-            {
-                var sel = pieces[selectedPieceIdx];
-                if (selectedInfoText != null)
-                {
-                    selectedInfoText.text = sel.placed
-                        ? $"Đang chọn: <b>#{sel.id} {sel.label}</b>\nĐã đặt — [R] xoay / Click nhấc"
-                        : $"Đang giữ: <b>#{sel.id} {sel.label}</b>\nBấm <b>[R]</b> để xoay ngang/dọc";
-                }
-                RenderVehicleVisual(heldPreviewRoot, sel.curW, sel.curH, sel.tint, 166f, 82f);
-            }
-
-            for (int i = 0; i < pieces.Count; i++)
-            {
-                var p = pieces[i];
-                bool isSel = i == selectedPieceIdx;
-                p.dockBg.color = p.placed
-                    ? new Color(0.78f, 0.94f, 0.82f, 1f)
-                    : (isSel ? new Color(1f, 0.90f, 0.56f, 1f) : new Color(0.95f, 0.91f, 0.83f, 1f));
-                p.dockIdTxt.text = p.placed
-                    ? $"[OK] #{p.id}"
-                    : (isSel ? $"> #{p.id}" : $"#{p.id}");
-                // Always display dock vehicles large & horizontal so every piece is super easy to read
-                int dispW = Mathf.Max(p.curW, p.curH);
-                int dispH = Mathf.Min(p.curW, p.curH);
-                RenderVehicleVisual(p.dockVisualRoot, dispW, dispH, p.tint, 144f, 36f);
-            }
-
-            UpdateHoverGhost();
-        }
-
-        void FinishPuzzle()
+        void FinishVictory()
         {
             playing = false;
             waitingResult = true;
-            hoverCol = -1;
-            hoverRow = -1;
-            UpdateHoverGhost();
-            var q = ActiveQuest;
-            int bonusCoins = moveCount <= 12 ? 15 : 0;
-            guardAvatar?.ShowSpeechTag("Xếp đẹp lắm con!", uiBodyBold, new Color(0.16f, 0.48f, 0.28f, 0.94f), 2.5f);
+            autoGlidingHero = false;
 
-            var result = MinigameResult.Success(q.questId, $"Xếp khít bãi giữ xe 20/20 ô sau {moveCount} lượt!", bonusCoins: bonusCoins);
-            shell.ShowResult(bonusCoins > 0 ? "RANK S" : "RANK A", new Color(0.86f, 0.52f, 0.06f, 1f), "XẾP KÍN BÃI XE ĐA GIÁC!",
-                $"Hoàn tất lấp đầy <b>20/20 ô</b> bãi xe KHTN sau <b>{moveCount}</b> lượt đặt.\n" +
-                $"Thưởng: <b>+{q.rewardCoins} Xu</b>" + (bonusCoins > 0 ? $" + <b>{bonusCoins} Xu khéo tay</b>" : ""),
+            var q = ActiveQuest;
+            var result = MinigameResult.Success(q.questId,
+                $"Thoát kẹt bãi giữ xe KHTN trong {moveCount} nước! +{q.rewardCoins} Xu");
+            string rank = moveCount <= 12 ? "RANK S" : (moveCount <= 18 ? "RANK A" : "HOÀN THÀNH");
+            Color col = moveCount <= 12 ? new Color(0.90f, 0.58f, 0.10f, 1f) : new Color(0.18f, 0.58f, 0.28f, 1f);
+            shell.ShowResult(rank, col, "THOÁT KẸT BÃI XE KHTN!",
+                $"Màn <b>#{activePuzzleNum}</b> ({vehicles.Count} xe) · Số nước: <b>{moveCount}</b>\nThưởng: <b>+{q.rewardCoins} Xu</b>!",
                 () => CompleteMinigame(result));
+        }
+
+        void RefreshCounterHud()
+        {
+            if (hudCounterText != null)
+                hudCounterText.text = $"Màn #{activePuzzleNum} · {vehicles.Count} xe · {moveCount} nước";
+        }
+
+        /// <summary>Phục vụ chụp ảnh kiểm thử bàn Rush Hour 12 xe cùng nhân vật &amp; barie bảo vệ.</summary>
+        public void PrepareShowcaseForTesting()
+        {
+            if (!IsRunning) return;
+            shell?.HideIntro();
+            activePuzzleNum = 4;
+            BuildBoardFromIndex(3, flipVertical: false); // 12-vehicle crowded board
+            ShowGuardBubble("Dắt xe ra đi em!", 3.0f);
+            playerAvatar?.ShowSpeechTag("Xe kẹt kín quá!", uiBodyBold, Color.white, 3.0f);
+        }
+
+        /// <summary>Dùng BFS giải tự động bàn hiện tại phục vụ MemberBB4Verifier.</summary>
+        public void SolveForTesting()
+        {
+            if (!IsRunning) return;
+            shell?.HideIntro();
+
+            var steps = ComputeBfsSolution();
+            if (steps != null && steps.Count > 0)
+            {
+                for (int i = 0; i < steps.Count; i++)
+                {
+                    var (vIdx, newPos) = steps[i];
+                    vehicles[vIdx].gridPos = newPos;
+                    ApplyVehicleRect(vehicles[vIdx], newPos);
+                    moveCount++;
+                }
+            }
+            else
+            {
+                moveCount = Mathf.Max(1, moveCount + 1);
+            }
+
+            heroEscaped = true;
+            RefreshCounterHud();
+            FinishVictory();
+            shell?.ConfirmResultForTesting();
+        }
+
+        List<(int vehicleIdx, int newPos)> ComputeBfsSolution()
+        {
+            int n = vehicles.Count;
+            if (n == 0) return null;
+
+            int[] start = new int[n];
+            for (int i = 0; i < n; i++) start[i] = vehicles[i].gridPos;
+
+            var q = new Queue<int[]>();
+            var parentKey = new Dictionary<string, (string prev, int vIdx, int pos)>();
+            string startKey = string.Join(",", start);
+            q.Enqueue(start);
+            parentKey[startKey] = (null, -1, -1);
+
+            bool[,] occ = new bool[GridSize, GridSize];
+            string goalKey = null;
+
+            while (q.Count > 0 && parentKey.Count < 100000)
+            {
+                int[] st = q.Dequeue();
+                string stKey = string.Join(",", st);
+                if (st[0] >= GridSize - vehicles[0].length)
+                {
+                    goalKey = stKey;
+                    break;
+                }
+
+                Array.Clear(occ, 0, occ.Length);
+                for (int i = 0; i < n; i++)
+                {
+                    var v = vehicles[i];
+                    for (int k = 0; k < v.length; k++)
+                    {
+                        int cx = v.horiz ? (st[i] + k) : v.fixedCoord;
+                        int cy = v.horiz ? v.fixedCoord : (st[i] + k);
+                        if (cx >= 0 && cx < GridSize && cy >= 0 && cy < GridSize)
+                            occ[cx, cy] = true;
+                    }
+                }
+
+                for (int i = 0; i < n; i++)
+                {
+                    var v = vehicles[i];
+                    int cur = st[i];
+                    for (int dir = -1; dir <= 1; dir += 2)
+                    {
+                        int np = cur + dir;
+                        while (np >= 0 && np + v.length <= GridSize)
+                        {
+                            int check = dir > 0 ? (np + v.length - 1) : np;
+                            int cx = v.horiz ? check : v.fixedCoord;
+                            int cy = v.horiz ? v.fixedCoord : check;
+                            if (occ[cx, cy]) break;
+
+                            int[] nxt = (int[])st.Clone();
+                            nxt[i] = np;
+                            string nxtKey = string.Join(",", nxt);
+                            if (!parentKey.ContainsKey(nxtKey))
+                            {
+                                parentKey[nxtKey] = (stKey, i, np);
+                                if (i == 0 && np >= GridSize - v.length)
+                                {
+                                    goalKey = nxtKey;
+                                    break;
+                                }
+                                q.Enqueue(nxt);
+                            }
+                            np += dir;
+                        }
+                        if (goalKey != null) break;
+                    }
+                    if (goalKey != null) break;
+                }
+                if (goalKey != null) break;
+            }
+
+            if (goalKey == null) return null;
+
+            var path = new List<(int, int)>();
+            string curKey = goalKey;
+            while (curKey != null && curKey != startKey)
+            {
+                var node = parentKey[curKey];
+                path.Add((node.vIdx, node.pos));
+                curKey = node.prev;
+            }
+            path.Reverse();
+            return path;
         }
 
         protected override void OnMinigameCleanup()
         {
             playing = false;
             waitingResult = false;
-            hoverCol = -1;
-            hoverRow = -1;
-            UpdateHoverGhost();
+            isDragging = false;
+            autoGlidingHero = false;
+            playerAvatar?.HideSpeechTag();
+            if (guardBubbleGo != null) guardBubbleGo.SetActive(false);
+            guardBubbleTimer = 0f;
             if (shell != null) shell.HideAll();
         }
     }

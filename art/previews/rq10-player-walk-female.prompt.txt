@@ -1,0 +1,11 @@
+Target: d:\university\game-development\final-project\art\previews\rq10-player-walk-female.png (16:9, 2 rows x 4 columns on solid #FF00FF magenta)
+Runtime Targets (Minigames/SidewalkCafe/):
+- player-walk-2-f0..3.png (Row 1: female long dark brown hair)
+- player-walk-3-f0..3.png (Row 2: female shoulder-length bob hair)
+Reference to attach: art/previews/rq10-player-seated-sheet.png
+
+32-bit Hi-Bit Pixel Art chibi RPG character walking animation sprite sheet, strictly matching the exact art style, face, hair, colors, line thickness, and head-to-body proportions of the BOTTOM TWO female students in the attached reference sheet (rq10-player-seated-sheet.png).
+Strict 0-degree side-view facing RIGHT, arranged cleanly in an evenly spaced 2 rows x 4 columns grid (8 sprites total, generous padding, zero overlap) on a flat solid #FF00FF pure magenta background, crisp 1px dark ink outline, no ground shadows, no props, no text:
+- Row 1 (4-frame smooth walk cycle facing RIGHT — Frame 1: right foot forward step; Frame 2: mid-stride passing; Frame 3: left foot forward step; Frame 4: mid-stride passing): Female Vietnamese student with long dark brown hair, light-blue and white KHTN PE shirt, dark pants, white sneakers, empty hands swinging naturally.
+- Row 2 (same 4-frame smooth walk cycle facing RIGHT): Female Vietnamese student with shoulder-length dark brown bob hair, light-blue and white KHTN PE shirt, dark pants, white sneakers, empty hands swinging naturally.
+All 8 frames must have identical character height and flat aligned foot baseline.

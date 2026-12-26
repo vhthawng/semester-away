@@ -1,0 +1,10 @@
+Target: d:\university\game-development\final-project\art\previews\dorm-shophouse-backdrop.png (2048x1024, 16:9 on solid #FF00FF magenta)
+Runtime Target: d:\university\game-development\final-project\src\Assets\Game\Art\DormStreet\dorm-shophouse-row.png
+References to attach: art/previews/rq10-cafe-backdrop.png (and optionally src/Assets/Game/Art/DormStreet/dorm-building-hcmc.png)
+
+32-bit Hi-Bit Pixel Art (Octopath Traveler / Chrono Trigger SNES/GBA style, crisp 1px dark outlines, no blur, no text).
+Strictly 0-degree flat orthogonal front-view elevation of a connected row of 3 narrow 2-story Saigon/Thu Duc Vietnamese neighborhood shophouses matching the exact architectural style and pastel cream, warm ochre, and soft terracotta walls from the attached reference backdrop:
+- Ground floor: closed/half-open corrugated metal roll-up shutters, striped fabric shop awnings, small wooden doors, potted sidewalk plants along a flat straight horizontal base edge.
+- Second floor: French-style louvered wooden windows, small iron balconies, wall-mounted AC outdoor units, terracotta/corrugated roofs with clean roofline silhouette.
+- Bright neutral daytime lighting (matching DormStreet daytime map colors, no dark evening shadows, no glowing night lights).
+- Isolated completely on a flat solid #FF00FF pure magenta background (NO sky, NO sidewalk tiles, NO road, NO trees, NO people, NO cast ground shadows, NO text).

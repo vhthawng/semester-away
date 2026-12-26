@@ -1037,7 +1037,7 @@ namespace HocKyDauTien.Game.Editor
             root.SetActive(false);
         }
 
-        static void EnsureGymTextureImportSettings()
+        internal static void EnsureGymTextureImportSettings()
         {
             const string friendsDir = "Assets/Game/Resources/Minigames/Friends";
             if (Directory.Exists(friendsDir))
@@ -1162,6 +1162,75 @@ namespace HocKyDauTien.Game.Editor
                     string fileName = Path.GetFileName(assetPath);
                     if (!fileName.StartsWith("decor-") && !fileName.StartsWith("seated-back-"))
                         continue;
+                    var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                    if (imp == null) continue;
+                    bool changed = false;
+                    if (imp.textureType != TextureImporterType.Sprite) { imp.textureType = TextureImporterType.Sprite; changed = true; }
+                    if (imp.spriteImportMode != SpriteImportMode.Single) { imp.spriteImportMode = SpriteImportMode.Single; changed = true; }
+                    if (imp.filterMode != FilterMode.Point) { imp.filterMode = FilterMode.Point; changed = true; }
+                    if (imp.textureCompression != TextureImporterCompression.Uncompressed) { imp.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+                    if (imp.mipmapEnabled) { imp.mipmapEnabled = false; changed = true; }
+                    if (!imp.alphaIsTransparency) { imp.alphaIsTransparency = true; changed = true; }
+                    if (Mathf.Abs(imp.spritePixelsPerUnit - 48f) > 0.1f) { imp.spritePixelsPerUnit = 48f; changed = true; }
+                    if (imp.wrapMode != TextureWrapMode.Clamp) { imp.wrapMode = TextureWrapMode.Clamp; changed = true; }
+                    if (changed) imp.SaveAndReimport();
+                }
+            }
+
+            const string cafeDir = "Assets/Game/Resources/Minigames/SidewalkCafe";
+            if (Directory.Exists(cafeDir))
+            {
+                foreach (string file in Directory.GetFiles(cafeDir, "*.png"))
+                {
+                    string assetPath = file.Replace('\\', '/');
+                    var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                    if (imp == null) continue;
+                    bool isBackdrop = assetPath.EndsWith("cafe-backdrop.png") || assetPath.EndsWith("cafe-backdrop-day.png");
+                    bool isPropOrChar = !isBackdrop;
+                    bool changed = false;
+                    if (imp.textureType != TextureImporterType.Sprite) { imp.textureType = TextureImporterType.Sprite; changed = true; }
+                    if (imp.spriteImportMode != SpriteImportMode.Single) { imp.spriteImportMode = SpriteImportMode.Single; changed = true; }
+                    FilterMode desiredFilter = isBackdrop ? FilterMode.Bilinear : FilterMode.Point;
+                    if (imp.filterMode != desiredFilter) { imp.filterMode = desiredFilter; changed = true; }
+                    if (imp.textureCompression != TextureImporterCompression.Uncompressed) { imp.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+                    if (imp.mipmapEnabled) { imp.mipmapEnabled = false; changed = true; }
+                    if (!imp.alphaIsTransparency) { imp.alphaIsTransparency = true; changed = true; }
+                    if (Mathf.Abs(imp.spritePixelsPerUnit - 48f) > 0.1f) { imp.spritePixelsPerUnit = 48f; changed = true; }
+                    if (imp.wrapMode != TextureWrapMode.Clamp) { imp.wrapMode = TextureWrapMode.Clamp; changed = true; }
+                    if (isPropOrChar)
+                    {
+                        var settings = new TextureImporterSettings();
+                        imp.ReadTextureSettings(settings);
+                        Vector2 desiredPivot = new Vector2(0.5f, 0f);
+                        if (settings.spriteAlignment != (int)SpriteAlignment.Custom || (settings.spritePivot - desiredPivot).sqrMagnitude > 0.0001f)
+                        {
+                            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                            settings.spritePivot = desiredPivot;
+                            imp.SetTextureSettings(settings);
+                            changed = true;
+                        }
+                    }
+                    else
+                    {
+                        var settings = new TextureImporterSettings();
+                        imp.ReadTextureSettings(settings);
+                        if (settings.spriteAlignment != (int)SpriteAlignment.Center)
+                        {
+                            settings.spriteAlignment = (int)SpriteAlignment.Center;
+                            imp.SetTextureSettings(settings);
+                            changed = true;
+                        }
+                    }
+                    if (changed) imp.SaveAndReimport();
+                }
+            }
+
+            const string parkingDir = "Assets/Game/Resources/Minigames/Parking";
+            if (Directory.Exists(parkingDir))
+            {
+                foreach (string file in Directory.GetFiles(parkingDir, "*.png"))
+                {
+                    string assetPath = file.Replace('\\', '/');
                     var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
                     if (imp == null) continue;
                     bool changed = false;
@@ -1896,6 +1965,162 @@ namespace HocKyDauTien.Game.Editor
             Debug.Log("VERIFY_RQ02_RQ05_SCREENSHOTS_OK");
         }
 
+        public static void CaptureRq10AndRq12ScreenshotsBatch()
+        {
+            string outDir = @"C:\Users\Admin\.gemini\antigravity\brain\8cffa89e-64e0-4a87-a9ec-fd17cbe2f243\scratch";
+            Directory.CreateDirectory(outDir);
+
+            // Part A: Scene_Campus -> PersonBMinigameHub RQ-10 Cutscene & RQ-12 Rush Hour
+            EditorSceneManager.OpenScene(CampusScenePath, OpenSceneMode.Single);
+            EnsureGymTextureImportSettings();
+            var cam = Object.FindAnyObjectByType<Camera>();
+            var personBHub = Object.FindAnyObjectByType<PersonBMinigameHub>();
+            if (cam == null || personBHub == null)
+            {
+                Debug.LogError("MISSING_CAM_OR_HUB_FOR_RQ10_RQ12_SHOTS");
+                return;
+            }
+
+            // Force DefaultBubbleSprite initialization first
+            var rq10 = personBHub.ResolveMinigame(GameIds.RQ_10) as RQ10_StreetIcedTeaMinigame;
+            var rq12 = personBHub.ResolveMinigame(GameIds.RQ_12) as RQ12_ParkingLotPuzzleMinigame;
+            var hudCanvas = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)[0];
+            foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (c.GetComponentInChildren<MinigameStageShell>(true) != null)
+                {
+                    hudCanvas = c;
+                    break;
+                }
+            }
+            hudCanvas.enabled = true;
+            hudCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+            hudCanvas.worldCamera = cam;
+            hudCanvas.planeDistance = 1f;
+
+            void SyncAndRender(string fileName)
+            {
+                Canvas.ForceUpdateCanvases();
+                foreach (var sh in hudCanvas.GetComponentsInChildren<MinigameStageShell>(true))
+                    sh.SendMessage("FitCardToViewport", true, SendMessageOptions.DontRequireReceiver);
+                Canvas.ForceUpdateCanvases();
+                foreach (var t in hudCanvas.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    t.ForceMeshUpdate(true, true);
+                RenderCameraToPng(cam, 1440, 900, Path.Combine(outDir, fileName));
+            }
+
+            rq10.StartMinigame(RepeatableQuestCatalog.GetQuest(GameIds.RQ_10), _ => { });
+            rq10.PrepareShowcaseForTesting(forceNight: false);
+            SyncAndRender("verify_rq10_cutscene.png");
+            rq10.PrepareShowcaseForTesting(forceNight: true);
+            SyncAndRender("verify_rq10_cutscene_night.png");
+            rq10.CancelMinigame();
+
+            rq12.StartMinigame(RepeatableQuestCatalog.GetQuest(GameIds.RQ_12), _ => { });
+            rq12.PrepareShowcaseForTesting();
+            SyncAndRender("verify_rq12_parking.png");
+            rq12.CancelMinigame();
+
+            // Part B: Scene_DormStreet -> Upgraded Sidewalk Drink Stall Corner
+            EditorSceneManager.OpenScene("Assets/Game/Scenes/Scene_DormStreet.unity", OpenSceneMode.Single);
+            var dormCam = Object.FindAnyObjectByType<Camera>();
+            if (dormCam != null)
+            {
+                foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                    c.enabled = false;
+                dormCam.orthographicSize = 4.6f;
+                dormCam.transform.position = new Vector3(3.6f, 1.15f, -10f);
+                RenderCameraToPng(dormCam, 1440, 900, Path.Combine(outDir, "verify_dorm_drink_corner.png"));
+            }
+
+            Debug.Log("VERIFY_RQ10_RQ12_SCREENSHOTS_OK");
+        }
+
+        public static void CaptureCampusTreeAuditScreenshotsBatch()
+        {
+            HocKyDauTien.Game.Editor.CanteenAndFoliageSpriteImporter.ReimportAllFoliageTrees();
+            string outDir = @"C:\Users\Admin\.gemini\antigravity\brain\8cffa89e-64e0-4a87-a9ec-fd17cbe2f243\scratch";
+            Directory.CreateDirectory(outDir);
+
+            EditorSceneManager.OpenScene("Assets/Game/Scenes/Scene_Campus.unity", OpenSceneMode.Single);
+
+            // Simulate AmbientFoliage PlayMode frame-0 swap so screenshots verify true runtime pivots & Y-sorting
+            string[] prefixes = { "cay-hoa-do", "cay-tan-rong", "cay-than-cao", "cay-cau-canh", "bui-cay-tron" };
+            var frame0 = new System.Collections.Generic.Dictionary<string, Sprite>();
+            foreach (var pre in prefixes)
+            {
+                var sp = Resources.Load<Sprite>($"Foliage/Trees/{pre}-0");
+                frame0[pre] = sp;
+                if (sp != null)
+                    Debug.Log($"PIVOT_CHECK: {pre} pivot={sp.pivot} rect={sp.rect}");
+            }
+            foreach (var sr in Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
+            {
+                if (sr.sprite == null) continue;
+                foreach (var pre in prefixes)
+                {
+                    if (sr.sprite.name.StartsWith(pre) && frame0.TryGetValue(pre, out var sp) && sp != null)
+                    {
+                        sr.sprite = sp;
+                        break;
+                    }
+                }
+            }
+
+            foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                c.enabled = false;
+
+            var cam = Object.FindAnyObjectByType<Camera>();
+            if (cam != null)
+            {
+                cam.orthographic = true;
+
+                void Shot(string file, float x, float y, float ortho)
+                {
+                    cam.orthographicSize = ortho;
+                    cam.transform.position = new Vector3(x, y, -10f);
+                    RenderCameraToPng(cam, 1440, 900, Path.Combine(outDir, file));
+                }
+
+                Shot("verify_campus_gate_flowerbed.png", 15.0f, -14.0f, 8.5f);
+                Shot("verify_campus_median_road.png", -15.5f, -10.5f, 6.2f);
+                Shot("verify_campus_pond_vuondieu.png", 21.5f, 1.5f, 8.2f);
+                Shot("verify_campus_overview.png", 2.0f, -1.0f, 26.0f);
+            }
+
+            Debug.Log("VERIFY_CAMPUS_TREES_OK");
+        }
+
+        public static void CaptureDormStreetAuditScreenshotsBatch()
+        {
+            string outDir = @"C:\Users\Admin\.gemini\antigravity\brain\8cffa89e-64e0-4a87-a9ec-fd17cbe2f243\scratch";
+            Directory.CreateDirectory(outDir);
+
+            EditorSceneManager.OpenScene("Assets/Game/Scenes/Scene_DormStreet.unity", OpenSceneMode.Single);
+            foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                c.enabled = false;
+
+            var dormCam = Object.FindAnyObjectByType<Camera>();
+            if (dormCam != null)
+            {
+                dormCam.orthographic = true;
+
+                void Shot(string file, float x, float y, float ortho)
+                {
+                    dormCam.orthographicSize = ortho;
+                    dormCam.transform.position = new Vector3(x, y, -10f);
+                    RenderCameraToPng(dormCam, 1440, 900, Path.Combine(outDir, file));
+                }
+
+                Shot("verify_dorm_west_bus.png", -10.0f, 1.2f, 5.4f);
+                Shot("verify_dorm_drink_corner.png", 3.8f, 1.2f, 5.4f);
+                Shot("verify_dorm_east_p204.png", 16.8f, 1.2f, 5.4f);
+                Shot("verify_dorm_full_street.png", 0.0f, 0.5f, 12.5f);
+            }
+
+            Debug.Log("VERIFY_DORM_STREET_OK");
+        }
+
         static void RenderCameraToPng(Camera cam, int w, int h, string path)
         {
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
@@ -1929,7 +2154,9 @@ namespace HocKyDauTien.Game.Editor
             bool isBadminton = assetPath.StartsWith("Assets/Game/Resources/Minigames/Badminton/") && assetPath.EndsWith(".png");
             bool isClassroomDecor = (assetPath.StartsWith("Assets/Game/Resources/Minigames/Classroom/decor-")
                 || assetPath.StartsWith("Assets/Game/Resources/Minigames/Classroom/seated-back-")) && assetPath.EndsWith(".png");
-            if (!isGymDance && !isLibrary && !isBadminton && !isClassroomDecor)
+            bool isCafe = assetPath.StartsWith("Assets/Game/Resources/Minigames/SidewalkCafe/") && assetPath.EndsWith(".png");
+            bool isParking = assetPath.StartsWith("Assets/Game/Resources/Minigames/Parking/") && assetPath.EndsWith(".png");
+            if (!isGymDance && !isLibrary && !isBadminton && !isClassroomDecor && !isCafe && !isParking)
                 return;
             var imp = assetImporter as TextureImporter;
             if (imp == null) return;
@@ -1943,6 +2170,30 @@ namespace HocKyDauTien.Game.Editor
             if (isBadminton)
             {
                 imp.wrapMode = assetPath.EndsWith("park-court-tile.png") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            }
+            if (isCafe)
+            {
+                bool isCafeBg = assetPath.EndsWith("cafe-backdrop.png") || assetPath.EndsWith("cafe-backdrop-day.png");
+                if (isCafeBg)
+                {
+                    imp.filterMode = FilterMode.Bilinear;
+                    var settings = new TextureImporterSettings();
+                    imp.ReadTextureSettings(settings);
+                    settings.spriteAlignment = (int)SpriteAlignment.Center;
+                    imp.SetTextureSettings(settings);
+                }
+                else
+                {
+                    var settings = new TextureImporterSettings();
+                    imp.ReadTextureSettings(settings);
+                    settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                    settings.spritePivot = new Vector2(0.5f, 0f);
+                    imp.SetTextureSettings(settings);
+                }
+            }
+            if (isParking)
+            {
+                imp.wrapMode = TextureWrapMode.Clamp;
             }
             if (isLibrary)
             {
