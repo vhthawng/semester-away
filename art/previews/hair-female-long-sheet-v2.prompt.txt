@@ -1,0 +1,3 @@
+﻿Tool: Nano Banana (image-generator)
+Prompt summary: 3x4 2D cel-shaded walk sheet, warm dark-brown female ponytail hair, ref: student-khtn-sheet-v1.png + hair_female_long
+Source artifact: hair_female_long_sheet_v2_1798356162433.jpg

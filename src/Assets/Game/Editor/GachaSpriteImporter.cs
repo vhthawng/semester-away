@@ -25,6 +25,13 @@ namespace HocKyDauTien.Game.Editor
             importer.spritePixelsPerUnit = 48f;
             importer.alphaIsTransparency = true;
 
+            var standalone = importer.GetPlatformTextureSettings("Standalone");
+            standalone.overridden = true;
+            standalone.maxTextureSize = 2048;
+            standalone.textureCompression = TextureImporterCompression.Uncompressed;
+            standalone.format = TextureImporterFormat.RGBA32;
+            importer.SetPlatformTextureSettings(standalone);
+
             if (assetPath.Contains("gacha-vending-machine"))
             {
                 var settings = new TextureImporterSettings();

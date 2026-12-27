@@ -26,11 +26,15 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         Button closeButton;
 
         GameObject introOverlay;
+        UiModalKit.StandardModalView introModal;
         TextMeshProUGUI introTitleText;
         TextMeshProUGUI introBodyText;
+        TMP_FontAsset introBodyFont;
+        TMP_FontAsset introBodyBold;
         Button introStartButton;
 
         GameObject resultOverlay;
+        UiModalKit.StandardModalView resultModal;
         TextMeshProUGUI resultRankText;
         TextMeshProUGUI resultHeadlineText;
         TextMeshProUGUI resultDetailsText;
@@ -146,88 +150,101 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             bezel.effectColor = new Color(0.16f, 0.10f, 0.06f, 0.92f);
             bezel.effectDistance = new Vector2(3f, -3f);
 
-            // Brief Intro Ribbon Overlay (sits cleanly over the stage so player sees the illustrated stage behind!)
-            var introDim = UiFactory.CreatePanel("IntroOverlay", stageGo.transform, new Color(0.08f, 0.06f, 0.04f, 0.66f), null, true);
-            UiFactory.StretchFill(introDim.rectTransform);
-            var introBox = UiFactory.CreatePanel("IntroCard", introDim.transform, Color.white, sectionBoxSp, false, 1.3f);
-            introBox.rectTransform.anchorMin = introBox.rectTransform.anchorMax = introBox.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            introBox.rectTransform.sizeDelta = new Vector2(610f, 274f);
+            // Standardized Cozy Parchment Intro Modal (reusable left-aligned card + keycap hints)
+            float modalW = Mathf.Clamp(stageSize.x * 0.72f, 540f, 650f);
+            float modalH = Mathf.Clamp(stageSize.y * 0.68f, 316f, 376f);
+            shell.introBodyFont = bodyFont;
+            shell.introBodyBold = bodyBold;
+            shell.introModal = UiModalKit.CreateStandardModal(stageGo.transform, "IntroOverlay", "",
+                new Vector2(modalW, modalH), displayBold, bodyBold, withDimBackdrop: true);
+            shell.introOverlay = shell.introModal.overlayRoot;
+            shell.introTitleText = shell.introModal.titleText;
 
-            shell.introTitleText = UiFactory.CreateText("IntroTitle", introBox.transform, "",
-                displayBold, 21f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
-            shell.introTitleText.rectTransform.anchorMin = new Vector2(0f, 1f);
-            shell.introTitleText.rectTransform.anchorMax = new Vector2(1f, 1f);
-            shell.introTitleText.rectTransform.pivot = new Vector2(0.5f, 1f);
-            shell.introTitleText.rectTransform.anchoredPosition = new Vector2(0f, -20f);
-            shell.introTitleText.rectTransform.sizeDelta = new Vector2(-40f, 36f);
+            // Hidden legacy text backing so callers reading introBodyText still see current string
+            shell.introBodyText = UiFactory.CreateText("IntroBodyLegacy", shell.introModal.cardRect, "",
+                bodyFont, 14f, UiTheme.InkPrimary, TextAlignmentOptions.TopLeft);
+            shell.introBodyText.gameObject.SetActive(false);
 
-            shell.introBodyText = UiFactory.CreateText("IntroBody", introBox.transform, "",
-                bodyFont, 15.5f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-            shell.introBodyText.lineSpacing = 10f;
-            shell.introBodyText.enableAutoSizing = true;
-            shell.introBodyText.fontSizeMin = 13f;
-            shell.introBodyText.fontSizeMax = 16f;
-            shell.introBodyText.rectTransform.anchorMin = new Vector2(0f, 0f);
-            shell.introBodyText.rectTransform.anchorMax = new Vector2(1f, 1f);
-            shell.introBodyText.rectTransform.offsetMin = new Vector2(34f, 84f);
-            shell.introBodyText.rectTransform.offsetMax = new Vector2(-34f, -64f);
-
-            shell.introStartButton = UiFactory.CreateCozyButton("BtnStart", introBox.transform, "BẮT ĐẦU NGAY (Space / Click)",
-                bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 15.5f, 1.4f, true);
-            var startRt = shell.introStartButton.GetComponent<RectTransform>();
-            startRt.anchorMin = startRt.anchorMax = startRt.pivot = new Vector2(0.5f, 0f);
-            startRt.anchoredPosition = new Vector2(0f, 20f);
-            startRt.sizeDelta = new Vector2(300f, 44f);
+            shell.introStartButton = UiFactory.CreateCozyButton("BtnStart", shell.introModal.footerRoot,
+                "BẮT ĐẦU (Space)", bodyBold, greenBtnSp, UiTheme.TextLight,
+                out _, 15.5f, 3.0f, true);
+            var startLe = shell.introStartButton.gameObject.AddComponent<LayoutElement>();
+            startLe.preferredWidth = 250f;
+            startLe.preferredHeight = 42f;
             shell.introStartButton.onClick.AddListener(() =>
             {
                 MinigameAudioController.EnsureInstance()?.PlayClick();
                 shell.onStartClicked?.Invoke();
             });
-            shell.introOverlay = introDim.gameObject;
             shell.introOverlay.SetActive(false);
 
-            // End-of-Game Summary Card Overlay (Rank S/A/B + exact rewards)
-            var resDim = UiFactory.CreatePanel("ResultOverlay", stageGo.transform, new Color(0.06f, 0.05f, 0.04f, 0.72f), null, true);
-            UiFactory.StretchFill(resDim.rectTransform);
-            var resBox = UiFactory.CreatePanel("ResultCard", resDim.transform, Color.white, sectionBoxSp, false, 1.3f);
-            resBox.rectTransform.anchorMin = resBox.rectTransform.anchorMax = resBox.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            resBox.rectTransform.sizeDelta = new Vector2(540f, 275f);
+            // Standardized Translucent Wood Result Modal (Rank S/A/B + left-aligned reward card)
+            float resW = Mathf.Clamp(stageSize.x * 0.66f, 520f, 590f);
+            float resH = Mathf.Clamp(stageSize.y * 0.68f, 310f, 370f);
+            shell.resultModal = UiModalKit.CreateStandardModal(stageGo.transform, "ResultOverlay", "KẾT QUẢ",
+                new Vector2(resW, resH), displayBold, bodyBold, withDimBackdrop: true);
+            shell.resultOverlay = shell.resultModal.overlayRoot;
 
-            shell.resultRankText = UiFactory.CreateText("Rank", resBox.transform, "S",
-                displayBold, 44f, new Color(0.84f, 0.52f, 0.08f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
-            shell.resultRankText.rectTransform.anchorMin = new Vector2(0f, 1f);
-            shell.resultRankText.rectTransform.anchorMax = new Vector2(1f, 1f);
-            shell.resultRankText.rectTransform.pivot = new Vector2(0.5f, 1f);
-            shell.resultRankText.rectTransform.anchoredPosition = new Vector2(0f, -14f);
-            shell.resultRankText.rectTransform.sizeDelta = new Vector2(-32f, 54f);
+            // Cozy Wood Minimal (Hướng A): clean Rank wood-rimmed badge + headline + hairline divider + details
+            var topSummary = UiFactory.CreateRect("RankSummaryRow", shell.resultModal.bodyRoot);
+            var topHlg = topSummary.gameObject.AddComponent<HorizontalLayoutGroup>();
+            topHlg.padding = new RectOffset(2, 4, 4, 6);
+            topHlg.spacing = 16f;
+            topHlg.childAlignment = TextAnchor.MiddleLeft;
+            topHlg.childControlWidth = true;
+            topHlg.childControlHeight = true;
+            topHlg.childForceExpandWidth = false;
+            topSummary.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;
 
-            shell.resultHeadlineText = UiFactory.CreateText("Headline", resBox.transform, "",
-                displayBold, 20f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
-            shell.resultHeadlineText.rectTransform.anchorMin = new Vector2(0f, 1f);
-            shell.resultHeadlineText.rectTransform.anchorMax = new Vector2(1f, 1f);
-            shell.resultHeadlineText.rectTransform.pivot = new Vector2(0.5f, 1f);
-            shell.resultHeadlineText.rectTransform.anchoredPosition = new Vector2(0f, -72f);
-            shell.resultHeadlineText.rectTransform.sizeDelta = new Vector2(-36f, 32f);
+            var rankBadge = UiFactory.CreatePanel("RankBadge", topSummary,
+                UiDesignTokens.PrimaryButtonTint, UiDesignTokens.ThinWoodPanel, false, 3.2f);
+            var rbLe = rankBadge.gameObject.AddComponent<LayoutElement>();
+            rbLe.preferredWidth = 124f;
+            rbLe.minWidth = 110f;
+            rbLe.preferredHeight = 42f;
 
-            shell.resultDetailsText = UiFactory.CreateText("Details", resBox.transform, "",
-                bodyFont, 15f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-            shell.resultDetailsText.rectTransform.anchorMin = new Vector2(0f, 0f);
-            shell.resultDetailsText.rectTransform.anchorMax = new Vector2(1f, 1f);
-            shell.resultDetailsText.rectTransform.offsetMin = new Vector2(28f, 76f);
-            shell.resultDetailsText.rectTransform.offsetMax = new Vector2(-28f, -108f);
+            shell.resultRankText = UiFactory.CreateText("Rank", rankBadge.transform, "RANK S",
+                displayBold, 18f, UiTheme.BannerGold, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(shell.resultRankText.rectTransform, 8f, 2f, 8f, 2f);
+            shell.resultRankText.enableAutoSizing = true;
+            shell.resultRankText.fontSizeMin = 12f;
+            shell.resultRankText.fontSizeMax = 19f;
+            shell.resultRankText.textWrappingMode = TextWrappingModes.NoWrap;
 
-            shell.resultContinueButton = UiFactory.CreateCozyButton("BtnContinue", resBox.transform, "NHẬN THƯỞNG & QUAY LẠI (Space)",
-                bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 15f, 1.4f, true);
-            var contRt = shell.resultContinueButton.GetComponent<RectTransform>();
-            contRt.anchorMin = contRt.anchorMax = contRt.pivot = new Vector2(0.5f, 0f);
-            contRt.anchoredPosition = new Vector2(0f, 18f);
-            contRt.sizeDelta = new Vector2(320f, 44f);
+            shell.resultHeadlineText = UiFactory.CreateText("Headline", topSummary, "",
+                displayBold, 18.5f, UiTheme.TextLight, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            shell.resultHeadlineText.enableAutoSizing = true;
+            shell.resultHeadlineText.fontSizeMin = 13f;
+            shell.resultHeadlineText.fontSizeMax = 19.5f;
+            shell.resultHeadlineText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+            var resDiv = UiFactory.CreatePanel("ResultDivider", shell.resultModal.bodyRoot,
+                new Color(0.96f, 0.78f, 0.40f, 0.28f), null, false);
+            var resDivLe = resDiv.gameObject.AddComponent<LayoutElement>();
+            resDivLe.minHeight = 1.5f;
+            resDivLe.preferredHeight = 1.5f;
+
+            var detailsWrap = UiFactory.CreateRect("DetailsWrap", shell.resultModal.bodyRoot);
+            detailsWrap.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
+            shell.resultDetailsText = UiFactory.CreateText("Details", detailsWrap, "",
+                bodyFont, 14.5f, UiTheme.TextLight, TextAlignmentOptions.TopLeft);
+            UiFactory.StretchFill(shell.resultDetailsText.rectTransform, 4f, 6f, 4f, 8f);
+            shell.resultDetailsText.lineSpacing = 6f;
+            shell.resultDetailsText.enableAutoSizing = true;
+            shell.resultDetailsText.fontSizeMin = 11.5f;
+            shell.resultDetailsText.fontSizeMax = 15f;
+
+            shell.resultContinueButton = UiFactory.CreateCozyButton("BtnContinue", shell.resultModal.footerRoot,
+                "NHẬN THƯỞNG & QUAY LẠI (Space)", bodyBold, greenBtnSp, UiTheme.TextLight,
+                out _, 15f, 3.0f, true);
+            var contLe = shell.resultContinueButton.gameObject.AddComponent<LayoutElement>();
+            contLe.preferredWidth = 310f;
+            contLe.preferredHeight = 42f;
             shell.resultContinueButton.onClick.AddListener(() =>
             {
                 MinigameAudioController.EnsureInstance()?.PlayClick();
                 shell.onContinueClicked?.Invoke();
             });
-            shell.resultOverlay = resDim.gameObject;
             shell.resultOverlay.SetActive(false);
 
             dim.gameObject.SetActive(false);
@@ -308,6 +325,30 @@ namespace HocKyDauTien.Game.Minigames.PersonA
             if (resultOverlay != null) resultOverlay.SetActive(false);
             if (introTitleText != null) introTitleText.text = title;
             if (introBodyText != null) introBodyText.text = body;
+            if (introModal != null && introModal.bodyRoot != null)
+                UiModalKit.PopulateIntroLines(introModal.bodyRoot, body, introBodyBold, introBodyFont);
+            onStartClicked = onStart;
+            if (introOverlay != null)
+            {
+                introOverlay.transform.SetAsLastSibling();
+                introOverlay.SetActive(true);
+            }
+        }
+
+        public void ShowIntroStructured(string title, (string tag, string text)[] rows, Action onStart)
+        {
+            gameObject.SetActive(true);
+            transform.SetAsLastSibling();
+            FitCardToViewport(force: true);
+            if (resultOverlay != null) resultOverlay.SetActive(false);
+            if (introTitleText != null) introTitleText.text = title;
+            if (introModal != null && introModal.bodyRoot != null)
+            {
+                UiModalKit.ClearChildren(introModal.bodyRoot);
+                if (rows != null)
+                    for (int i = 0; i < rows.Length; i++)
+                        UiModalKit.AddInfoRow(introModal.bodyRoot, rows[i].tag, rows[i].text, introBodyBold, introBodyFont, i == rows.Length - 1);
+            }
             onStartClicked = onStart;
             if (introOverlay != null)
             {

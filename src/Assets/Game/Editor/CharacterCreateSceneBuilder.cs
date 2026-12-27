@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
+using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.UI;
 using TMPro;
 using UnityEditor;
@@ -40,8 +41,9 @@ namespace HocKyDauTien.Game.Editor
             }
 
             var catalog = BuildAppearanceCatalog();
-            var previewRt = EnsurePreviewRenderTexture();
-            BuildCharacterCreateScene(catalog, previewRt);
+            GachaSceneSetupTools.RegisterGachaOutfitsInCatalog();
+            CleanupObsoletePreviewRenderTexture();
+            BuildCharacterCreateScene(catalog);
             BuildPlaygroundScene(catalog);
             RegisterBuildScenes();
 
@@ -72,17 +74,9 @@ namespace HocKyDauTien.Game.Editor
                 {
                     id = GameIds.SKIN_LIGHT,
                     displayName = "Sáng ấm",
-                    icon = LoadRequiredSprite($"{CharArtRoot}/Icons/skin_light.png"),
+                    icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{CharArtRoot}/Icons/skin_light.png"),
                     swatchColor = new Color(0.97f, 0.82f, 0.69f, 1f),
                     isTan = false
-                },
-                new SkinOption
-                {
-                    id = GameIds.SKIN_TAN,
-                    displayName = "Ngăm",
-                    icon = LoadRequiredSprite($"{CharArtRoot}/Icons/skin_tan.png"),
-                    swatchColor = new Color(0.83f, 0.59f, 0.41f, 1f),
-                    isTan = true
                 }
             };
 
@@ -100,15 +94,8 @@ namespace HocKyDauTien.Game.Editor
                 {
                     id = GameIds.EYE_ROUND,
                     displayName = "Mắt tròn",
-                    icon = LoadRequiredSprite($"{CharArtRoot}/Icons/eye_round.png"),
+                    icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{CharArtRoot}/Icons/eye_round.png"),
                     overlay = new DirectionSpriteSet()
-                },
-                new EyeOption
-                {
-                    id = GameIds.EYE_GLASSES,
-                    displayName = "Đeo kính",
-                    icon = LoadRequiredSprite($"{CharArtRoot}/Icons/eye_glasses.png"),
-                    overlay = LoadDirSet($"{CharArtRoot}/Eyes/eye_glasses")
                 }
             };
 
@@ -129,27 +116,36 @@ namespace HocKyDauTien.Game.Editor
             return catalog;
         }
 
-        static HairOption LoadHair(string id, string displayName, GenderId gender) => new HairOption
+        static HairOption LoadHair(string id, string displayName, GenderId gender)
         {
-            id = id,
-            displayName = displayName,
-            gender = gender,
-            icon = LoadRequiredSprite($"{CharArtRoot}/Hairs/{id}/icon.png"),
-            lightSkin = LoadDirSet($"{CharArtRoot}/Hairs/{id}/light"),
-            tanSkin = LoadDirSet($"{CharArtRoot}/Hairs/{id}/tan")
-        };
+            var light = LoadDirSet($"{CharArtRoot}/Hairs/{id}/light");
+            return new HairOption
+            {
+                id = id,
+                displayName = displayName,
+                gender = gender,
+                icon = LoadRequiredSprite($"{CharArtRoot}/Hairs/{id}/icon.png"),
+                lightSkin = light,
+                tanSkin = light
+            };
+        }
 
-        static OutfitOption LoadOutfit(string id, string displayName, string subtitle) => new OutfitOption
+        static OutfitOption LoadOutfit(string id, string displayName, string subtitle)
         {
-            id = id,
-            displayName = displayName,
-            subtitle = subtitle,
-            icon = LoadRequiredSprite($"{CharArtRoot}/Outfits/{id}/icon.png"),
-            lightSkin = LoadDirSet($"{CharArtRoot}/Outfits/{id}/light"),
-            tanSkin = LoadDirSet($"{CharArtRoot}/Outfits/{id}/tan"),
-            ridingLightSkin = LoadRidingDirSet($"{CharArtRoot}/Outfits/{id}/light"),
-            ridingTanSkin = LoadRidingDirSet($"{CharArtRoot}/Outfits/{id}/tan")
-        };
+            var light = LoadDirSet($"{CharArtRoot}/Outfits/{id}/light");
+            var riding = LoadRidingDirSet($"{CharArtRoot}/Outfits/{id}/light");
+            return new OutfitOption
+            {
+                id = id,
+                displayName = displayName,
+                subtitle = subtitle,
+                icon = LoadRequiredSprite($"{CharArtRoot}/Outfits/{id}/icon.png"),
+                lightSkin = light,
+                tanSkin = light,
+                ridingLightSkin = riding,
+                ridingTanSkin = riding
+            };
+        }
 
         public static void RefreshRidingSpritesOnCatalog(CharacterAppearanceCatalog catalog)
         {
@@ -157,8 +153,9 @@ namespace HocKyDauTien.Game.Editor
             foreach (var outfit in catalog.outfits)
             {
                 if (outfit == null || string.IsNullOrEmpty(outfit.id)) continue;
-                outfit.ridingLightSkin = LoadRidingDirSet($"{CharArtRoot}/Outfits/{outfit.id}/light");
-                outfit.ridingTanSkin = LoadRidingDirSet($"{CharArtRoot}/Outfits/{outfit.id}/tan");
+                var riding = LoadRidingDirSet($"{CharArtRoot}/Outfits/{outfit.id}/light");
+                outfit.ridingLightSkin = riding;
+                outfit.ridingTanSkin = riding;
             }
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
@@ -196,19 +193,10 @@ namespace HocKyDauTien.Game.Editor
             return sprite;
         }
 
-        static RenderTexture EnsurePreviewRenderTexture()
+        static void CleanupObsoletePreviewRenderTexture()
         {
             var existing = AssetDatabase.LoadAssetAtPath<RenderTexture>(PreviewRtPath);
             if (existing != null) AssetDatabase.DeleteAsset(PreviewRtPath);
-
-            var rt = new RenderTexture(512, 512, 16, RenderTextureFormat.ARGB32)
-            {
-                name = "CharacterPreviewRT",
-                antiAliasing = 1,
-                filterMode = FilterMode.Point
-            };
-            AssetDatabase.CreateAsset(rt, PreviewRtPath);
-            return rt;
         }
 
         public static LayeredCharacterVisual CreateLayeredCharacter(string name, Vector3 position, float visualScale, Sprite shadowSprite)
@@ -249,7 +237,7 @@ namespace HocKyDauTien.Game.Editor
             return visual;
         }
 
-        static void BuildCharacterCreateScene(CharacterAppearanceCatalog catalog, RenderTexture previewRt)
+        static void BuildCharacterCreateScene(CharacterAppearanceCatalog catalog)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             scene.name = "CharacterCreate";
@@ -275,7 +263,7 @@ namespace HocKyDauTien.Game.Editor
             var footprintsSp = LoadRequiredSprite(UiTheme.WoodWalkFootprintsPath);
             var shadowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CampusPrototype/Art/Tiles/shadow-oval-32bit.png");
 
-            // Main Camera
+            // Main Camera (UI Overlay scene; direct UiLayeredCharacterAvatar renders without RenderTexture)
             var mainCamGo = new GameObject("Main Camera");
             mainCamGo.tag = "MainCamera";
             var mainCam = mainCamGo.AddComponent<Camera>();
@@ -283,24 +271,6 @@ namespace HocKyDauTien.Game.Editor
             mainCam.clearFlags = CameraClearFlags.SolidColor;
             mainCam.backgroundColor = new Color(0.24f, 0.28f, 0.22f, 1f);
             mainCam.cullingMask = 0;
-
-            // Live 2D Preview Stage rendered into RenderTexture
-            var stageRoot = new GameObject("PreviewStage");
-            stageRoot.transform.position = new Vector3(120f, 0f, 0f);
-
-            var previewCamGo = new GameObject("PreviewCamera");
-            previewCamGo.transform.SetParent(stageRoot.transform, false);
-            previewCamGo.transform.localPosition = new Vector3(0f, 0.80f, -10f);
-            var previewCam = previewCamGo.AddComponent<Camera>();
-            previewCam.orthographic = true;
-            previewCam.orthographicSize = 0.90f;
-            previewCam.clearFlags = CameraClearFlags.SolidColor;
-            previewCam.backgroundColor = new Color(0f, 0f, 0f, 0f);
-            previewCam.targetTexture = previewRt;
-
-            var previewVisual = CreateLayeredCharacter("PreviewCharacter", stageRoot.transform.position, 1.0f, shadowSprite);
-            previewVisual.transform.SetParent(stageRoot.transform, true);
-            previewVisual.ApplyProfile(new PlayerProfile(), catalog);
 
             // Root Canvas
             var canvas = UiFactory.CreateRootCanvas("CharacterCreateCanvas", out _);
@@ -347,13 +317,12 @@ namespace HocKyDauTien.Game.Editor
             leftLe.minWidth = leftLe.preferredWidth = 330f;
             leftLe.flexibleWidth = 0f;
 
-            var rawRt = UiFactory.CreateRect("CharacterRender", leftCol);
-            rawRt.anchorMin = rawRt.anchorMax = rawRt.pivot = new Vector2(0.5f, 0.5f);
-            rawRt.anchoredPosition = new Vector2(0f, 42f);
-            rawRt.sizeDelta = new Vector2(320f, 320f);
-            var rawImg = rawRt.gameObject.AddComponent<UnityEngine.UI.RawImage>();
-            rawImg.texture = previewRt;
-            rawImg.raycastTarget = false;
+            var previewAvatar = UiLayeredCharacterAvatar.Create(leftCol, "CharacterRender", new Vector2(320f, 320f), shadowSprite);
+            var previewRt = previewAvatar.GetComponent<RectTransform>();
+            previewRt.anchorMin = previewRt.anchorMax = new Vector2(0.5f, 0.5f);
+            previewRt.pivot = new Vector2(0.5f, 0f);
+            previewRt.anchoredPosition = new Vector2(0f, -110f);
+            previewAvatar.ApplyProfile(new PlayerProfile(), catalog);
 
             var previewName = UiFactory.CreateText("PreviewName", leftCol, "Tân sinh viên", displayBold, 20f, UiTheme.TextLight, TextAlignmentOptions.Center, FontStyles.Bold);
             previewName.enableAutoSizing = true;
@@ -380,31 +349,30 @@ namespace HocKyDauTien.Game.Editor
             var rightCol = UiFactory.CreateRect("FormColumn", bodyRt);
             rightCol.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
             var rightVlg = rightCol.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
-            rightVlg.spacing = 8f;
+            rightVlg.spacing = 18f;
+            rightVlg.padding = new RectOffset(0, 0, 14, 0);
             rightVlg.childControlWidth = true;
             rightVlg.childControlHeight = true;
             rightVlg.childForceExpandHeight = false;
 
-            var nameRow = CreateFormRow(rightCol, "NameRow", "Tên", displayBold, 50f);
+            var nameRow = CreateFormRow(rightCol, "NameRow", "Tên", displayBold, 52f);
             var nameField = UiFactory.CreateCozyInputField("NameInput", nameRow, "Nhập tên tân sinh viên...", bodyFontBold, inputFrameSp, PlayerProfile.MaxNameLength);
-            nameField.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 420f;
+            nameField.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 440f;
 
             var nameErr = UiFactory.CreateText("NameError", rightCol, "", bodyFontBold, 12.5f, UiTheme.TextError, TextAlignmentOptions.MidlineRight);
             nameErr.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 16f;
             nameErr.gameObject.SetActive(false);
 
-            var genderRow = CreateFormRow(rightCol, "GenderRow", "Giới tính", displayBold, 46f);
+            var genderRow = CreateFormRow(rightCol, "GenderRow", "Giới tính", displayBold, 48f);
             var maleBtn = UiFactory.CreateCozyButton("BtnMale", genderRow, "♂ Nam", displayBold, woodBtnSelectedSp, UiTheme.WoodBrown, out var maleLbl, 19f, 1.8f, false);
-            maleBtn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 120f;
+            maleBtn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 126f;
             var femaleBtn = UiFactory.CreateCozyButton("BtnFemale", genderRow, "♀ Nữ", displayBold, woodBtnNormalSp, UiTheme.InkOnWood, out var femaleLbl, 19f, 1.8f, true);
-            femaleBtn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 120f;
+            femaleBtn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredWidth = 126f;
 
-            var hairRow = CreateFormRow(rightCol, "HairRow", "Tóc", displayBold, 80f);
-            var eyeRow = CreateFormRow(rightCol, "EyeRow", "Mắt", displayBold, 80f);
-            var skinRow = CreateFormRow(rightCol, "SkinRow", "Da", displayBold, 80f);
-            var outfitRow = CreateFormRow(rightCol, "OutfitRow", "Áo", displayBold, 84f);
+            var hairRow = CreateFormRow(rightCol, "HairRow", "Tóc", displayBold, 84f);
+            var outfitRow = CreateFormRow(rightCol, "OutfitRow", "Áo", displayBold, 88f);
 
-            var homeRow = CreateFormRow(rightCol, "HometownRow", "Quê", displayBold, 46f);
+            var homeRow = CreateFormRow(rightCol, "HometownRow", "Quê", displayBold, 48f);
             var homePrevBtn = UiFactory.CreateCozyRoundButton("BtnHometownPrev", homeRow, arrowLeftSp, 42f);
             SetFixedSize(homePrevBtn.gameObject, 42f);
             var homeTxt = UiFactory.CreateText("HometownName", homeRow, "Bình Định", displayBold, 21f, UiTheme.TextLight, TextAlignmentOptions.Center, FontStyles.Bold);
@@ -434,13 +402,13 @@ namespace HocKyDauTien.Game.Editor
             // Wire Controller
             var controller = canvas.gameObject.AddComponent<CharacterCreateController>();
             controller.WireReferences(
-                catalog, previewVisual, displayFont, bodyFont, bodyFontBold,
+                catalog, previewAvatar, displayFont, bodyFont, bodyFontBold,
                 woodBtnNormalSp, woodBtnSelectedSp, greenBtnPrimarySp, slotNormalSp, slotSelectedSp,
                 nameField, nameErr, previewName, previewMeta,
                 rotLeftBtn, rotRightBtn, walkBtn, walkBtn.GetComponent<UnityEngine.UI.Image>(),
                 maleBtn, maleBtn.GetComponent<UnityEngine.UI.Image>(), maleLbl,
                 femaleBtn, femaleBtn.GetComponent<UnityEngine.UI.Image>(), femaleLbl,
-                hairRow, eyeRow, skinRow, outfitRow,
+                hairRow, null, null, outfitRow,
                 homePrevBtn, homeNextBtn, homeTxt,
                 cancelBtn, confirmBtn, confirmBtn.GetComponent<UnityEngine.UI.Image>(), confirmLbl,
                 statusTxt);
@@ -487,6 +455,7 @@ namespace HocKyDauTien.Game.Editor
             cam.orthographicSize = 5.8f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.75f, 0.84f, 0.72f, 1f);
+            camGo.AddComponent<HocKyDauTien.Game.Exploration.PixelSnapCamera2D>();
 
             // Cozy Wood HUD matching Mẫu 2
             var canvas = UiFactory.CreateRootCanvas("PlaygroundHudCanvas", out _);

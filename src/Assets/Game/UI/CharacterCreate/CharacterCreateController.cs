@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
+using HocKyDauTien.Game.Minigames.Common;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -23,6 +24,7 @@ namespace HocKyDauTien.Game.UI
 
         [Header("Data & Preview")]
         [SerializeField] CharacterAppearanceCatalog catalog;
+        [SerializeField] UiLayeredCharacterAvatar previewAvatar;
         [SerializeField] LayeredCharacterVisual previewVisual;
         [SerializeField] TMP_FontAsset displayFont;
         [SerializeField] TMP_FontAsset bodyFont;
@@ -86,6 +88,7 @@ namespace HocKyDauTien.Game.UI
 
         public PlayerProfile Draft => draft;
         public CharacterAppearanceCatalog Catalog => catalog;
+        public UiLayeredCharacterAvatar PreviewAvatar => previewAvatar;
         public LayeredCharacterVisual PreviewVisual => previewVisual;
         public UnityEngine.UI.Button ConfirmButton => confirmButton;
         public TMP_InputField NameInput => nameInput;
@@ -96,7 +99,7 @@ namespace HocKyDauTien.Game.UI
 
         public void WireReferences(
             CharacterAppearanceCatalog appearanceCatalog,
-            LayeredCharacterVisual preview,
+            UiLayeredCharacterAvatar preview,
             TMP_FontAsset dispFont,
             TMP_FontAsset bdFont,
             TMP_FontAsset bdFontBold,
@@ -133,7 +136,8 @@ namespace HocKyDauTien.Game.UI
             TextMeshProUGUI statusTxt)
         {
             catalog = appearanceCatalog;
-            previewVisual = preview;
+            previewAvatar = preview;
+            previewVisual = null;
             displayFont = dispFont;
             bodyFont = bdFont;
             bodyFontBold = bdFontBold;
@@ -195,8 +199,15 @@ namespace HocKyDauTien.Game.UI
 
         void Update()
         {
-            if (previewVisual != null)
+            if (previewAvatar != null)
+            {
+                if (previewWalking) previewAvatar.TickWalk(Time.deltaTime, 8f);
+                else previewAvatar.ResetIdle();
+            }
+            else if (previewVisual != null)
+            {
                 previewVisual.TickAnimation(previewWalking, Time.deltaTime);
+            }
         }
 
         void BindListeners()
@@ -301,11 +312,13 @@ namespace HocKyDauTien.Game.UI
             foreach (var o in catalog.outfits)
             {
                 if (o == null || string.IsNullOrEmpty(o.id)) continue;
+                if (o.id.StartsWith("ITEM_OUTFIT_", StringComparison.OrdinalIgnoreCase)) continue;
                 string capturedId = o.id;
                 var btn = UiFactory.CreateCozySlotCard("Outfit_" + capturedId, outfitCardsContainer, o.icon, o.displayName,
                     bodyFontBold != null ? bodyFontBold : bodyFont, slotNormalSprite, out var bg, out var ic, out var cap, 42f, 11.5f);
+                if (cap != null) { cap.enableAutoSizing = true; cap.fontSizeMin = 9.5f; cap.fontSizeMax = 11.5f; }
                 var le = btn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
-                le.preferredWidth = 92f;
+                le.preferredWidth = 96f;
                 le.minHeight = 80f;
                 le.preferredHeight = 82f;
                 btn.onClick.AddListener(() => SelectOutfit(capturedId));
@@ -322,7 +335,9 @@ namespace HocKyDauTien.Game.UI
                     if (c.icon == null || c.icon.sprite == null) return false;
                 return true;
             }
-            return Check(hairCards) && Check(eyeCards) && Check(skinCards) && Check(outfitCards);
+            bool eyesOk = eyeCardsContainer == null || Check(eyeCards);
+            bool skinsOk = skinCardsContainer == null || Check(skinCards);
+            return Check(hairCards) && eyesOk && skinsOk && Check(outfitCards);
         }
 
         public void SetNameValue(string rawName)
@@ -403,6 +418,8 @@ namespace HocKyDauTien.Game.UI
             previewFacing = Mathf.Clamp(facing, 0, 2);
             previewFlipX = flipX;
             previewDirStep = previewFacing == 0 ? 0 : (previewFacing == 1 ? 2 : (previewFlipX ? 3 : 1));
+            if (previewAvatar != null)
+                previewAvatar.SetFacing(previewFacing, previewFlipX, previewAvatar.CurrentFrame);
             if (previewVisual != null)
                 previewVisual.SetPose(previewFacing, previewFlipX, previewVisual.CurrentFrame);
         }
@@ -410,6 +427,8 @@ namespace HocKyDauTien.Game.UI
         public void SetPreviewWalking(bool walking)
         {
             previewWalking = walking;
+            if (!previewWalking && previewAvatar != null)
+                previewAvatar.ResetIdle();
             if (toggleWalkImage != null)
                 toggleWalkImage.color = previewWalking ? Color.white : new Color(0.76f, 0.72f, 0.66f, 1f);
         }
@@ -456,6 +475,11 @@ namespace HocKyDauTien.Game.UI
         void RefreshAllUi()
         {
             if (statusNoticeText != null) statusNoticeText.text = "";
+            if (previewAvatar != null && catalog != null)
+            {
+                previewAvatar.ApplyProfile(draft, catalog);
+                previewAvatar.SetFacing(previewFacing, previewFlipX, previewAvatar.CurrentFrame);
+            }
             if (previewVisual != null && catalog != null)
             {
                 previewVisual.ApplyProfile(draft, catalog);
@@ -518,7 +542,7 @@ namespace HocKyDauTien.Game.UI
             if (bg != null)
                 UiSkin.Apply(bg, active ? woodButtonSelectedSprite : woodButtonNormalSprite);
             if (label != null)
-                label.color = active ? UiTheme.WoodBrown : UiTheme.InkOnWood;
+                label.color = UiSkin.TextColor(label.transform, active ? UiTheme.WoodBrown : UiTheme.InkOnWood);
         }
 
     }

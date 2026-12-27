@@ -335,6 +335,9 @@ namespace HocKyDauTien.Game.Chapter1
                     Chapter1Zone.CorridorFloor3 => "Tòa B · Tầng 3",
                     Chapter1Zone.ClassroomB204Area03 => "Tòa B · Giảng đường B204",
                     Chapter1Zone.CivicHallToaF => "Tòa F · Sinh hoạt công dân",
+                    Chapter1Zone.LibraryInterior => "Tòa C · Thư viện KHTN",
+                    Chapter1Zone.GymnasiumInterior => "Nhà Thể Dục KHTN",
+                    Chapter1Zone.AcademicCorridor => ResolveAcademicCorridorCaption(),
                     _ => "Tòa B"
                 };
             }
@@ -694,6 +697,12 @@ namespace HocKyDauTien.Game.Chapter1
 
             if (!targetDot.gameObject.activeSelf) targetDot.gameObject.SetActive(true);
             PlaceTarget(new Vector2(-30.5f, 0.0f)); // Tòa B (B204 — first lesson)
+        }
+
+        static string ResolveAcademicCorridorCaption()
+        {
+            var ac = Object.FindAnyObjectByType<HocKyDauTien.Game.Campus.AcademicCorridorController>(FindObjectsInactive.Include);
+            return ac != null ? $"{ac.ActiveBuildingLabel} · Tầng {ac.ActiveFloorNumber}" : "Tòa học · Tầng 1";
         }
 
         static Vector2 Normalize(Vector2 worldPos) => new Vector2(

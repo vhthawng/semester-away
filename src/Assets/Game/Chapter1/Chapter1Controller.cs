@@ -171,6 +171,7 @@ namespace HocKyDauTien.Game.Chapter1
                     Chapter1Zone.CivicHallToaF => "toaf_inside",
                     Chapter1Zone.GymnasiumInterior => "gym_inside",
                     Chapter1Zone.LibraryInterior => "library_inside",
+                    Chapter1Zone.AcademicCorridor => "courtyard_entrance",
                     _ => "courtyard_entrance"
                 };
                 GameSession.Instance.SaveCurrentSlot();
@@ -390,6 +391,11 @@ namespace HocKyDauTien.Game.Chapter1
             {
                 cx = Mathf.Clamp(target.x, 390.5f, 409.5f);
                 cy = Mathf.Clamp(target.y, -1.5f, 2.8f);
+            }
+            else if (currentZone == Chapter1Zone.AcademicCorridor)
+            {
+                cx = Mathf.Clamp(target.x, 476.5f, 487.5f);
+                cy = Mathf.Clamp(target.y, -0.6f, 1.2f);
             }
             else
             {

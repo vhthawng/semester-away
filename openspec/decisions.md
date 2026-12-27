@@ -22,7 +22,7 @@ Trạng thái: các mục phục vụ milestone **GĐ1–GĐ2** đã được **
 ## D-04 — Nhân vật và biên kịch *(Đã chốt — có thể sửa trong `Content/Npcs.json`)*
 
 - Đúng 2 NPC chính: `NPC-01` = **Vy** (bạn cùng lớp ở `B204` — nữ, tóc dài, đeo kính gọng nhỏ, mặc đồng phục Polo Trắng KHTN `outfit_khtn_white`), `NPC-02` = **Anh Tuấn** (khóa trên FIT CNTT / hay ở Căn-tin — nam, mặc áo `outfit_fit_cntt`); `FAM-01` = **Mẹ** (người gửi tin ngày đầu và đón ở quê).
-- **Mở rộng theo quyết định nhóm**: màn Tạo nhân vật cho phép người chơi chọn thêm **Giới tính (`Nam` / `Nữ`)** ngoài tên, tóc, mắt, màu da, trang phục và quê.
+- **Mở rộng theo quyết định nhóm**: màn Tạo nhân vật cho phép người chơi chọn **Giới tính (`Nam` / `Nữ`)**, tên, tóc, trang phục và quê (màu da và kiểu mắt giữ mặc định thống nhất).
 
 ## D-05 — Milestone GĐ1–GĐ2 và nhiệm vụ *(Chốt tạm theo kế hoạch mới)*
 
@@ -44,9 +44,9 @@ Trạng thái: các mục phục vụ milestone **GĐ1–GĐ2** đã được **
 
 ## D-08 — Ngoại hình và chuẩn tài nguyên *(Đã chốt)*
 
-- Phong cách mỹ thuật thống nhất toàn game (cảnh thế giới 2D, công trình, cây cối, tile nền, nhân vật, đồng phục, NPC, chân dung, tranh Kỷ niệm và khung/nút UI **Cozy Wood**): **3/4 Top-Down 32-bit Hi-Bit Pixel Art** theo [.agents/rules/hibit-32bit-art-style.md](../.agents/rules/hibit-32bit-art-style.md) (`Filter Mode = Point`, `Uncompressed`, `PPU = 48` cho thế giới/nhân vật, `33.333f` cho UI 9-slice, bảng màu nắng ấm, alpha cứng `0`/`255`, viền 1px tối đổi màu theo vùng); kết hợp **TextMeshPro Dynamic SDF (`Baloo 2` + `Be Vietnam Pro`)** để hiển thị chữ tiếng Việt sắc nét.
-- Ghép lớp 4 hướng trên khung chuẩn `80×80 px` (chiều cao nhân vật `~72 px`, điểm chân cố định `(0.5, 3/80)`): **Giới tính (`Nam` / `Nữ`)** × Tóc theo giới tính × Mắt (*Mắt tròn* / *Đeo kính*) × Màu da (*Sáng ấm* / *Ngăm miền Trung*) × **Trang phục mở rộng động** qua `CharacterAppearanceCatalog` (`outfitId` dạng chuỗi, hiện gồm 6 đồng phục KHTN & các khoa; nạp thêm mẫu áo mới không cần sửa code).
-- Mọi nhóm tùy chỉnh ngoại hình (tóc, mắt, tông da, trang phục) và quê quán đều đi kèm **hình ảnh minh họa 32-bit Hi-Bit trực quan** bên cạnh nhãn chữ.
+- Phong cách mỹ thuật thống nhất toàn game (cảnh thế giới 2D, công trình, cây cối, tile nền, nhân vật, đồng phục, NPC, chân dung, tranh Kỷ niệm và khung/nút UI **Cozy Wood**): **3/4 Top-Down 32-bit Hi-Bit Pixel Art** theo [.agents/rules/hibit-32bit-art-style.md](../.agents/rules/hibit-32bit-art-style.md) (`Filter Mode = Point`, `Uncompressed` kể cả `Standalone RGBA32`, `PPU = 48` cho thế giới, `PPU = 96` cho nhân vật/NPC `160×160`, `33.333f` cho UI 9-slice, bảng màu nắng ấm, alpha cứng `0`/`255`, viền 1px tối đổi màu theo vùng); kết hợp **TextMeshPro Dynamic SDF (`Baloo 2` + `Be Vietnam Pro`)** để hiển thị chữ tiếng Việt sắc nét.
+- Ghép lớp 4 hướng trên khung chuẩn `160×160 px` (`PPU = 96`, chiều cao nhân vật `~144 px`, điểm chân cố định `(0.5, 6/160)` tương đương `1.6667` đơn vị thế giới): **Giới tính (`Nam` / `Nữ`)** × Tóc theo giới tính × **Trang phục mở rộng động** qua `CharacterAppearanceCatalog` (`outfitId` dạng chuỗi, hiện gồm 6 đồng phục khởi đầu + trang phục Gacha; màu da và mắt dùng mặc định thống nhất, tương thích ngược ô lưu cũ).
+- Mọi nhóm tùy chỉnh ngoại hình (tóc, trang phục) và quê quán đều đi kèm **hình ảnh minh họa 32-bit Hi-Bit trực quan (`96×96 px`)** bên cạnh nhãn chữ.
 
 ## D-09 — Danh mục trang và hội thoại phụ *(Đã chốt tạm cho GĐ1–GĐ2)*
 

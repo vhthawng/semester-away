@@ -481,7 +481,7 @@ namespace HocKyDauTien.Game.Editor.Verifiers
             CaptureScreen("scene_campus_rq03_board.png", 1440, 900);
             mg3?.CompleteForTesting();
             string firstRegCourse = verifySlot.registeredCourseIds.Count > 0 ? verifySlot.registeredCourseIds[0] : "";
-            bool rq03Studied = !questMgr.IsAnyMinigameRunning && stats.Knowledge >= knowBefore3 + 40
+            bool rq03Studied = !questMgr.IsAnyMinigameRunning && stats.Knowledge >= knowBefore3 + 6
                 && !string.IsNullOrEmpty(firstRegCourse) && !verifySlot.CanStudyCourse(firstRegCourse, dayAfterReg);
 
             for (int c = 1; c < verifySlot.registeredCourseIds.Count; c++)
@@ -671,6 +671,38 @@ namespace HocKyDauTien.Game.Editor.Verifiers
                 rq07Mg?.CompleteForTesting();
             }
             Assert(rq07Launched && stats.FastTravelDormUnlocked, "RQ-07 2.5D chase completion unlocks Fast-Travel back to Dorm");
+
+            if (activeSlot.stamina < 25f)
+            {
+                activeSlot.stamina = 100f;
+                stats.SyncFromCurrentSlot(emitEvents: false);
+            }
+            bool rq03Launched = hubA != null && hubA.LaunchMinigame(GameIds.RQ_03);
+            if (rq03Launched)
+            {
+                var mg3 = hubA.ResolveMinigame(GameIds.RQ_03) as RQ03_LectureQteMinigame;
+                mg3?.BeginPickerForTesting();
+                CaptureScreen("scene_dormstreet_rq03_hallway.png", 1440, 900);
+                mg3?.EnterClassroomForTesting(0);
+                CaptureScreen("scene_dormstreet_rq03_classroom.png", 1440, 900);
+                mg3?.EnterFirstPersonBoardForTesting();
+                bool rq03Board = mg3 != null && mg3.IsFirstPersonBoardActive;
+                bool rq03People = mg3 != null && mg3.HasVisiblePeople;
+                int knowBefore3 = stats.Knowledge;
+                CaptureScreen("scene_dormstreet_rq03_board.png", 1440, 900);
+                mg3?.CompleteForTesting();
+                string firstRegCourse = activeSlot.registeredCourseIds.Count > 0 ? activeSlot.registeredCourseIds[0] : "";
+                int studyDay = DayCycleManager.EnsureInstance().DayIndex;
+                bool rq03AwardedAndCooled = stats.Knowledge == knowBefore3 + 6
+                    && !string.IsNullOrEmpty(firstRegCourse) && !activeSlot.CanStudyCourse(firstRegCourse, studyDay)
+                    && InputContextManager.Current == InputContext.Exploration;
+                Assert(rq03Board && rq03People && rq03AwardedAndCooled,
+                    $"RQ-03 Full-Bleed hallway/classroom/6-question chalkboard grants +6 Knowledge and 1-day per-course cooldown (deltaKnow={stats.Knowledge - knowBefore3})");
+            }
+            else
+            {
+                Assert(false, "RQ-03 launches cleanly from DormStreet Hub");
+            }
 
             // 5. Post-17:30 Curfew & Mandatory Overnight Sleep to End Day
             var ctrl = UnityEngine.Object.FindAnyObjectByType<DormStreetController>();

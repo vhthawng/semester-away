@@ -14,6 +14,7 @@ namespace HocKyDauTien.Game.Editor
         const string CourseRegPrefix = "Assets/Game/Resources/Minigames/CourseReg/";
         const string BalconyTrashPrefix = "Assets/Game/Resources/Minigames/BalconyTrash/";
         const string BusChasePrefix = "Assets/Game/Resources/Minigames/BusChase/";
+        const string LecturePrefix = "Assets/Game/Resources/Minigames/Lecture/";
 
         void OnPreprocessTexture()
         {
@@ -22,17 +23,21 @@ namespace HocKyDauTien.Game.Editor
             bool isCourseReg = assetPath.StartsWith(CourseRegPrefix);
             bool isBalcony = assetPath.StartsWith(BalconyTrashPrefix);
             bool isBusChase = assetPath.StartsWith(BusChasePrefix);
-            if (!isTree && !isCanteen && !isCourseReg && !isBalcony && !isBusChase) return;
+            bool isLecture = assetPath.StartsWith(LecturePrefix);
+            if (!isTree && !isCanteen && !isCourseReg && !isBalcony && !isBusChase && !isLecture) return;
 
             var importer = (TextureImporter)assetImporter;
-            bool isTile = isCanteen && (assetPath.EndsWith("/tile-floor.png") || assetPath.EndsWith("/tile-wall.png"));
+            bool isTile = (isCanteen && (assetPath.EndsWith("/tile-floor.png") || assetPath.EndsWith("/tile-wall.png")))
+                || (isLecture && (assetPath.EndsWith("/vista-courtyard-tile.png") || assetPath.EndsWith("/vista-grass.png")));
             bool isSmoothBackdrop = (isBalcony && assetPath.EndsWith("/balcony-alley-bg.png"))
-                || (isBusChase && (assetPath.EndsWith("/road-horizon-bg.png") || assetPath.EndsWith("/sky-horizon-bg.png")));
+                || (isBusChase && (assetPath.EndsWith("/road-horizon-bg.png") || assetPath.EndsWith("/sky-horizon-bg.png")))
+                || (isLecture && assetPath.EndsWith("/chalkboard-closeup-bg.png"));
+            bool isRepeatTile = isLecture && (assetPath.EndsWith("/vista-courtyard-tile.png") || assetPath.EndsWith("/vista-grass.png"));
 
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = 48f;
-            importer.alphaIsTransparency = !isSmoothBackdrop;
+            importer.alphaIsTransparency = !(isSmoothBackdrop || isRepeatTile);
             importer.mipmapEnabled = false;
             importer.filterMode = isSmoothBackdrop ? FilterMode.Bilinear : FilterMode.Point;
             importer.textureCompression = TextureImporterCompression.Uncompressed;

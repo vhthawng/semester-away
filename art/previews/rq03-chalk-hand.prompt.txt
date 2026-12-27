@@ -1,0 +1,9 @@
+32-bit Hi-Bit Pixel Art (Stardew Valley / Eastward warmth), single isolated first-person right hand holding a white chalk stick ready to write on a chalkboard, on a SOLID PURE FLAT MAGENTA #FF00FF background (ZERO shadows, ZERO text, ZERO borders, ZERO background objects).
+
+Details:
+- Viewpoint: first-person perspective entering cleanly from the bottom-right corner, fingers gracefully pinching a crisp white stick of chalk pointing toward the upper-left (tip of chalk near top-left of sprite).
+- Warm natural Vietnamese skin tone with soft pixel shading, crisp dark brown pixel outline (1-2px, zero anti-aliased edge haze against #FF00FF).
+- Wrist shows a neat short white polo sleeve cuff with thin navy blue trim (KHTN student uniform).
+- Centered comfortably inside a 1:1 square canvas with generous #FF00FF padding around all sides.
+
+Crisp pixel art, zero text, zero watermark. Save as: art/previews/rq03-chalk-hand.png

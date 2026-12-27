@@ -135,8 +135,28 @@ namespace HocKyDauTien.Game.Exploration
                 if (item is MonoBehaviour mb && (!mb.isActiveAndEnabled || !mb.gameObject.activeInHierarchy)) continue;
                 if (!item.CanInteract) continue;
 
-                Vector2 delta = (Vector2)item.InteractionAnchor - origin;
+                Vector2 anchor = item.InteractionAnchor;
+                Vector2 delta = anchor - origin;
                 float distSq = delta.sqrMagnitude;
+
+                if (item is Component comp)
+                {
+                    var cols = comp.GetComponents<Collider2D>();
+                    for (int c = 0; c < cols.Length; c++)
+                    {
+                        var col = cols[c];
+                        if (col == null || !col.enabled) continue;
+                        Vector2 closest = col.ClosestPoint(origin);
+                        Vector2 cDelta = closest - origin;
+                        float cDistSq = cDelta.sqrMagnitude;
+                        if (cDistSq < distSq)
+                        {
+                            distSq = cDistSq;
+                            delta = cDelta;
+                        }
+                    }
+                }
+
                 if (distSq > maxDistSq) continue;
 
                 float dist = Mathf.Sqrt(distSq);

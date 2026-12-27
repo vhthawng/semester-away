@@ -125,6 +125,7 @@ namespace HocKyDauTien.Game.Editor
             EnsureGymTextureImportSettings();
             var zoneRoot = BuildCampusExpansionInteractables(ctrl, chapter1, catalog, bodyBold, shadowSprite, hubModal, beaconDiscSp);
             BuildAmbientTrafficAndEasterEggs(sysGo, explorer, catalog, bodyBold, bodyFont, modalFrameSp, woodBtnNormalSp, shadowSprite, zoneRoot);
+            GachaSceneSetupTools.EnsureCampusMachineInActiveScene();
 
             if (detector != null)
                 detector.RefreshRegistry();
@@ -347,6 +348,8 @@ namespace HocKyDauTien.Game.Editor
                 "Tòa F", "Toa F", new Vector3(29.8f, -0.3f, 0f), labelFont, root);
             SpawnBuildingLectureEntrance("Quest_Building_ToaG", "PORTAL_TOA_G",
                 "Tòa G", "Toa G", new Vector3(39.6f, -0.3f, 0f), labelFont, root);
+
+            BuildAcademicCorridorZone(chapter1, catalog, labelFont, shadowSprite, root);
 
             // Nhà Thể Dục KHTN — Cổng vào Khu Nội Thất Thể Thao (Penalty RQ-13 · Bóng Rổ RQ-14 · Aerobic RQ-15)
             var nhaTheDuc = GameObject.Find("Nha The Duc");
@@ -1506,6 +1509,159 @@ namespace HocKyDauTien.Game.Editor
             AddWorldLabel(go.transform, shortLabel, labelFont, new Vector3(0f, 1.35f, 0f));
         }
 
+        // ==================== ZONE: SHARED WORLD-SPACE ACADEMIC CORRIDOR (1:1 TWIN OF TÒA B) ====================
+        static void BuildAcademicCorridorZone(
+            Chapter1Controller chapter1,
+            CharacterAppearanceCatalog catalog,
+            TMP_FontAsset labelFont,
+            Sprite shadowSprite,
+            Transform parentRoot)
+        {
+            const float cx = AcademicCorridorController.CorridorCenterX;
+            const string Ch1Art = "Assets/Game/Art/Chapter1/";
+            var rootGo = new GameObject("Zone_AcademicCorridor");
+            rootGo.transform.SetParent(parentRoot, false);
+            var root = rootGo.transform;
+
+            var quadMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Game/Generated/Ch1UnitQuad.asset")
+                ?? Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            var tiledShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/CampusPrototype/Runtime/CampusTiledGround.shader")
+                ?? Shader.Find("Hidden/HocKyDauTien/CampusTiledGround")
+                ?? Shader.Find("Sprites/Default");
+
+            // 1. Exact same sunlit campus greenery + courtyard vista outside south balcony as Building B
+            Chapter1SceneBuilder.PlaceTiled(root, "Acad_OutsideGrass", new Vector2(cx, -6.2f), new Vector2(36f, 8.5f),
+                "Assets/Game/Art/Ground/grass.png", new Vector2(6f, 1.5f), new Color(0.82f, 0.90f, 0.78f, 1f), -9800, quadMesh, tiledShader);
+            Chapter1SceneBuilder.PlaceTiled(root, "Acad_OutsideWalk", new Vector2(cx, -4.6f), new Vector2(36f, 2.4f),
+                "Assets/CampusPrototype/Art/Tiles/tile-gach-32bit.png", new Vector2(24f, 2f), new Color(0.88f, 0.86f, 0.80f, 1f), -9750, quadMesh, tiledShader);
+            var treeSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/CampusPrototype/Art/cay-tan-rong-v1.png");
+            foreach (float tx in new[] { cx - 10f, cx - 2f, cx + 6f, cx + 12f })
+            {
+                var tGo = new GameObject("Acad_VistaTree");
+                tGo.transform.SetParent(root, false);
+                tGo.transform.position = new Vector3(tx, -6.4f, 0f);
+                tGo.transform.localScale = Vector3.one * 1.3f;
+                var tSr = tGo.AddComponent<SpriteRenderer>();
+                tSr.sprite = treeSp;
+                tSr.color = new Color(0.86f, 0.92f, 0.84f, 0.92f);
+                tSr.sortingOrder = -9600;
+            }
+
+            // 2. Exact same 26-unit warm cream corridor floor, maroon-baseboard north wall, roof trim & south railing
+            Chapter1SceneBuilder.PlaceTiled(root, "Acad_Floor", new Vector2(cx + 1f, 0f), new Vector2(26f, 5.4f),
+                Ch1Art + "tile-floor-classroom-32bit.png", new Vector2(13f, 2.7f), Color.white, -9000, quadMesh, tiledShader);
+            Chapter1SceneBuilder.PlaceTiled(root, "Acad_WallNorth", new Vector2(cx + 1f, 3.65f), new Vector2(26f, 2.2f),
+                Ch1Art + "tile-wall-classroom-32bit.png", new Vector2(13f, 1f), Color.white, -8500, quadMesh, tiledShader);
+            Chapter1SceneBuilder.PlaceSolidQuad(root, "Acad_RoofTrim", new Vector2(cx + 1f, 5.6f), new Vector2(36f, 2.2f),
+                new Color(0.24f, 0.21f, 0.19f, 1f), -8480, quadMesh);
+            Chapter1SceneBuilder.PlaceTiled(root, "Acad_BalconyRailing", new Vector2(cx + 1f, -2.85f), new Vector2(26f, 1.15f),
+                Ch1Art + "corridor-railing-32bit.png", new Vector2(16f, 1f), Color.white, 300, quadMesh, tiledShader);
+
+            // 3. Wall-imprinted floor sign ("TẦNG 1 · TÒA E") matching Building B's exact placement & style
+            var signTxtGo = new GameObject("FloorLabel");
+            signTxtGo.transform.SetParent(root, false);
+            signTxtGo.transform.position = new Vector3(cx - 8.2f, 3.85f, -0.04f);
+            var signTmp = signTxtGo.AddComponent<TextMeshPro>();
+            if (labelFont != null) signTmp.font = labelFont;
+            signTmp.text = "TẦNG 1 · TÒA E";
+            signTmp.fontSize = 2.4f;
+            signTmp.color = Color.white;
+            signTmp.alignment = TextAlignmentOptions.Center;
+            signTmp.fontStyle = FontStyles.Bold;
+            signTmp.rectTransform.sizeDelta = new Vector2(3.8f, 0.8f);
+            var signMr = signTmp.GetComponent<MeshRenderer>();
+            if (signMr != null) signMr.sortingOrder = -8185;
+
+            // 4. Wooden Exit Mat on the West end (exact twin of Building B Floor 1 ExitMat)
+            var exitGo = new GameObject("Portal_AcademicCorridor_Exit");
+            exitGo.transform.SetParent(root, false);
+            exitGo.transform.position = new Vector3(cx - 9.8f, 0.0f, 0f);
+            var matGo = new GameObject("ExitMat");
+            matGo.transform.SetParent(exitGo.transform, false);
+            var mSr = matGo.AddComponent<SpriteRenderer>();
+            mSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(UiTheme.WoodButtonNormalPath);
+            mSr.color = new Color(0.76f, 0.52f, 0.31f, 0.92f);
+            mSr.sortingOrder = -8800;
+            var exitCol = exitGo.AddComponent<BoxCollider2D>();
+            exitCol.isTrigger = true;
+            exitCol.size = new Vector2(2.0f, 1.4f);
+            var exitInteract = exitGo.AddComponent<AcademicCorridorExitInteractable>();
+
+            // 5. Four Classroom Doors along North Wall (exact same offsets & scale 1.48f as Building B!)
+            float[] offsets = { -4.6f, -0.2f, 4.2f, 8.6f };
+            var doorSp = AssetDatabase.LoadAssetAtPath<Sprite>(Ch1Art + "door-classroom-khtn.png");
+            var doorInteractables = new AcademicCorridorDoorInteractable[4];
+            for (int i = 0; i < 4; i++)
+            {
+                string defaultCode = $"E10{i + 1}";
+                var dGo = new GameObject($"AcademicDoor_{i}");
+                dGo.transform.SetParent(root, false);
+                dGo.transform.position = new Vector3(cx + offsets[i], 2.25f, 0f);
+                dGo.transform.localScale = Vector3.one * 1.48f;
+
+                var dSr = dGo.AddComponent<SpriteRenderer>();
+                dSr.sprite = doorSp;
+                dSr.sortingOrder = -8200;
+
+                var txtGo = new GameObject("RoomCodeText");
+                txtGo.transform.SetParent(dGo.transform, false);
+                txtGo.transform.localPosition = new Vector3(0f, 1.68f, -0.02f);
+                var tmp = txtGo.AddComponent<TextMeshPro>();
+                if (labelFont != null) tmp.font = labelFont;
+                tmp.text = defaultCode;
+                tmp.fontSize = 1.15f;
+                tmp.color = Color.white;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.fontStyle = FontStyles.Bold;
+                tmp.rectTransform.sizeDelta = new Vector2(1.2f, 0.3f);
+                var mr = tmp.GetComponent<MeshRenderer>();
+                if (mr != null) mr.sortingOrder = -8190;
+
+                var dCol = dGo.AddComponent<BoxCollider2D>();
+                dCol.isTrigger = true;
+                dCol.size = new Vector2(1.5f, 1.6f);
+                dCol.offset = new Vector2(0f, 0.45f);
+
+                var doorComp = dGo.AddComponent<AcademicCorridorDoorInteractable>();
+                doorComp.Configure($"ACAD_DOOR_{i}", tmp);
+                doorInteractables[i] = doorComp;
+            }
+
+            // 6. Corridor Boundary Colliders (exact match to Building B)
+            void AddBound(string name, Vector2 pos, Vector2 size)
+            {
+                var b = new GameObject(name);
+                b.transform.SetParent(root, false);
+                b.transform.position = pos;
+                b.AddComponent<BoxCollider2D>().size = size;
+            }
+            AddBound("Acad_North", new Vector2(cx + 1f, 2.75f), new Vector2(28f, 1f));
+            AddBound("Acad_South", new Vector2(cx + 1f, -2.55f), new Vector2(28f, 1f));
+            AddBound("Acad_West", new Vector2(cx - 11.8f, 0f), new Vector2(1f, 8f));
+            AddBound("Acad_East", new Vector2(cx + 13.6f, 0f), new Vector2(1f, 8f));
+
+            // 7. Three World-Space Student NPCs at exact 1.15f scale (identical to player, spaced cleanly along 26u corridor)
+            var npcRoots = new Transform[3];
+            var npcVisuals = new LayeredCharacterVisual[3];
+            Vector3[] npcStarts =
+            {
+                new Vector3(cx - 4.4f, -1.35f, 0f),
+                new Vector3(cx + 2.1f, -0.35f, 0f),
+                new Vector3(cx + 8.0f, -1.55f, 0f)
+            };
+            for (int i = 0; i < 3; i++)
+            {
+                var vis = CharacterCreateSceneBuilder.CreateLayeredCharacter($"AcadCorridorNpc_{i}", npcStarts[i], 1.15f, shadowSprite);
+                vis.transform.SetParent(root, true);
+                vis.SetBaseSortingOrder(Mathf.RoundToInt(-npcStarts[i].y * 100f) * 10);
+                npcRoots[i] = vis.transform;
+                npcVisuals[i] = vis;
+            }
+
+            var ctrl = rootGo.AddComponent<AcademicCorridorController>();
+            ctrl.Configure(chapter1, catalog, signTmp, exitInteract, doorInteractables, npcRoots, npcVisuals);
+        }
+
         static void BuildLibraryInteriorZone(
             Chapter1Controller chapter1,
             CharacterAppearanceCatalog catalog,
@@ -1660,15 +1816,16 @@ namespace HocKyDauTien.Game.Editor
             }
             var pcTriggerGo = new GameObject("Station_Library_CourseRegPC");
             pcTriggerGo.transform.SetParent(root, false);
-            pcTriggerGo.transform.position = new Vector3(cx + 11.2f, 3.25f, 0f);
+            pcTriggerGo.transform.position = new Vector3(cx + 11.2f, 2.85f, 0f);
             var pcStation = pcTriggerGo.AddComponent<LibraryInteractableStation>();
             pcStation.Configure("LIB_PC_DKTC", "Máy tính ĐKTC", LibraryStationKind.CourseRegPc, -1, libCtrl, null);
             var pcTrigCol = pcTriggerGo.AddComponent<BoxCollider2D>();
             pcTrigCol.isTrigger = true;
-            pcTrigCol.size = new Vector2(6.8f, 3.4f);
+            pcTrigCol.size = new Vector2(7.6f, 4.0f);
+            pcTrigCol.offset = new Vector2(0f, 0.55f);
             var pcBeacon = pcTriggerGo.AddComponent<WorldQuestBeacon>();
-            pcBeacon.Configure(new[] { GameIds.RQ_04 }, new Vector3(0f, 2.75f, -0.05f), labelFont, beaconDiscSp);
-            AddLibraryWorldLabel(pcTriggerGo.transform, "Máy tính ĐKTC · RQ-04", labelFont, new Vector3(0f, 2.15f, 0f));
+            pcBeacon.Configure(new[] { GameIds.RQ_04 }, new Vector3(0f, 3.15f, -0.05f), labelFont, beaconDiscSp);
+            AddLibraryWorldLabel(pcTriggerGo.transform, "Máy tính ĐKTC · RQ-04", labelFont, new Vector3(0f, 2.55f, 0f));
             libCtrl.RegisterStation(pcStation);
 
             // 5. MID-RIGHT ZONE (right above the entrance door!): Quầy Thủ Thư + Cô Thủ Thư

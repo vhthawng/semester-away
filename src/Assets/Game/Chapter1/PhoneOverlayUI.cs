@@ -54,6 +54,7 @@ namespace HocKyDauTien.Game.Chapter1
 
         PhoneScreen currentScreen = PhoneScreen.Home;
         bool hasUnreadMessage = true;
+        InputContext? contextBeforeOpen;
 
         public bool IsOpen => phoneModalRoot != null && phoneModalRoot.activeSelf;
         public bool HasUnreadNotification => hasUnreadMessage && redNotificationDot != null && redNotificationDot.activeSelf;
@@ -191,8 +192,10 @@ namespace HocKyDauTien.Game.Chapter1
         {
             if (!IsOpen) return;
             if (phoneModalRoot != null) phoneModalRoot.SetActive(false);
+            InputContext restore = contextBeforeOpen ?? InputContext.Exploration;
+            contextBeforeOpen = null;
             if (InputContextManager.Current == InputContext.Dialogue)
-                InputContextManager.SetContext(InputContext.Exploration);
+                InputContextManager.SetContext(restore);
         }
 
         public void NotifyNewMomMessage(bool autoOpenPhone = false)
@@ -224,6 +227,8 @@ namespace HocKyDauTien.Game.Chapter1
 
         void ShowModal()
         {
+            if (!contextBeforeOpen.HasValue)
+                contextBeforeOpen = InputContextManager.Current;
             UiModal.BringToFront(phoneModalRoot);
             if (phoneModalRoot != null) phoneModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);

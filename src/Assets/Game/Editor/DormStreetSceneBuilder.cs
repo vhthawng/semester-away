@@ -89,6 +89,7 @@ namespace HocKyDauTien.Game.Editor
             cam.orthographicSize = 5.8f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.28f, 0.36f, 0.28f, 1f);
+            camGo.AddComponent<HocKyDauTien.Game.Exploration.PixelSnapCamera2D>();
 
             var playerVisual = CharacterCreateSceneBuilder.CreateLayeredCharacter("Player", new Vector3(-18.5f, -1.6f, 0f), 1.15f, shadowSprite);
             var explorer = playerVisual.gameObject.AddComponent<PlayerExplorer>();
@@ -273,6 +274,7 @@ namespace HocKyDauTien.Game.Editor
                 slotSelectedSp,
                 AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Campus/Vehicles/thinking-bubble-32bit.png"));
 
+            GachaSceneSetupTools.EnsureDormMachineInActiveScene();
             detector.RefreshRegistry();
 
             StoryOnboardingBuilder.AttachDormStreet(ctrl, phoneUi, explorer, cam, displayBold);
