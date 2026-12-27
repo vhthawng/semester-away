@@ -10,7 +10,7 @@ Nguồn: [kế hoạch GĐ1–GĐ2](../../../docs/ke-hoach-gd1-gd2-2-nguoi.md) m
 
 ### Requirement: Tạo nhân vật có tên và ngoại hình
 
-Game SHALL cho người chơi đặt tên và chọn giới tính (Nam/Nữ), kiểu tóc, kiểu mắt (mắt tròn/đeo kính), màu da (sáng ấm/ngăm miền Trung) và trang phục ban đầu của nhân vật tân sinh viên, kèm hình xem trước tương ứng.
+Game SHALL cho người chơi đặt tên và chọn giới tính (Nam/Nữ), kiểu tóc và trang phục ban đầu của nhân vật tân sinh viên (màu da và kiểu mắt dùng giá trị mặc định thống nhất), kèm hình xem trước tương ứng.
 
 #### Scenario: Tạo ngoại hình riêng
 
@@ -53,7 +53,7 @@ Game SHALL giữ và khôi phục tên, ngoại hình, quê đúng theo từng �
 
 ## Thiết kế nguồn
 
-- Tổ hợp ngoại hình thực tế: 2 giới tính × 2 kiểu tóc × 2 kiểu mắt × 2 màu da × 6 đồng phục (96 tổ hợp) qua `CharacterAppearanceCatalog`.
+- Tổ hợp ngoại hình thực tế: 2 giới tính × 2 kiểu tóc × 6 đồng phục (24 tổ hợp, 1 màu da sáng ấm mặc định và 1 kiểu mắt tròn mặc định) qua `CharacterAppearanceCatalog`; ô lưu cũ có mã da ngăm/kính tự động fallback về mặc định.
 - Phong cách 32-bit Hi-Bit Pixel Art và màn Tạo nhân vật dạng modal trên nền khuôn viên: [decisions.md](../../decisions.md) `D-08`, `D-12`.
 
 ## Phụ thuộc

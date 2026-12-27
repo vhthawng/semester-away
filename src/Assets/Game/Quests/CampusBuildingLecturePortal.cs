@@ -141,6 +141,12 @@ namespace HocKyDauTien.Game.Quests
                 GameEventManager.RaiseSystemToast("Các môn trong Lịch học đã đóng để thi cuối kỳ! Hãy đến Tòa B (hoặc Nhà Thể Dục) theo Lịch thi trên Điện thoại.", ToastSeverity.Info);
                 return;
             }
+            var corridor = FindAnyObjectByType<HocKyDauTien.Game.Campus.AcademicCorridorController>(FindObjectsInactive.Include);
+            if (corridor != null)
+            {
+                corridor.EnterBuilding(buildingLabel, transform.position + new Vector3(0f, -0.9f, 0f));
+                return;
+            }
             RQ03_LectureQteMinigame.SetEnteredBuildingContext(buildingLabel);
             RepeatableQuestManager.EnsureInstance().TryStartQuest(GameIds.RQ_03);
         }

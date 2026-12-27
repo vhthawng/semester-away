@@ -31,7 +31,12 @@ namespace HocKyDauTien.Game.Character
         public DirectionSpriteSet lightSkin = new DirectionSpriteSet();
         public DirectionSpriteSet tanSkin = new DirectionSpriteSet();
 
-        public DirectionSpriteSet GetForSkin(bool isTan) => isTan ? tanSkin : lightSkin;
+        public DirectionSpriteSet GetForSkin(bool isTan)
+        {
+            if (isTan && tanSkin != null && tanSkin.down != null && tanSkin.down.Length > 0 && tanSkin.down[0] != null)
+                return tanSkin;
+            return lightSkin;
+        }
     }
 
     [Serializable]
@@ -46,10 +51,18 @@ namespace HocKyDauTien.Game.Character
         public DirectionSpriteSet ridingLightSkin = new DirectionSpriteSet();
         public DirectionSpriteSet ridingTanSkin = new DirectionSpriteSet();
 
-        public DirectionSpriteSet GetForSkin(bool isTan) => isTan ? tanSkin : lightSkin;
+        public DirectionSpriteSet GetForSkin(bool isTan)
+        {
+            if (isTan && tanSkin != null && tanSkin.down != null && tanSkin.down.Length > 0 && tanSkin.down[0] != null)
+                return tanSkin;
+            return lightSkin;
+        }
         public DirectionSpriteSet GetRidingForSkin(bool isTan)
         {
-            var set = isTan ? ridingTanSkin : ridingLightSkin;
+            var set = isTan && ridingTanSkin != null && ((ridingTanSkin.side != null && ridingTanSkin.side.Length > 0 && ridingTanSkin.side[0] != null)
+                || (ridingTanSkin.down != null && ridingTanSkin.down.Length > 0 && ridingTanSkin.down[0] != null))
+                ? ridingTanSkin
+                : ridingLightSkin;
             bool hasSeated = set != null && ((set.side != null && set.side.Length > 0 && set.side[0] != null)
                 || (set.down != null && set.down.Length > 0 && set.down[0] != null));
             return hasSeated ? set : GetForSkin(isTan);

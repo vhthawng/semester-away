@@ -19,11 +19,11 @@ namespace HocKyDauTien.Game.Editor
                 bool isIcon = assetPath.EndsWith("/icon.png") || assetPath.Contains("/Icons/");
                 if (isIcon)
                 {
-                    ConfigureSprite(importer, 48f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
+                    ConfigureSprite(importer, 96f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
                 }
                 else
                 {
-                    ConfigureSprite(importer, 48f, SpriteAlignment.Custom, new Vector2(0.5f, 3f / 80f), Vector4.zero);
+                    ConfigureSprite(importer, 96f, SpriteAlignment.Custom, new Vector2(0.5f, 6f / 160f), Vector4.zero);
                 }
                 return;
             }
@@ -33,11 +33,11 @@ namespace HocKyDauTien.Game.Editor
                 bool isPortrait = assetPath.EndsWith("portrait.png");
                 if (isPortrait)
                 {
-                    ConfigureSprite(importer, 48f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
+                    ConfigureSprite(importer, 96f, SpriteAlignment.Center, Vector2.zero, Vector4.zero);
                 }
                 else
                 {
-                    ConfigureSprite(importer, 48f, SpriteAlignment.Custom, new Vector2(0.5f, 3f / 80f), Vector4.zero);
+                    ConfigureSprite(importer, 96f, SpriteAlignment.Custom, new Vector2(0.5f, 6f / 160f), Vector4.zero);
                 }
                 return;
             }
@@ -156,6 +156,13 @@ namespace HocKyDauTien.Game.Editor
             importer.maxTextureSize = 2048;
             importer.isReadable = false;
             importer.spriteBorder = border;
+
+            var standalone = importer.GetPlatformTextureSettings("Standalone");
+            standalone.overridden = true;
+            standalone.maxTextureSize = 2048;
+            standalone.textureCompression = TextureImporterCompression.Uncompressed;
+            standalone.format = TextureImporterFormat.RGBA32;
+            importer.SetPlatformTextureSettings(standalone);
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);

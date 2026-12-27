@@ -1,0 +1,3 @@
+﻿Tool: Nano Banana (image-generator)
+Prompt summary: 3x2 2D cel-shaded seated motorbike-riding character sheet (no motorbike), ref: student-khtn-sheet-v1.png
+Source artifact: student_khtn_ride_sheet_v1_1798356237630.jpg

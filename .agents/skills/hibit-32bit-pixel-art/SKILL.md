@@ -34,8 +34,8 @@ Mọi asset trong thế giới chơi chia sẻ cùng tỉ lệ **`1 đơn vị t
 | Loại asset (`-Preset`) | Chế độ (`-Mode`) | Chiều cao / kích thước native | Số màu (`-Palette`) | Viền 1px | Độ ấm (`-Warm`) |
 | --- | --- | --- | --- | --- | --- |
 | Công trình lớn (`Building`) | `Sprite` | Cao `220–250 px` (tòa nhiều tầng) / `140–180 px` (căng tin, dãy thấp) | `48` | Có | `1.0` |
-| Nhân vật / NPC đơn (`Character`) | `Sprite` | Cao `72–76 px` (rộng `~34–40 px`) | `32` | Có | `0.7` |
-| Spritesheet đi bộ 3×4 (`Character`) | `Sheet3x4` | Mỗi ô `80×80 px`, nhân vật cao `72 px`, căn chân dưới cách đáy `4 px` | `32` | Có | `0.7` |
+| Nhân vật / NPC đơn (`Character`) | `Sprite` | Cao `144–152 px` (`PPU = 96`, giữ đúng `1.6667` đơn vị thế giới) | `40` | Có | `0.7` |
+| Spritesheet đi bộ 3×4 (`Character`) | `Sheet3x4` | Mỗi ô `160×160 px`, nhân vật cao `144 px`, căn chân dưới cách đáy `6 px` (`PPU = 96`) | `40` | Có | `0.7` |
 | Cây lớn (`Tree`) | `Sprite` | Cao `100–116 px` | `28–30` | Có | `1.0` |
 | Bụi cây / chậu cây (`Bush`) | `Sprite` | Cao `28–36 px` | `20` | Có | `1.0` |
 | Đồ vật / ghế / bảng / barie (`Prop`) | `Sprite` | Cao `26–64 px` theo tỉ lệ thực so với nhân vật `72 px` | `20–24` | Có | `1.0` |
@@ -92,10 +92,10 @@ Khi cần kích thước đặc biệt ngoài preset, truyền thêm `-TargetHei
 Mọi texture 32-bit Hi-Bit đưa vào `src/Assets/` phải thiết lập trong `TextureImporter`:
 - `textureType = TextureImporterType.Sprite`
 - `filterMode = FilterMode.Point` *(tuyệt đối không để Bilinear/Trilinear làm nhòe hạt pixel)*
-- `textureCompression = TextureImporterCompression.Uncompressed` *(tránh vỡ khối màu DXT/BC7)*
+- `textureCompression = TextureImporterCompression.Uncompressed` *(kèm override `Standalone` dạng `RGBA32` để bản build Windows không nén DXT/BC7)*
 - `mipmapEnabled = false`
-- `spritePixelsPerUnit = 48f` *(dùng thống nhất giữa tile, công trình, prop và nhân vật để giữ đúng tỉ lệ 1:1)*
-- Điểm neo (`spritePivot`): nhân vật và cây/công trình đặt ở **chân đáy giữa** (ví dụ `(0.5, 4f / 80f)` cho khung nhân vật `80×80 px`) để sắp thứ tự hiển thị theo trục `Y` (`sortingOrder = RoundToInt(-y * 100) * 10`).
+- `spritePixelsPerUnit = 48f` cho gạch nền/công trình/cây/prop; **`spritePixelsPerUnit = 96f`** cho nhân vật/NPC chuẩn Hi-Bit 2× `160×160 px` *(giữ đúng chiều cao thế giới `1.6667` đơn vị)*
+- Điểm neo (`spritePivot`): nhân vật và cây/công trình đặt ở **chân đáy giữa** (ví dụ `(0.5, 6f / 160f)` cho khung nhân vật `160×160 px`) để sắp thứ tự hiển thị theo trục `Y` (`sortingOrder = RoundToInt(-y * 100) * 10`).
 
 ### Bước 4 — Bố cục cảnh & bóng đổ tiếp xúc
 Khi dựng cảnh chơi với asset 32-bit Hi-Bit:

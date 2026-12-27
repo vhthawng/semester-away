@@ -12,10 +12,10 @@ namespace HocKyDauTien.Game.UI
     /// </summary>
     public sealed class HudAvatar : MonoBehaviour
     {
-        /// <summary>Sprite frames are 80×80; the head and shoulders sit in a 36 px square centred at (40, 23).</summary>
-        public const float FrameSize = 80f;
-        public const float CropSize = 36f;
-        public const float CropCentreFromTop = 23f;
+        /// <summary>Sprite frames are 160×160; the head and shoulders sit in a 72 px square centred at (80, 46).</summary>
+        public const float FrameSize = 160f;
+        public const float CropSize = 72f;
+        public const float CropCentreFromTop = 46f;
 
         [SerializeField] CharacterAppearanceCatalog catalog;
         [SerializeField] Image outfitLayer;

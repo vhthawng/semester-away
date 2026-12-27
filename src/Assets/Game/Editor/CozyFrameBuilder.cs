@@ -65,7 +65,8 @@ namespace HocKyDauTien.Game.Editor
             var inner = UiFactory.CreateRect("Inner", card.transform);
             Stack(inner.gameObject, new RectOffset(), 10f);
 
-            info = UiFactory.CreateText("Info", inner, "", bodyFont, 16f, UiTheme.TextLight, TextAlignmentOptions.Top);
+            info = UiFactory.CreateText("Info", inner, "", bodyFont, 15.5f, UiTheme.TextLight, TextAlignmentOptions.TopLeft);
+            info.lineSpacing = 4f;
             return inner;
         }
 

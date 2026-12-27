@@ -1,0 +1,9 @@
+32-bit Hi-Bit Pixel Art (Stardew Valley / Eastward warmth), 16:9 widescreen first-person close-up view standing strictly straight-on (0-degree completely flat frontal orthographic view, NO perspective tilt, NO angle) directly in front of a classic Vietnamese university (KHTN) classroom green chalkboard.
+
+Composition:
+- The large matte dark-green chalkboard occupies 84% of the center frame (#1C3D2D to #244C38) with very subtle wiped chalk-dust smudges and soft warm afternoon sunlight streaks across the surface — CRITICAL: the green writing surface MUST BE 100% EMPTY AND BLANK (ZERO text, ZERO formulas, ZERO drawings, ZERO grids) so in-game questions can be overlaid cleanly.
+- Sleek brushed aluminum/warm wooden chalkboard border frame around all 4 edges with subtle dark pixel outlines.
+- Along the bottom ledge tray: a wooden felt chalkboard eraser on the bottom-left and 3-4 white and yellow chalk sticks resting cleanly on the bottom-right corner (leaving the bottom-center clear).
+- Narrow outer margins around the chalkboard showing warm cream Vietnamese classroom plaster wall with a maroon dado accent strip on the far left/right edges, and a small classic round Vietnamese classroom wall clock centered subtly near the top-left wall strip above the board frame.
+
+Crisp 32-bit pixel art, warm nostalgic lighting, sharp pixel edges, zero text, zero UI, zero hands, zero watermarks. Save as: art/previews/rq03-chalkboard-closeup-bg.png

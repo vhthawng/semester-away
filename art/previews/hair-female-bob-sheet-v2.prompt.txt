@@ -1,0 +1,3 @@
+﻿Tool: Nano Banana (image-generator)
+Prompt summary: 3x4 2D cel-shaded walk sheet, chin-length warm dark-brown female bob with side bangs, ref: student-khtn-sheet-v1.png + hair_female_bob
+Source artifact: hair_female_bob_sheet_v2_1798356169371.jpg

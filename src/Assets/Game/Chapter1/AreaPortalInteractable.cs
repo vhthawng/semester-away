@@ -13,7 +13,8 @@ namespace HocKyDauTien.Game.Chapter1
         ClassroomB204Area03 = 4,
         CivicHallToaF = 5,
         GymnasiumInterior = 6,
-        LibraryInterior = 7
+        LibraryInterior = 7,
+        AcademicCorridor = 8
     }
 
     /// <summary>

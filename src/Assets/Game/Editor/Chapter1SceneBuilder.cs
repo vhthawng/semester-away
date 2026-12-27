@@ -75,6 +75,7 @@ namespace HocKyDauTien.Game.Editor
             cam.orthographicSize = 6.0f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.87f, 0.90f, 0.83f, 1f);
+            camGo.AddComponent<HocKyDauTien.Game.Exploration.PixelSnapCamera2D>();
 
             var playerVisual = CharacterCreateSceneBuilder.CreateLayeredCharacter("Player", new Vector3(10.6f, -15.5f, 0f), 1.15f, shadowSprite);
             var explorer = playerVisual.gameObject.AddComponent<PlayerExplorer>();

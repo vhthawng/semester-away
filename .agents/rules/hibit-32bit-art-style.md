@@ -9,8 +9,8 @@ description: Quy chuẩn mỹ thuật 32-bit Hi-Bit Pixel Art cho toàn bộ tà
 ## Quy tắc bắt buộc
 
 1. **Phong cách & mật độ điểm ảnh thống nhất (32-bit Hi-Bit, không mixels)**:
-   - Thế giới 2D sử dụng phong cách **3/4 Top-Down 32-bit Hi-Bit Pixel Art** với một tỉ lệ quy đổi thống nhất (`48 px = 1 đơn vị thế giới`, `Pixels Per Unit = 48`).
-   - Kích thước native chuẩn: nhân vật cao `72–76 px` (khung hoạt ảnh `80×80 px`), tile nền liền mạch `48×48 px`, cây lớn `100–116 px`, bụi cây/đồ vật `26–64 px`, công trình lớn `220–250 px` (tòa nhiều tầng) hoặc `140–180 px` (dãy thấp).
+   - Thế giới 2D sử dụng phong cách **3/4 Top-Down 32-bit Hi-Bit Pixel Art** với tỉ lệ chuẩn thế giới `48 px = 1 đơn vị thế giới` (`Pixels Per Unit = 48`).
+   - Kích thước native chuẩn: **nhân vật người chơi và NPC (`Art/Character/`, `Art/NPC/`)** dùng chuẩn Hi-Bit 2× **`160×160 px` tại `PPU = 96`** (thân cao `144–152 px`, chân cách đáy `6 px`, `pivot = (0.5, 6/160)` — giữ đúng `1.6667` đơn vị thế giới); icon ngoại hình `96×96 px`; tile nền liền mạch `48×48 px`, cây lớn `100–116 px`, bụi cây/đồ vật `26–64 px`, công trình lớn `220–250 px` (tòa nhiều tầng) hoặc `140–180 px` (dãy thấp).
    - Không trộn sprite HD nét trơn với sprite pixel art trong cùng cảnh thế giới.
 
 2. **Quy trình 2 bước bắt buộc (Nguồn HD sạch → Script 32-bit Hi-Bit)**:
@@ -19,7 +19,7 @@ description: Quy chuẩn mỹ thuật 32-bit Hi-Bit Pixel Art cho toàn bộ tà
    - Mọi asset thế giới phải dùng chung bảng màu nắng ấm (Warm Color Grading), alpha cứng (`0` hoặc `255`), bảng màu lượng tử gọn theo loại asset và **viền 1px tối đổi màu theo vùng** (không dùng viền đen `#000000` cứng và không để viền mờ bán trong suốt).
 
 3. **Thiết lập Unity TextureImporter & Bố cục cảnh**:
-   - Toàn bộ sprite/tile thế giới trong `src/Assets/` đặt `Filter Mode = Point`, `Compression = None (Uncompressed)`, `Mip Maps = false`, `Pixels Per Unit = 48` (riêng bộ khung 9-slice Cozy Wood UI đặt `PPU = 33.3333` để phóng sắc nét trên màn `1440×900`).
+   - Toàn bộ sprite/tile thế giới trong `src/Assets/` đặt `Filter Mode = Point`, `Compression = None (Uncompressed)` (kèm override nền tảng `Standalone` với `RGBA32`), `Mip Maps = false`, `Pixels Per Unit = 48` cho môi trường/công trình/prop, **`Pixels Per Unit = 96`** cho nhân vật/NPC chuẩn `160×160 px` (riêng bộ khung 9-slice Cozy Wood UI đặt `PPU = 33.3333` để phóng sắc nét trên màn `1440×900`).
    - Nhân vật, cây và công trình đặt pivot ở chân đáy giữa để sắp xếp độ sâu theo trục `Y`.
    - Cảnh chơi luôn có viền bó vỉa gạch ngăn cách giữa cỏ và lối đi, kèm bóng đổ tiếp xúc dưới chân công trình, gốc cây, đồ vật và nhân vật.
 

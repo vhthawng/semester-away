@@ -1,0 +1,3 @@
+﻿Tool: Nano Banana (image-generator)
+Prompt summary: 3x4 2D cel-shaded walk sheet, open navy bomber jacket over cream tee, ref: student-khtn-sheet-v1.png + outfit_blue_jacket
+Source artifact: student_blue_jacket_sheet_v2_1798356159331.jpg

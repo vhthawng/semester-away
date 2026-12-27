@@ -23,15 +23,16 @@ namespace HocKyDauTien.Game.Minigames.Common
             if (bubbleSprite != null) defaultBubbleSprite = bubbleSprite;
         }
 
-        RectTransform rootRt;
-        RectTransform layersClipRt;
-        UnityEngine.UI.RectMask2D seatedClipMask;
-        RectTransform layersRoot;
-        RectTransform seatedLegsRoot;
-        Image shadowImg;
-        Image outfitImg;
-        Image hairImg;
-        Image eyesImg;
+        [SerializeField] RectTransform rootRt;
+        [SerializeField] RectTransform layersClipRt;
+        [SerializeField] UnityEngine.UI.RectMask2D seatedClipMask;
+        [SerializeField] RectTransform layersRoot;
+        [SerializeField] RectTransform seatedLegsRoot;
+        [SerializeField] Image shadowImg;
+        [SerializeField] Image outfitImg;
+        [SerializeField] Image hairImg;
+        [SerializeField] Image eyesImg;
+        [SerializeField] UiPixelSnapScale pixelSnap;
 
         GameObject speechRoot;
         RectTransform speechRect;
@@ -54,7 +55,12 @@ namespace HocKyDauTien.Game.Minigames.Common
         bool isSeated;
 
         public bool HasValidSprites => outfitImg != null && outfitImg.sprite != null;
+        public Image OutfitImage => outfitImg;
+        public Image HairImage => hairImg;
+        public Image EyesImage => eyesImg;
         public int CurrentFacing => facing;
+        public bool CurrentFlipX => flipX;
+        public int CurrentFrame => currentFrame;
         public bool IsSeated => isSeated;
 
         public static UiLayeredCharacterAvatar Create(
@@ -109,6 +115,9 @@ namespace HocKyDauTien.Game.Minigames.Common
             outfitImg = CreateLayer("Outfit", layersRoot);
             hairImg = CreateLayer("Hair", layersRoot);
             eyesImg = CreateLayer("Eyes", layersRoot);
+
+            pixelSnap = rootRt.GetComponent<UiPixelSnapScale>() ?? rootRt.gameObject.AddComponent<UiPixelSnapScale>();
+            pixelSnap.Configure(layersRoot, 160f);
 
             BuildSeatedLegsOverlay(rootRt, size);
         }
@@ -176,6 +185,38 @@ namespace HocKyDauTien.Game.Minigames.Common
             return img;
         }
 
+        void Awake()
+        {
+            EnsureHierarchyBound();
+        }
+
+        void EnsureHierarchyBound()
+        {
+            if (rootRt == null) rootRt = transform as RectTransform;
+            if (rootRt == null) return;
+            if (shadowImg == null) shadowImg = rootRt.Find("Shadow")?.GetComponent<Image>();
+            if (layersClipRt == null) layersClipRt = rootRt.Find("SeatedClipMask") as RectTransform;
+            if (seatedClipMask == null && layersClipRt != null)
+                seatedClipMask = layersClipRt.GetComponent<UnityEngine.UI.RectMask2D>();
+            if (layersRoot == null)
+            {
+                var lr = layersClipRt != null ? layersClipRt.Find("LayersRoot") : rootRt.Find("SeatedClipMask/LayersRoot");
+                layersRoot = lr as RectTransform;
+            }
+            if (layersRoot != null)
+            {
+                if (outfitImg == null) outfitImg = layersRoot.Find("Outfit")?.GetComponent<Image>();
+                if (hairImg == null) hairImg = layersRoot.Find("Hair")?.GetComponent<Image>();
+                if (eyesImg == null) eyesImg = layersRoot.Find("Eyes")?.GetComponent<Image>();
+            }
+            if (seatedLegsRoot == null) seatedLegsRoot = rootRt.Find("SeatedLegs") as RectTransform;
+            if (pixelSnap == null && rootRt != null)
+            {
+                pixelSnap = rootRt.GetComponent<UiPixelSnapScale>() ?? rootRt.gameObject.AddComponent<UiPixelSnapScale>();
+                if (layersRoot != null) pixelSnap.Configure(layersRoot, 160f);
+            }
+        }
+
         public void ApplyPlayerOrDefaultProfile(CharacterAppearanceCatalog appearanceCatalog)
         {
             var slot = GameSession.HasInstance ? GameSession.Instance.CurrentSlot : null;
@@ -184,6 +225,7 @@ namespace HocKyDauTien.Game.Minigames.Common
 
         public void ApplyProfile(PlayerProfile profile, CharacterAppearanceCatalog appearanceCatalog)
         {
+            EnsureHierarchyBound();
             catalog = appearanceCatalog != null ? appearanceCatalog : ResolveFallbackCatalog();
             activeProfile = profile != null ? profile.Clone() : CreateDefaultProfile();
             if (catalog == null)
@@ -349,12 +391,15 @@ namespace HocKyDauTien.Game.Minigames.Common
 
         void ApplyTransformState(float walkBob)
         {
+            EnsureHierarchyBound();
             if (layersRoot == null) return;
             bool nativeSeated = HasNativeSeatedSprite();
-            float sx = flipX ? -1f : 1f;
-            float sy = isSeated && !nativeSeated ? 0.94f : 1f;
+            float snapMul = pixelSnap != null ? pixelSnap.SnappedScaleMultiplier : 1f;
+            float sx = (flipX ? -1f : 1f) * snapMul;
+            float sy = (isSeated && !nativeSeated ? 0.94f : 1f) * snapMul;
             layersRoot.localScale = new Vector3(sx, sy, 1f);
             float yOffset = isSeated ? (nativeSeated ? 0f : -rootRt.sizeDelta.y * 0.16f) : walkBob;
+            if (pixelSnap != null) yOffset = pixelSnap.SnapPositionOffset(yOffset);
             layersRoot.anchoredPosition = new Vector2(0f, yOffset);
 
             if (layersClipRt != null && seatedClipMask != null)
@@ -375,6 +420,7 @@ namespace HocKyDauTien.Game.Minigames.Common
 
         void RefreshSprites()
         {
+            EnsureHierarchyBound();
             if (catalog == null) return;
             bool nativeSeated = HasNativeSeatedSprite();
             int effectiveFrame = isSeated ? 0 : currentFrame;

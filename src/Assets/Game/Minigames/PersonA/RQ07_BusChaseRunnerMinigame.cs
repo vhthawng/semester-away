@@ -588,55 +588,39 @@ namespace HocKyDauTien.Game.Minigames.PersonA
         void BuildModeIntroOverlay(TMP_FontAsset displayBold, TMP_FontAsset bodyFont, TMP_FontAsset bodyBold,
             Sprite sectionBoxSp, Sprite woodBtnSp, Sprite greenBtnSp)
         {
-            var dim = UiFactory.CreatePanel("ModeSelectOverlay", stageRoot, new Color(0.06f, 0.07f, 0.10f, 0.66f), null, true);
-            modeIntroOverlay = dim.gameObject;
-            UiFactory.StretchFill(dim.rectTransform);
+            var modal = UiModalKit.CreateStandardModal(
+                stageRoot, "ModeSelectOverlay", "ĐUỔI CHUYẾN VINBUS 08",
+                new Vector2(660f, 352f), displayBold, bodyBold, withDimBackdrop: true);
+            modeIntroOverlay = modal.overlayRoot;
 
-            var card = UiFactory.CreatePanel("ModeSelectCard", dim.transform, Color.white, sectionBoxSp, false, 1.3f);
-            card.rectTransform.anchorMin = card.rectTransform.anchorMax = card.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            card.rectTransform.sizeDelta = new Vector2(650f, 282f);
+            UiModalKit.AddInfoRow(modal.bodyRoot, "ĐIỀU KHIỂN",
+                "[A / D] Lách 3 làn · [W / Space] Nhảy qua rào · [S] Trượt gầm",
+                bodyBold, bodyFont);
+            UiModalKit.AddInfoRow(modal.bodyRoot, "MỤC TIÊU",
+                "Nhặt Trà Đá kích hoạt Turbo Boost bứt tốc bắt kịp chuyến xe buýt!",
+                bodyBold, bodyFont, highlightCard: true);
 
-            var title = UiFactory.CreateText("Title", card.transform, "ĐUỔI CHUYẾN VINBUS 08",
-                displayBold, 22f, UiTheme.InkPrimary, TextAlignmentOptions.Center, FontStyles.Bold);
-            title.rectTransform.anchorMin = new Vector2(0f, 1f);
-            title.rectTransform.anchorMax = new Vector2(1f, 1f);
-            title.rectTransform.pivot = new Vector2(0.5f, 1f);
-            title.rectTransform.anchoredPosition = new Vector2(0f, -18f);
-            title.rectTransform.sizeDelta = new Vector2(-40f, 36f);
+            modeIntroRecordText = UiFactory.CreateText("EndlessRecordTxt", modal.bodyRoot, "",
+                bodyBold, 13.5f, new Color(0.68f, 0.94f, 0.62f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
+            var recLe = modeIntroRecordText.gameObject.AddComponent<LayoutElement>();
+            recLe.preferredHeight = 24f;
 
-            var desc = UiFactory.CreateText("Desc", card.transform,
-                "• <b>[A / D]</b> Lách 3 làn · <b>[W / Space]</b> Nhảy qua rào · <b>[S]</b> Trượt gầm\n" +
-                "• Nhặt <b>Trà Đá</b> kích hoạt <b>Turbo Boost</b> bứt tốc bắt kịp xe buýt!",
-                bodyFont, 14.5f, UiTheme.InkPrimary, TextAlignmentOptions.Center);
-            desc.lineSpacing = 8f;
-            desc.rectTransform.anchorMin = new Vector2(0.04f, 0.44f);
-            desc.rectTransform.anchorMax = new Vector2(0.96f, 0.78f);
-            desc.rectTransform.offsetMin = Vector2.zero;
-            desc.rectTransform.offsetMax = Vector2.zero;
-
-            modeIntroRecordText = UiFactory.CreateText("EndlessRecordTxt", card.transform, "",
-                bodyBold, 13.5f, new Color(0.18f, 0.46f, 0.24f, 1f), TextAlignmentOptions.Center, FontStyles.Bold);
-            modeIntroRecordText.rectTransform.anchorMin = new Vector2(0.06f, 0.30f);
-            modeIntroRecordText.rectTransform.anchorMax = new Vector2(0.94f, 0.42f);
-            modeIntroRecordText.rectTransform.offsetMin = Vector2.zero;
-            modeIntroRecordText.rectTransform.offsetMax = Vector2.zero;
-
-            var chaseBtn = UiFactory.CreateCozyButton("BtnChaseMode", card.transform, "ĐUỔI CHUYẾN 08 (1.000m)",
-                bodyBold, greenBtnSp, UiTheme.InkOnDark, out _, 14.5f, 1.35f, true);
-            var chRt = chaseBtn.GetComponent<RectTransform>();
-            chRt.anchorMin = chRt.anchorMax = new Vector2(0.28f, 0.16f);
-            chRt.sizeDelta = new Vector2(246f, 44f);
+            var chaseBtn = UiFactory.CreateCozyButton("BtnChaseMode", modal.footerRoot, "ĐUỔI CHUYẾN 08 (1.000m)",
+                bodyBold, greenBtnSp, UiTheme.TextLight, out _, 14.5f, 3.0f, true);
+            var chLe = chaseBtn.gameObject.AddComponent<LayoutElement>();
+            chLe.preferredWidth = 256f;
+            chLe.preferredHeight = 42f;
             chaseBtn.onClick.AddListener(() =>
             {
                 MinigameAudioController.EnsureInstance()?.PlayClick();
                 BeginRun(RunMode.Chase);
             });
 
-            var endBtn = UiFactory.CreateCozyButton("BtnEndlessMode", card.transform, "CHẠY VÔ TẬN (ENDLESS)",
-                bodyBold, woodBtnSp, UiTheme.InkOnWood, out _, 14.5f, 1.35f, true);
-            var enRt = endBtn.GetComponent<RectTransform>();
-            enRt.anchorMin = enRt.anchorMax = new Vector2(0.72f, 0.16f);
-            enRt.sizeDelta = new Vector2(236f, 44f);
+            var endBtn = UiFactory.CreateCozyButton("BtnEndlessMode", modal.footerRoot, "CHẠY VÔ TẬN (ENDLESS)",
+                bodyBold, woodBtnSp, UiTheme.TextLight, out _, 14.5f, 3.0f, true);
+            var enLe = endBtn.gameObject.AddComponent<LayoutElement>();
+            enLe.preferredWidth = 236f;
+            enLe.preferredHeight = 42f;
             endBtn.onClick.AddListener(() =>
             {
                 MinigameAudioController.EnsureInstance()?.PlayClick();
