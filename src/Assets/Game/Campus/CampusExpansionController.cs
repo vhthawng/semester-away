@@ -314,7 +314,7 @@ namespace HocKyDauTien.Game.Campus
                     : "• Đã qua Chặng 2/3! Về Phòng trọ P.204 ngủ qua ngày mới rồi ra Nhà Thể Dục thi Chặng 3!";
             if (!slot.examPackingCompleted)
                 return "• [HOÀN THÀNH KỲ THI!] Về Phòng trọ P.204 bấm Bàn học (dấu [!] vàng) gấp 4 món đồ bỏ vào Vali về quê!";
-            return "• [SẴN SÀNG VỀ QUÊ!] Đã gấp xong Vali — chúc mừng hoàn thành Học kỳ Đầu Tiên!";
+            return "• [SẴN SÀNG VỀ QUÊ!] Ra vỉa hè trước cổng trọ, mở Điện thoại [P] → App Xanh SM đặt xe ra Bến xe Miền Đông về quê!";
         }
 
         void OnDestroy()

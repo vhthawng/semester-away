@@ -1,0 +1,3 @@
+﻿Tool: Antigravity Nano Banana (image-generator)
+Source: bus-terminal-structures-sheet-v1.png
+Prompt summary: 0-degree straight-on sheet: steel pillar, QUAY VE ticket booth, blank LED departure board on #FF00FF.

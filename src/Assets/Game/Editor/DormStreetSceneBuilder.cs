@@ -10,6 +10,7 @@ using HocKyDauTien.Game.Exploration;
 using HocKyDauTien.Game.Minigames.PersonA;
 using HocKyDauTien.Game.Minigames.PersonB;
 using HocKyDauTien.Game.Quests;
+using HocKyDauTien.Game.Transport;
 using HocKyDauTien.Game.UI;
 using TMPro;
 using UnityEditor;
@@ -275,6 +276,19 @@ namespace HocKyDauTien.Game.Editor
                 AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/Campus/Vehicles/thinking-bubble-32bit.png"));
 
             GachaSceneSetupTools.EnsureDormMachineInActiveScene();
+
+            // Attach reusable Xanh SM pickup & sunset cutscene for Homecoming (Right -> Left in front of Dorm P.204!)
+            var dormWorldRoot = GameObject.Find("Zone_Exterior_HcmcDormStreet")?.transform;
+            var xanhSmDormCtrl = XanhSmSystemBuilder.AttachXanhSmSystem(
+                dormWorldRoot != null ? dormWorldRoot : canvas.transform.parent,
+                canvas.transform, cam, explorer, phoneUi, catalog,
+                displayBold, bodyFont, bodyBold, shadowSprite,
+                XanhSmRideMode.DormToBusTerminal, GameIds.SCENE_BUS_TERMINAL,
+                zoneMinX: 11.5f, zoneMaxX: 21.5f, zoneMinY: -3.2f, zoneMaxY: 2.2f,
+                spawnX: 26.5f, stopX: 16.2f, roadY: -4.35f,
+                bubblePrompt: "Xong vali rồi! Mở điện thoại [P]\nđặt Xanh SM ra Bến xe thôi!");
+            // Note: eligibility dynamically checked in XanhSmPickupController via slot.isReadyToGoHome
+
             detector.RefreshRegistry();
 
             StoryOnboardingBuilder.AttachDormStreet(ctrl, phoneUi, explorer, cam, displayBold);

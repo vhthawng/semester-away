@@ -364,7 +364,7 @@ namespace HocKyDauTien.Game.Editor
             return specs.ToArray();
         }
 
-        static HometownStationController.CoachRigRefs BuildAnimatedRedCoach(
+        internal static HometownStationController.CoachRigRefs BuildAnimatedRedCoach(
             Transform parent, string name, Vector3 worldPos, float scale,
             bool hasCollider, bool facingEast, bool doorsOpen, Color bodyTint, Sprite ovalSprite)
         {
@@ -514,7 +514,7 @@ namespace HocKyDauTien.Game.Editor
             };
         }
 
-        static void BuildCoastalCutsceneStage(
+        internal static void BuildCoastalCutsceneStage(
             Sprite shadowSprite,
             Sprite solidTintSprite,
             TMP_FontAsset thoughtFont,

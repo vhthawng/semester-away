@@ -7,6 +7,7 @@ using HocKyDauTien.Game.Exploration;
 using HocKyDauTien.Game.Minigames.Common;
 using HocKyDauTien.Game.Quests;
 using HocKyDauTien.Game.Save;
+using HocKyDauTien.Game.Transport;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -698,23 +699,29 @@ namespace HocKyDauTien.Game.Hometown
                 musicSource.Stop();
 
             var slot = GameSession.Instance.CurrentSlot;
+            bool hasBusTerminal = Application.CanStreamedLevelBeLoaded(GameIds.SCENE_BUS_TERMINAL);
             if (slot != null)
             {
                 if (!slot.storyFlags.Contains(GameIds.FLAG_HOMETOWN_DEPARTED))
                     slot.storyFlags.Add(GameIds.FLAG_HOMETOWN_DEPARTED);
-                slot.currentAreaId = GameIds.SCENE_DORM_STREET;
+                slot.currentAreaId = hasBusTerminal ? GameIds.SCENE_BUS_TERMINAL : GameIds.SCENE_DORM_STREET;
                 slot.safeSpawnId = "entrance";
                 GameSession.Instance.SaveCurrentSlot();
             }
 
             InputContextManager.ResetToExploration();
-            if (Application.CanStreamedLevelBeLoaded(GameIds.SCENE_DORM_STREET))
+            if (hasBusTerminal)
+            {
+                BusTerminalSessionBridge.RequestArrival();
+                SceneManager.LoadScene(GameIds.SCENE_BUS_TERMINAL);
+            }
+            else if (Application.CanStreamedLevelBeLoaded(GameIds.SCENE_DORM_STREET))
             {
                 SceneManager.LoadScene(GameIds.SCENE_DORM_STREET);
             }
             else
             {
-                ShowToast("Chưa thêm Scene_DormStreet vào Build Settings!");
+                ShowToast("Chưa thêm Scene_BusTerminal / Scene_DormStreet vào Build Settings!");
             }
         }
 

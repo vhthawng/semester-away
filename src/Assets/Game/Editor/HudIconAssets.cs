@@ -15,6 +15,7 @@ namespace HocKyDauTien.Game.Editor
         public const string AppMessages = Folder + "app-messages.png";
         public const string AppJobs = Folder + "app-jobs.png";
         public const string AppSchedule = Folder + "app-schedule.png";
+        public const string AppXanhSm = Folder + "app-xanhsm.png";
         public const string Circle = Folder + "ui-circle.png";
         public const string PhoneIcon = "Assets/Game/UI/Common/Sprites/CozyWood/PhoneIcon.png";
 

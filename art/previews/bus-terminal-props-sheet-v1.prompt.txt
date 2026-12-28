@@ -1,0 +1,3 @@
+﻿Tool: Antigravity Nano Banana (image-generator)
+Source: bus-terminal-props-sheet-v1.png
+Prompt summary: 0-degree straight-on props: inox bench, XANH SM signpost, CONG 03 gate, banh mi cart, cone on #FF00FF.
