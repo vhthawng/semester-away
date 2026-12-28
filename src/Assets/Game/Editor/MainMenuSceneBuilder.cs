@@ -535,6 +535,7 @@ namespace HocKyDauTien.Game.Editor
             AddIfExists(CharacterCreateSceneBuilder.CharacterCreateScenePath);
             AddIfExists(CharacterCreateSceneBuilder.PlaygroundScenePath);
             AddIfExists(HometownStationSceneBuilder.HometownStationScenePath);
+            AddIfExists(BusTerminalSceneBuilder.BusTerminalScenePath);
             AddIfExists(DormStreetSceneBuilder.DormStreetScenePath);
             AddIfExists(CampusExpansionSceneBuilder.CampusScenePath);
             AddIfExists(Chapter1SceneBuilder.Chapter1ScenePath);

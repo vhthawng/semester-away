@@ -1,0 +1,3 @@
+﻿Tool: Antigravity Nano Banana (image-generator)
+Source: bus-terminal-canopy-bay-v1.png
+Prompt summary: 0-degree straight-on modular side wing bay of Ben xe Mien Dong Moi terminal on #FF00FF.

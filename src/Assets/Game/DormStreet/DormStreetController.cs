@@ -8,6 +8,7 @@ using HocKyDauTien.Game.Dialogue;
 using HocKyDauTien.Game.Exploration;
 using HocKyDauTien.Game.Quests;
 using HocKyDauTien.Game.Story;
+using HocKyDauTien.Game.Transport;
 using HocKyDauTien.Game.UI.Survival;
 using TMPro;
 using HocKyDauTien.Game.UI;
@@ -328,7 +329,13 @@ namespace HocKyDauTien.Game.DormStreet
                 RefreshPracticeBoardLabels();
         }
 
-        void LateUpdate() => SnapCameraToPlayer(instant: false);
+        void LateUpdate()
+        {
+            if (XanhSmPickupController.ActiveInstance?.CutscenePlayer != null &&
+                XanhSmPickupController.ActiveInstance.CutscenePlayer.IsPlaying)
+                return;
+            SnapCameraToPlayer(instant: false);
+        }
 
         void EnsureActiveSessionForStandaloneRun()
         {

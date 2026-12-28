@@ -1,6 +1,7 @@
 using HocKyDauTien.Game.Chapter1;
 using HocKyDauTien.Game.Journal;
 using HocKyDauTien.Game.Quests;
+using HocKyDauTien.Game.Transport;
 using HocKyDauTien.Game.UI;
 using TMPro;
 using UnityEditor;
@@ -39,6 +40,8 @@ namespace HocKyDauTien.Game.Editor
             var appMsgSp = HudIconAssets.Load(HudIconAssets.AppMessages);
             var appJobsSp = HudIconAssets.Load(HudIconAssets.AppJobs);
             var appSchSp = HudIconAssets.Load(HudIconAssets.AppSchedule);
+            var appXanhSp = HudIconAssets.Load(HudIconAssets.AppXanhSm);
+            var driverPortraitSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Art/XanhSM/driver-portrait-grin.png");
 
             // ===== HUD icon button (no wood background) =====
             var btnImg = UiFactory.CreatePanel("BtnPhoneHud", canvasRoot, new Color(1f, 1f, 1f, 0f), null, true);
@@ -79,9 +82,9 @@ namespace HocKyDauTien.Game.Editor
 
             // Screens (built before the status bar so the bar draws on top)
             var home = BuildHomeScreen(screen.transform, displayBold, bodyBold, rounded,
-                appMsgSp, appJobsSp, appSchSp,
-                out var homeClock, out var homeDate, out var appMsgBtn, out var appJobsBtn, out var appSchBtn,
-                out var msgBadge, out var homeIndicator);
+                appMsgSp, appJobsSp, appSchSp, appXanhSp,
+                out var homeClock, out var homeDate, out var appMsgBtn, out var appJobsBtn, out var appSchBtn, out var appXanhBtn,
+                out var msgBadge, out var xanhBadge, out var homeIndicator);
 
             var messages = BuildAppScreen(screen.transform, "MessagesScreen", "Tin nhắn", displayBold, bodyBold, rounded, out var backMsg, out var msgContent);
             BuildMessagesContent(msgContent, bodyFont, bodyBold, rounded, out var momImg, out var msgThread);
@@ -95,18 +98,23 @@ namespace HocKyDauTien.Game.Editor
             var jobs = BuildAppScreen(screen.transform, "JobsScreen", "Việc làm thêm", displayBold, bodyBold, rounded, out var backJobs, out var jobsContent);
             var jobsUi = BuildJobsContent(jobs, jobsContent, bodyFont, bodyBold, displayBold, rounded);
 
+            var xanhSm = BuildAppScreen(screen.transform, "XanhSmScreen", "Xanh SM Bike", displayBold, bodyBold, rounded, out var backXanh, out var xanhContent);
+            var xanhUi = BuildXanhSmContent(xanhSm, xanhContent, bodyFont, bodyBold, displayBold, rounded, driverPortraitSp);
+
             BuildStatusBar(screen.transform, bodyBold, rounded, out var statusClock);
 
             var ctrl = canvasRoot.gameObject.AddComponent<PhoneOverlayUI>();
             ctrl.WireReferences(memCatalog, phoneBtn, redDot.gameObject, dim.gameObject,
-                statusClock, homeClock, homeDate, homeIndicator, new[] { backMsg, backSch, backJobs },
+                statusClock, homeClock, homeDate, homeIndicator, new[] { backMsg, backSch, backJobs, backXanh },
                 home, messages, schedule, jobs,
                 appMsgBtn, appJobsBtn, appSchBtn, msgBadge,
                 momImg, msgThread, schBody, jobsUi);
+            ctrl.WireXanhSmApp(xanhSm, appXanhBtn, xanhBadge, xanhUi);
 
             messages.SetActive(false);
             schedule.SetActive(false);
             jobs.SetActive(false);
+            xanhSm.SetActive(false);
             dim.gameObject.SetActive(false);
             return ctrl;
         }
@@ -132,9 +140,10 @@ namespace HocKyDauTien.Game.Editor
         }
 
         static GameObject BuildHomeScreen(Transform screen, TMP_FontAsset displayBold, TMP_FontAsset bodyBold, Sprite rounded,
-            Sprite appMsgSp, Sprite appJobsSp, Sprite appSchSp,
+            Sprite appMsgSp, Sprite appJobsSp, Sprite appSchSp, Sprite appXanhSp,
             out TextMeshProUGUI clock, out TextMeshProUGUI date,
-            out Button appMsg, out Button appJobs, out Button appSch, out GameObject msgBadge, out Button homeIndicator)
+            out Button appMsg, out Button appJobs, out Button appSch, out Button appXanh,
+            out GameObject msgBadge, out GameObject xanhBadge, out Button homeIndicator)
         {
             var home = UiFactory.CreatePanel("HomeScreen", screen, WallTop, null, false);
             UiFactory.StretchFill(home.rectTransform);
@@ -169,18 +178,19 @@ namespace HocKyDauTien.Game.Editor
             grid.anchorMin = new Vector2(0f, 0f);
             grid.anchorMax = new Vector2(1f, 0f);
             grid.pivot = new Vector2(0.5f, 0f);
-            grid.anchoredPosition = new Vector2(0f, 70f);
-            grid.sizeDelta = new Vector2(0f, 104f);
-            var hlg = grid.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.childAlignment = TextAnchor.MiddleCenter;
-            hlg.spacing = 22f;
-            hlg.childControlWidth = false;
-            hlg.childControlHeight = false;
-            hlg.childForceExpandWidth = false;
+            grid.anchoredPosition = new Vector2(0f, 52f);
+            grid.sizeDelta = new Vector2(0f, 224f);
+            var glg = grid.gameObject.AddComponent<GridLayoutGroup>();
+            glg.childAlignment = TextAnchor.MiddleCenter;
+            glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            glg.constraintCount = 2;
+            glg.cellSize = new Vector2(104f, 102f);
+            glg.spacing = new Vector2(28f, 14f);
 
             appMsg = BuildAppIcon(grid, "AppMessages", "Tin nhắn", appMsgSp, bodyBold, rounded, out msgBadge);
             appJobs = BuildAppIcon(grid, "AppJobs", "Việc làm thêm", appJobsSp, bodyBold, rounded, out _);
             appSch = BuildAppIcon(grid, "AppSchedule", "Lịch học", appSchSp, bodyBold, rounded, out _);
+            appXanh = BuildAppIcon(grid, "AppXanhSm", "Xanh SM", appXanhSp, bodyBold, rounded, out xanhBadge);
 
             var indicator = UiFactory.CreatePanel("HomeIndicator", home.transform, new Color(1f, 1f, 1f, 0.85f), rounded, true);
             indicator.rectTransform.anchorMin = indicator.rectTransform.anchorMax = new Vector2(0.5f, 0f);
@@ -190,6 +200,87 @@ namespace HocKyDauTien.Game.Editor
             homeIndicator = indicator.gameObject.AddComponent<Button>();
             homeIndicator.targetGraphic = indicator;
             return home.gameObject;
+        }
+
+        static PhoneXanhSmAppUI BuildXanhSmContent(GameObject screenRoot, RectTransform content,
+            TMP_FontAsset bodyFont, TMP_FontAsset bodyBold, TMP_FontAsset displayBold, Sprite rounded, Sprite driverPortrait)
+        {
+            var cyanAccent = new Color(0.00f, 0.68f, 0.70f, 1f);
+            var cyanSoft = new Color(0.88f, 0.98f, 0.98f, 1f);
+
+            var vlg = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(14, 14, 14, 14);
+            vlg.spacing = 12f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = false;
+            vlg.childForceExpandWidth = true;
+
+            // Top Xanh SM Brand Banner (clean, zero missing glyphs)
+            var banner = UiFactory.CreatePanel("XanhSmBanner", content, cyanAccent, rounded, false);
+            banner.gameObject.AddComponent<LayoutElement>().preferredHeight = 60f;
+            var bVlg = banner.gameObject.AddComponent<VerticalLayoutGroup>();
+            bVlg.padding = new RectOffset(14, 14, 8, 8);
+            bVlg.spacing = 2f;
+            bVlg.childControlWidth = true;
+            bVlg.childControlHeight = true;
+            UiFactory.CreateText("BannerTitle", banner.transform, "XANH SM BIKE", displayBold, 16f, Color.white, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            UiFactory.CreateText("BannerSub", banner.transform, "Xe máy điện - Êm ru, không khói bụi", bodyFont, 11.5f, new Color(0.92f, 1f, 1f, 0.95f), TextAlignmentOptions.MidlineLeft);
+
+            // Route Card (clean auto-height rows, zero overflow!)
+            var routeCard = UiFactory.CreatePanel("RouteCard", content, Color.white, rounded, false);
+            routeCard.gameObject.AddComponent<LayoutElement>().preferredHeight = 132f;
+            var rVlg = routeCard.gameObject.AddComponent<VerticalLayoutGroup>();
+            rVlg.padding = new RectOffset(14, 14, 12, 12);
+            rVlg.spacing = 6f;
+            rVlg.childControlWidth = true;
+            rVlg.childControlHeight = true;
+
+            var pickupTxt = UiFactory.CreateText("PickupLabel", routeCard.transform, "Đón tại: Bến xe Miền Đông", bodyBold, 12.8f, InkDark, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            var destTxt = UiFactory.CreateText("DestLabel", routeCard.transform, "Đến: Xóm trọ Thủ Đức", bodyBold, 12.8f, cyanAccent, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            var fareTxt = UiFactory.CreateText("FareLabel", routeCard.transform, "Cước phí: Miễn phí (Tân sinh viên)", bodyFont, 12f, InkMuted, TextAlignmentOptions.MidlineLeft);
+
+            // Matched Driver Card (shown once booked, crisp 1-line metadata, zero □ glyphs!)
+            var drvCard = UiFactory.CreatePanel("DriverCard", content, cyanSoft, rounded, false);
+            drvCard.gameObject.AddComponent<LayoutElement>().preferredHeight = 84f;
+            var drvImg = UiFactory.CreatePanel("DriverAvatar", drvCard.transform, Color.white, rounded, false);
+            drvImg.sprite = driverPortrait;
+            drvImg.preserveAspect = true;
+            drvImg.rectTransform.anchorMin = drvImg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            drvImg.rectTransform.pivot = new Vector2(0f, 0.5f);
+            drvImg.rectTransform.anchoredPosition = new Vector2(12f, 0f);
+            drvImg.rectTransform.sizeDelta = new Vector2(60f, 60f);
+
+            var drvName = UiFactory.CreateText("DriverName", drvCard.transform, "Anh Tý - Xanh SM", displayBold, 14.5f, InkDark, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
+            drvName.rectTransform.anchorMin = new Vector2(0f, 0.50f);
+            drvName.rectTransform.anchorMax = new Vector2(1f, 1f);
+            drvName.rectTransform.offsetMin = new Vector2(84f, 0f);
+            drvName.rectTransform.offsetMax = new Vector2(-10f, -10f);
+
+            var drvDetail = UiFactory.CreateText("DriverDetail", drvCard.transform, "59-X3 686.88 - 4.99/5 sao", bodyFont, 11.8f, InkMuted, TextAlignmentOptions.MidlineLeft);
+            drvDetail.rectTransform.anchorMin = new Vector2(0f, 0f);
+            drvDetail.rectTransform.anchorMax = new Vector2(1f, 0.50f);
+            drvDetail.rectTransform.offsetMin = new Vector2(84f, 10f);
+            drvDetail.rectTransform.offsetMax = new Vector2(-10f, 0f);
+            drvCard.gameObject.SetActive(false);
+
+            // Status Info Box
+            var statusCard = UiFactory.CreatePanel("StatusCard", content, Color.white, rounded, false);
+            statusCard.gameObject.AddComponent<LayoutElement>().preferredHeight = 96f;
+            var statusTxt = UiFactory.CreateText("StatusText", statusCard.transform, "", bodyFont, 12.5f, InkDark, TextAlignmentOptions.MidlineLeft);
+            UiFactory.StretchFill(statusTxt.rectTransform, 14f, 10f, 14f, 10f);
+
+            // Primary CTA Button
+            var btnPanel = UiFactory.CreatePanel("BtnBookXanhSm", content, cyanAccent, rounded, true);
+            btnPanel.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
+            var bookBtn = btnPanel.gameObject.AddComponent<Button>();
+            bookBtn.targetGraphic = btnPanel;
+            var bookLbl = UiFactory.CreateText("BookLabel", btnPanel.transform, "ĐẶT XANH SM NGAY", displayBold, 15f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
+            UiFactory.StretchFill(bookLbl.rectTransform, 10f, 4f, 10f, 4f);
+
+            var appUi = screenRoot.AddComponent<PhoneXanhSmAppUI>();
+            appUi.WireReferences(pickupTxt, destTxt, fareTxt, statusTxt, bookBtn, bookLbl,
+                drvCard.gameObject, drvImg, drvName, drvDetail, driverPortrait);
+            return appUi;
         }
 
         static Button BuildAppIcon(Transform parent, string name, string label, Sprite icon, TMP_FontAsset font, Sprite rounded, out GameObject badge)

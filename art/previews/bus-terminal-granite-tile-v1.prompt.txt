@@ -1,0 +1,3 @@
+﻿Tool: Antigravity Nano Banana (image-generator)
+Source: bus-terminal-granite-tile-v1.png
+Prompt summary: 90-degree flat seamless 4x4 polished warm-grey & cream granite bus terminal floor tile.

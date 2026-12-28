@@ -1,0 +1,3 @@
+﻿Tool: Antigravity Nano Banana (image-generator)
+Source: xanhsm-parallax-sunset-v1.png
+Prompt summary: 16:9 side-scrolling golden pre-Tet sunset Thu Duc street with lanterns, hoa mai, and empty asphalt road.

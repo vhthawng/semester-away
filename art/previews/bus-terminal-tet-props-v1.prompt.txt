@@ -1,0 +1,3 @@
+﻿Tool: Antigravity Nano Banana (image-generator)
+Source: bus-terminal-tet-props-v1.png
+Prompt summary: 0-degree straight-on Tet props: yellow hoa mai pot + horizontal string of 5 red-gold lanterns on #FF00FF.

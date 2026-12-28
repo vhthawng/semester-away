@@ -1,0 +1,3 @@
+﻿Tool: Antigravity Nano Banana (image-generator)
+Source: xanhsm-parallax-morning-v1.png
+Prompt summary: 16:9 side-scrolling sunlit morning Saigon/Thu Duc skyline, shophouses, and empty asphalt road.

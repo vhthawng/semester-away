@@ -4,6 +4,7 @@ using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Core.Survival;
 using HocKyDauTien.Game.Journal;
 using HocKyDauTien.Game.Quests;
+using HocKyDauTien.Game.Transport;
 using TMPro;
 using HocKyDauTien.Game.UI;
 using UnityEngine;
@@ -20,7 +21,7 @@ namespace HocKyDauTien.Game.Chapter1
     /// </summary>
     public sealed class PhoneOverlayUI : MonoBehaviour
     {
-        public enum PhoneScreen { Home = -1, Messages = 0, Schedule = 1, Jobs = 2 }
+        public enum PhoneScreen { Home = -1, Messages = 0, Schedule = 1, Jobs = 2, XanhSm = 3 }
 
         [SerializeField] MemoryCatalog catalog;
         [SerializeField] Button phoneHudButton;
@@ -39,21 +40,26 @@ namespace HocKyDauTien.Game.Chapter1
         [SerializeField] GameObject messagesScreen;
         [SerializeField] GameObject scheduleScreen;
         [SerializeField] GameObject jobsScreen;
+        [SerializeField] GameObject xanhSmScreen;
 
         [Header("Home app icons")]
         [SerializeField] Button appMessagesButton;
         [SerializeField] Button appJobsButton;
         [SerializeField] Button appScheduleButton;
+        [SerializeField] Button appXanhSmButton;
         [SerializeField] GameObject messagesAppBadge;
+        [SerializeField] GameObject xanhSmAppBadge;
 
         [Header("App content")]
         [SerializeField] Image momPortraitImage;
         [SerializeField] TextMeshProUGUI messageThreadText;
         [SerializeField] TextMeshProUGUI scheduleBodyText;
         [SerializeField] PhoneJobsAppUI jobsApp;
+        [SerializeField] PhoneXanhSmAppUI xanhSmApp;
 
         PhoneScreen currentScreen = PhoneScreen.Home;
         bool hasUnreadMessage = true;
+        bool hasXanhSmBadge;
         InputContext? contextBeforeOpen;
 
         public bool IsOpen => phoneModalRoot != null && phoneModalRoot.activeSelf;
@@ -67,9 +73,20 @@ namespace HocKyDauTien.Game.Chapter1
         public string HomeDateText => homeDateText != null ? homeDateText.text : "";
         public string ScheduleText => scheduleBodyText != null ? scheduleBodyText.text : "";
         public PhoneJobsAppUI JobsApp => jobsApp;
+        public PhoneXanhSmAppUI XanhSmApp => xanhSmApp;
         public Button PhoneHudButton => phoneHudButton;
 
         public event Action OnPhoneStateChanged;
+        public event Action OnPhoneOpened;
+
+        public void WireXanhSmApp(GameObject screen, Button appBtn, GameObject badge, PhoneXanhSmAppUI appUi)
+        {
+            xanhSmScreen = screen;
+            appXanhSmButton = appBtn;
+            xanhSmAppBadge = badge;
+            xanhSmApp = appUi;
+            if (xanhSmAppBadge != null) xanhSmAppBadge.SetActive(false);
+        }
 
         public void WireReferences(
             MemoryCatalog memCatalog, Button hudBtn, GameObject redDot, GameObject modalRoot,
@@ -108,11 +125,13 @@ namespace HocKyDauTien.Game.Chapter1
             if (appMessagesButton != null) appMessagesButton.onClick.AddListener(() => OpenApp(PhoneScreen.Messages));
             if (appJobsButton != null) appJobsButton.onClick.AddListener(() => OpenApp(PhoneScreen.Jobs));
             if (appScheduleButton != null) appScheduleButton.onClick.AddListener(() => OpenApp(PhoneScreen.Schedule));
+            if (appXanhSmButton != null) appXanhSmButton.onClick.AddListener(() => OpenApp(PhoneScreen.XanhSm));
             if (homeIndicatorButton != null) homeIndicatorButton.onClick.AddListener(GoHome);
             if (backButtons != null)
                 foreach (var b in backButtons)
                     if (b != null) b.onClick.AddListener(Back);
             if (jobsApp != null) jobsApp.OnGuidanceStarted += Close;
+            if (xanhSmApp != null) xanhSmApp.OnClosePhoneRequested += Close;
             UiModal.CloseOnBackdrop(phoneModalRoot, Close);
             if (phoneModalRoot != null) phoneModalRoot.SetActive(false);
         }
@@ -120,6 +139,7 @@ namespace HocKyDauTien.Game.Chapter1
         void OnDestroy()
         {
             if (jobsApp != null) jobsApp.OnGuidanceStarted -= Close;
+            if (xanhSmApp != null) xanhSmApp.OnClosePhoneRequested -= Close;
         }
 
         void Start()
@@ -169,6 +189,17 @@ namespace HocKyDauTien.Game.Chapter1
         {
             if (!IsOpen) ShowModal();
             ShowScreen(app);
+        }
+
+        public void OpenXanhSmApp() => OpenApp(PhoneScreen.XanhSm);
+
+        public void SetXanhSmBadge(bool active)
+        {
+            if (hasXanhSmBadge == active && (xanhSmAppBadge == null || xanhSmAppBadge.activeSelf == active))
+                return;
+            hasXanhSmBadge = active;
+            if (xanhSmAppBadge != null) xanhSmAppBadge.SetActive(active);
+            if (redNotificationDot != null) redNotificationDot.SetActive(hasUnreadMessage || hasXanhSmBadge);
         }
 
         /// <summary>Legacy tab switch, now an app switch.</summary>
@@ -221,6 +252,7 @@ namespace HocKyDauTien.Game.Chapter1
         {
             1 => PhoneScreen.Schedule,
             2 => PhoneScreen.Jobs,
+            3 => PhoneScreen.XanhSm,
             -1 => PhoneScreen.Home,
             _ => PhoneScreen.Messages
         };
@@ -233,6 +265,7 @@ namespace HocKyDauTien.Game.Chapter1
             if (phoneModalRoot != null) phoneModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
             RefreshClock();
+            OnPhoneOpened?.Invoke();
         }
 
         void ShowScreen(PhoneScreen screen)
@@ -242,14 +275,16 @@ namespace HocKyDauTien.Game.Chapter1
             if (messagesScreen != null) messagesScreen.SetActive(screen == PhoneScreen.Messages);
             if (scheduleScreen != null) scheduleScreen.SetActive(screen == PhoneScreen.Schedule);
             if (jobsScreen != null) jobsScreen.SetActive(screen == PhoneScreen.Jobs);
+            if (xanhSmScreen != null) xanhSmScreen.SetActive(screen == PhoneScreen.XanhSm);
             if (screen == PhoneScreen.Jobs && jobsApp != null) jobsApp.ShowList();
+            if (screen == PhoneScreen.XanhSm && xanhSmApp != null) xanhSmApp.RefreshView();
             ApplyScreenSideEffects();
             RefreshContent();
         }
 
         void SetUnreadVisuals(bool unread)
         {
-            if (redNotificationDot != null) redNotificationDot.SetActive(unread);
+            if (redNotificationDot != null) redNotificationDot.SetActive(unread || hasXanhSmBadge);
             if (messagesAppBadge != null) messagesAppBadge.SetActive(unread);
         }
 

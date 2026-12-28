@@ -189,6 +189,7 @@ namespace HocKyDauTien.Game.Contracts
                 dayElapsedSeconds = dayElapsedSeconds,
                 hasStudentCard = hasStudentCard,
                 fastTravelDormUnlocked = fastTravelDormUnlocked,
+                bestBusRunMeters = bestBusRunMeters,
                 isReadyToGoHome = isReadyToGoHome,
                 fridgeFoodServings = fridgeFoodServings,
                 lastFoodBoxDeliveryDay = lastFoodBoxDeliveryDay,
@@ -217,7 +218,15 @@ namespace HocKyDauTien.Game.Contracts
                 equippedCardId = equippedCardId ?? "",
                 equippedAiToolId = equippedAiToolId ?? "",
                 gachaPityCounters = new List<BannerPityEntry>(),
-                redeemedGiftCodes = redeemedGiftCodes != null ? new List<string>(redeemedGiftCodes) : new List<string>()
+                redeemedGiftCodes = redeemedGiftCodes != null ? new List<string>(redeemedGiftCodes) : new List<string>(),
+                examScheduleUnlocked = examScheduleUnlocked,
+                examStudiedAtDorm = examStudiedAtDorm,
+                examStageCompleted = examStageCompleted,
+                lastExamAttemptDay = lastExamAttemptDay,
+                examFailCount = examFailCount,
+                examDocCount = examDocCount,
+                examPortalChecked = examPortalChecked,
+                examPackingCompleted = examPackingCompleted
             };
             if (ownedItems != null)
             {

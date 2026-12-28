@@ -1,0 +1,3 @@
+﻿Tool: Antigravity Nano Banana (image-generator)
+Source: bus-terminal-center-facade-v1.png
+Prompt summary: 0-degree straight-on front elevation of Ben xe Mien Dong Moi main entrance canopy & signboard on #FF00FF.

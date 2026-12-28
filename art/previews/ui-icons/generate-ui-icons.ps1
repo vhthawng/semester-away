@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Tạo icon UI phẳng cho HUD và điện thoại (change refactor-hud-phone-jobs):
     icon-hamburger (từ ảnh người dùng cung cấp hamburger-source.png), icon-journal,
@@ -134,6 +134,39 @@ public static class UiIconPainter
         g.Dispose(); Save(bmp, path); bmp.Dispose();
     }
 
+    public static void XanhSm(string path)
+    {
+        Graphics g; var bmp = NewCanvas(out g);
+        AppBase(g, Color.FromArgb(255, 20, 214, 212), Color.FromArgb(255, 0, 146, 156));
+        using (var white = new SolidBrush(Color.White))
+        using (var cyanDark = new SolidBrush(Color.FromArgb(255, 0, 132, 144)))
+        using (var pen = new Pen(Color.White, 22f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+        {
+            // Clean minimalist electric scooter silhouette facing right
+            // Rear & front wheels
+            g.FillEllipse(white, 118, 294, 88, 88);
+            g.FillEllipse(cyanDark, 140, 316, 44, 44);
+            g.FillEllipse(white, 304, 294, 88, 88);
+            g.FillEllipse(cyanDark, 326, 316, 44, 44);
+            // Rear body + floor deck + front fairing
+            using (var body = Round(128, 240, 146, 56, 26))
+                g.FillPath(white, body);
+            g.FillRectangle(white, 198, 286, 126, 28);
+            g.DrawLines(pen, new PointF[] { new PointF(302, 294), new PointF(336, 174), new PointF(378, 174) });
+            // Seat
+            using (var seat = Round(142, 210, 108, 30, 14))
+                g.FillPath(white, seat);
+            // Electric lightning bolt badge above deck
+            var bolt = new PointF[]
+            {
+                new PointF(266, 114), new PointF(224, 184), new PointF(258, 184),
+                new PointF(240, 232), new PointF(296, 162), new PointF(262, 162)
+            };
+            g.FillPolygon(white, bolt);
+        }
+        g.Dispose(); Save(bmp, path); bmp.Dispose();
+    }
+
     public static void Journal(string path)
     {
         Graphics g; var bmp = NewCanvas(out g);
@@ -211,5 +244,6 @@ if (-not (Test-Path $src)) { throw "Missing $src" }
 [UiIconPainter]::Messages((Join-Path $OutDir "app-messages.png"))
 [UiIconPainter]::Jobs((Join-Path $OutDir "app-jobs.png"))
 [UiIconPainter]::Schedule((Join-Path $OutDir "app-schedule.png"))
+[UiIconPainter]::XanhSm((Join-Path $OutDir "app-xanhsm.png"))
 [UiIconPainter]::Circle((Join-Path $OutDir "ui-circle.png"))
 Write-Output "UI_ICONS_OK: $OutDir"

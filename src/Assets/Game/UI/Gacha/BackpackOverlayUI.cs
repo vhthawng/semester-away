@@ -154,6 +154,7 @@ namespace HocKyDauTien.Game.UI.Gacha
         void TryAttachHudButton()
         {
             if (dockedHudButton != null) return;
+            if (SceneManager.GetActiveScene().name == GameIds.SCENE_BUS_TERMINAL) return;
             var phoneGo = GameObject.Find("BtnPhoneHud");
             if (phoneGo == null) return;
             var parent = phoneGo.transform.parent;
