@@ -584,6 +584,144 @@ namespace HocKyDauTien.Game.FinalExam
         public static Sprite UiBtnGold => LoadAssetSprite(UI + "ui-btn-gold.png");
         public static Sprite UiBtnRedeem => LoadAssetSprite(UI + "ui-btn-redeem.png");
 
+        // --- Night Minigame 1: Exam Paper Heist (Nano Banana 32-bit Hi-Bit Pixel Art) ---
+        const string NH = "Assets/Game/Art/FinalExam/NightHeist/";
+        public static Sprite HeistTJunctionBg => LoadAssetSprite(NH + "heist_tjunction_bg.png");
+        public static Sprite HeistS1Bg => LoadAssetSprite(NH + "heist_s1_bg.png");
+        public static Sprite HeistS2Bg => LoadAssetSprite(NH + "heist_s2_bg.png");
+
+        public static Sprite HeistHudClock => LoadAssetSprite(NH + "icon_hud_clock.png");
+        public static Sprite HeistHudKeyOn => LoadAssetSprite(NH + "icon_hud_key_on.png");
+        public static Sprite HeistHudKeyOff => LoadAssetSprite(NH + "icon_hud_key_off.png");
+        public static Sprite HeistHudGuard => LoadAssetSprite(NH + "icon_hud_guard.png");
+
+        public static Sprite HeistLockBrassClean => LoadAssetSprite(NH + "lock_brass_clean.png");
+        public static Sprite HeistLockSteelClean => LoadAssetSprite(NH + "lock_steel_clean.png");
+        public static Sprite HeistLockIronClean => LoadAssetSprite(NH + "lock_iron_clean.png");
+        public static Sprite HeistLockBrassScratched => LoadAssetSprite(NH + "lock_brass_scratched.png");
+        public static Sprite HeistLockSteelRibbon => LoadAssetSprite(NH + "lock_steel_ribbon.png");
+        public static Sprite HeistLockIronCobweb => LoadAssetSprite(NH + "lock_iron_cobweb.png");
+        public static Sprite HeistLockOpenSparkle => LoadAssetSprite(NH + "lock_open_sparkle.png");
+        public static Sprite HeistLockJammedSparks => LoadAssetSprite(NH + "lock_jammed_sparks.png");
+
+        public static Sprite HeistIconKey => LoadAssetSprite(NH + "icon_master_key.png");
+        public static Sprite HeistIconLogbook => LoadAssetSprite(NH + "icon_guard_logbook.png");
+        public static Sprite HeistIconMagnifier => LoadAssetSprite(NH + "icon_magnifying_glass.png");
+        public static Sprite HeistIconEnvelope => LoadAssetSprite(NH + "icon_exam_envelope.png");
+
+        public static Sprite HeistCoverPlant => LoadAssetSprite(NH + "cover_plant.png");
+        public static Sprite HeistCoverCabinet => LoadAssetSprite(NH + "cover_cabinet.png");
+        public static Sprite HeistCoverPillar => LoadAssetSprite(NH + "cover_pillar.png");
+        public static Sprite HeistCoverDesk => LoadAssetSprite(NH + "cover_desk.png");
+        public static Sprite HeistCoverCart => LoadAssetSprite(NH + "cover_janitor_cart.png");
+        public static Sprite HeistCoverPlantHiding => LoadAssetSprite(NH + "cover_plant_hiding.png");
+        public static Sprite HeistCoverCabinetHiding => LoadAssetSprite(NH + "cover_cabinet_hiding.png");
+        public static Sprite HeistCoverPillarHiding => LoadAssetSprite(NH + "cover_pillar_hiding.png");
+        public static Sprite HeistCoverDeskHiding => LoadAssetSprite(NH + "cover_desk_hiding.png");
+        public static Sprite HeistCoverCartHiding => LoadAssetSprite(NH + "cover_janitor_cart_hiding.png");
+        public static Sprite HeistPropExamFolder => LoadAssetSprite(NH + "prop_exam_folder.png");
+
+        public static Sprite HeistGuardDown(int f) => LoadAssetSprite($"{NH}guard_down_{Mathf.Abs(f) % 2}.png");
+        public static Sprite HeistGuardUp(int f) => LoadAssetSprite($"{NH}guard_up_{Mathf.Abs(f) % 2}.png");
+        public static Sprite HeistGuardRight(int f) => LoadAssetSprite($"{NH}guard_right_{Mathf.Abs(f) % 2}.png");
+        public static Sprite HeistGuardSuspicious => LoadAssetSprite(NH + "guard_suspicious.png");
+        public static Sprite HeistGuardCaught => LoadAssetSprite(NH + "guard_caught.png");
+        public static Sprite HeistGuideArrowSprite => Resources.Load<Sprite>("UI/guide-arrow") ?? LoadAssetSprite("Assets/Game/Resources/UI/guide-arrow.png");
+
+        static Sprite heistRadialGlowSprite;
+        public static Sprite HeistRadialGlowSprite
+        {
+            get
+            {
+                if (heistRadialGlowSprite != null) return heistRadialGlowSprite;
+                const int S = 64;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+                float c = (S - 1) * 0.5f;
+                for (int y = 0; y < S; y++)
+                {
+                    for (int x = 0; x < S; x++)
+                    {
+                        float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c;
+                        float a = Mathf.Clamp01(1f - d);
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, a * a));
+                    }
+                }
+                tex.Apply();
+                heistRadialGlowSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 48f);
+                return heistRadialGlowSprite;
+            }
+        }
+
+        static Sprite heistOvalShadowSprite;
+        public static Sprite HeistOvalShadowSprite
+        {
+            get
+            {
+                if (heistOvalShadowSprite != null) return heistOvalShadowSprite;
+                const int W = 48, H = 18;
+                var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+                float cx = (W - 1) * 0.5f, cy = (H - 1) * 0.5f;
+                float rx = W * 0.46f, ry = H * 0.44f;
+                for (int y = 0; y < H; y++)
+                {
+                    for (int x = 0; x < W; x++)
+                    {
+                        float dx = (x - cx) / rx;
+                        float dy = (y - cy) / ry;
+                        float d2 = dx * dx + dy * dy;
+                        tex.SetPixel(x, y, d2 <= 1f ? new Color(0.02f, 0.04f, 0.12f, d2 < 0.65f ? 0.52f : 0.30f) : Color.clear);
+                    }
+                }
+                tex.Apply();
+                heistOvalShadowSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 48f);
+                return heistOvalShadowSprite;
+            }
+        }
+
+        static Sprite heistConeSprite;
+        /// <summary>
+        /// Crisp right-pointing translucent flashlight cone sprite (pivot at apex on left-center (0, 0.5))
+        /// so rotating the RectTransform smoothly sweeps the guard's beam across the floor.
+        /// </summary>
+        public static Sprite HeistFlashlightConeSprite
+        {
+            get
+            {
+                if (heistConeSprite != null) return heistConeSprite;
+                const int W = 192, H = 160;
+                var tex = new Texture2D(W, H, TextureFormat.RGBA32, false)
+                {
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                float halfH = H * 0.5f;
+                for (int y = 0; y < H; y++)
+                {
+                    float dy = (y + 0.5f - halfH) / halfH; // -1..1
+                    for (int x = 0; x < W; x++)
+                    {
+                        float tx = (x + 0.5f) / W; // 0..1 along cone length
+                        float maxSlope = Mathf.Lerp(0.10f, 0.96f, tx);
+                        float absY = Mathf.Abs(dy);
+                        if (absY > maxSlope || tx < 0.02f)
+                        {
+                            tex.SetPixel(x, y, Color.clear);
+                            continue;
+                        }
+                        float radialFade = Mathf.Clamp01(1f - tx * 0.88f);
+                        float edgeSoft = Mathf.Clamp01((maxSlope - absY) / Mathf.Max(0.06f, maxSlope * 0.28f));
+                        float alpha = radialFade * edgeSoft * 0.58f;
+                        // Subtle bright beam rim along edges for instant stealth readability
+                        float rim = absY > maxSlope * 0.82f ? 0.16f * radialFade : 0f;
+                        tex.SetPixel(x, y, new Color(1f, 0.96f, 0.72f, Mathf.Clamp01(alpha + rim)));
+                    }
+                }
+                tex.Apply();
+                heistConeSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0f, 0.5f), 48f);
+                return heistConeSprite;
+            }
+        }
+
         public struct ClassroomDeskSeat
         {
             public int deskIndex; // 0..N-1 (row-major, top to bottom)

@@ -18,7 +18,8 @@ namespace HocKyDauTien.Game.Quests
             DormDesk = 1,
             CampusPhotoShop = 2,
             CampusBuildingB = 3,
-            CampusGym = 4
+            CampusGym = 4,
+            CampusNightHeist = 5
         }
 
         [SerializeField] string[] questIds;
@@ -137,6 +138,7 @@ namespace HocKyDauTien.Game.Quests
             GameEventManager.OnQuestCompleted += HandleCompleted;
             GameEventManager.OnStatChanged += HandleStatChanged;
             GameEventManager.OnFinalExamStateChanged += HandleFinalExamChanged;
+            GameEventManager.OnShiftChanged += HandleShiftChanged;
             QuestGuidance.OnGuidanceChanged += HandleGuidanceChanged;
             if (badgeRoot != null) baseBadgeScale = badgeRoot.transform.localScale;
             RefreshVisibility();
@@ -151,6 +153,7 @@ namespace HocKyDauTien.Game.Quests
             GameEventManager.OnQuestCompleted -= HandleCompleted;
             GameEventManager.OnStatChanged -= HandleStatChanged;
             GameEventManager.OnFinalExamStateChanged -= HandleFinalExamChanged;
+            GameEventManager.OnShiftChanged -= HandleShiftChanged;
             QuestGuidance.OnGuidanceChanged -= HandleGuidanceChanged;
             if (badgeRoot != null) badgeRoot.transform.localScale = baseBadgeScale;
         }
@@ -190,8 +193,14 @@ namespace HocKyDauTien.Game.Quests
             {
                 if (!Application.isPlaying) return false;
                 var feSlot = GameSession.Instance?.CurrentSlot;
-                if (feSlot == null || !feSlot.IsFinalExamUnlocked) return false;
+                if (feSlot == null) return false;
                 int today = DayCycleManager.Instance != null ? DayCycleManager.Instance.DayIndex : Mathf.Max(1, feSlot.dayIndex);
+                if (finalExamKind == FinalExamBeaconKind.CampusNightHeist)
+                {
+                    var shift = DayCycleManager.Instance != null ? DayCycleManager.Instance.CurrentShift : feSlot.CurrentShift;
+                    return shift == DayShiftId.Night && !feSlot.examHeistCompleted && feSlot.examStageCompleted < 2 && feSlot.lastExamHeistAttemptDay != today;
+                }
+                if (!feSlot.IsFinalExamUnlocked) return false;
                 return finalExamKind switch
                 {
                     FinalExamBeaconKind.DormDesk => !feSlot.examStudiedAtDorm || (feSlot.examStageCompleted >= 3 && !feSlot.examPackingCompleted),
@@ -264,6 +273,7 @@ namespace HocKyDauTien.Game.Quests
         void HandleDayAdvanced(int _) => RefreshVisibility();
         void HandleCompleted(string _, Minigames.Common.MinigameResult __) => RefreshVisibility();
         void HandleFinalExamChanged() => RefreshVisibility();
+        void HandleShiftChanged(ShiftChangedEvent _) => RefreshVisibility();
         void HandleStatChanged(StatChangedEvent e)
         {
             if (e.statType == StatType.Sanity || e.statType == StatType.Knowledge)

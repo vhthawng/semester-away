@@ -117,6 +117,11 @@ namespace HocKyDauTien.Game.Contracts
         public bool examPortalChecked;
         public bool examPackingCompleted;
 
+        // Night Minigame 1: Exam Paper Heist (Steal final exam -> 300 Knowledge + 20% exam speed buff; Caught -> 0 Knowledge & -50% Coins)
+        public bool examHeistCompleted;
+        public bool examHeistSpeedBuff;
+        public int lastExamHeistAttemptDay;
+
         public bool IsFinalExamUnlocked => examScheduleUnlocked || knowledge >= PassingKnowledgeThreshold;
         public bool HasExamAttemptToday => lastExamAttemptDay != dayIndex;
         public int RemainingDocumentExams => Math.Max(0, 2 - Math.Min(2, examStageCompleted));
@@ -226,7 +231,10 @@ namespace HocKyDauTien.Game.Contracts
                 examFailCount = examFailCount,
                 examDocCount = examDocCount,
                 examPortalChecked = examPortalChecked,
-                examPackingCompleted = examPackingCompleted
+                examPackingCompleted = examPackingCompleted,
+                examHeistCompleted = examHeistCompleted,
+                examHeistSpeedBuff = examHeistSpeedBuff,
+                lastExamHeistAttemptDay = lastExamHeistAttemptDay
             };
             if (ownedItems != null)
             {

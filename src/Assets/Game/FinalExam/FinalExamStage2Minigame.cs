@@ -463,7 +463,8 @@ namespace HocKyDauTien.Game.FinalExam
                     return;
                 }
 
-                currentPassPct += 38f * passSpeedMult * dt;
+                float heistMult = (GameSession.Instance?.CurrentSlot?.examHeistSpeedBuff == true) ? 1.20f : 1.0f;
+                currentPassPct += 38f * passSpeedMult * heistMult * dt;
                 if (currentPassPct >= 100f)
                 {
                     currentPassPct = 0f;

@@ -322,7 +322,8 @@ namespace HocKyDauTien.Game.FinalExam
                     return;
                 }
 
-                float rate = 5.4f * aiSpeedMult;
+                float heistMult = (GameSession.Instance?.CurrentSlot?.examHeistSpeedBuff == true) ? 1.20f : 1.0f;
+                float rate = 5.4f * aiSpeedMult * heistMult;
                 progress = Mathf.Min(100f, progress + rate * dt);
                 if (aiHallucinationChance > 0f && UnityEngine.Random.value < aiHallucinationChance * dt * 0.4f)
                 {

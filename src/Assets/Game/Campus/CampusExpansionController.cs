@@ -182,6 +182,21 @@ namespace HocKyDauTien.Game.Campus
                 }
             }
 
+            // 1b. Night Minigame 1: Exam Paper Heist at Tòa Nhà Điều Hành (active during Night shift with yellow [!] beacon)
+            if (FindAnyObjectByType<HocKyDauTien.Game.FinalExam.FinalExamNightHeistInteractable>() == null)
+            {
+                var adminDesk = FindAnyObjectByType<StudentIdDeskInteractable>();
+                Vector3 adminPos = adminDesk != null ? adminDesk.transform.position : new Vector3(28.5f, -18.4f, 0f);
+                var nhGo = new GameObject("NightHeist_ToaDieuHanh");
+                nhGo.transform.position = adminPos;
+                var col = nhGo.AddComponent<BoxCollider2D>();
+                col.isTrigger = true;
+                col.size = new Vector2(5.4f, 2.6f);
+                nhGo.AddComponent<HocKyDauTien.Game.FinalExam.FinalExamNightHeistInteractable>();
+                nhGo.AddComponent<WorldQuestBeacon>()
+                    .ConfigureFinalExamBeacon(WorldQuestBeacon.FinalExamBeaconKind.CampusNightHeist, new Vector3(0f, 2.55f, -0.05f), beaconFont);
+            }
+
             // 2. Yellow [!] on Classroom B204 target door inside Building B
             foreach (var door in FindObjectsByType<HocKyDauTien.Game.Chapter1.ClassroomDoorInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {

@@ -14,7 +14,10 @@ namespace HocKyDauTien.Game.Campus
 
         public string InteractableId => "CAMPUS_STUDENT_ID_DESK";
         public Vector3 InteractionAnchor => transform.position;
-        public bool CanInteract => gameObject.activeInHierarchy;
+        // During Night shift, yield Tòa Nhà Điều Hành entrance to the Exam Heist minigame once Student Card is already claimed.
+        public bool CanInteract => gameObject.activeInHierarchy
+            && !(PlayerStatsManager.Instance != null && PlayerStatsManager.Instance.HasStudentCard
+                 && HocKyDauTien.Game.FinalExam.FinalExamNightHeistInteractable.IsActiveAtAdminBuilding());
 
         public string PromptLabel =>
             PlayerStatsManager.Instance != null && PlayerStatsManager.Instance.HasStudentCard

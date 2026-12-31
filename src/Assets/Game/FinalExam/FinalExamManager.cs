@@ -25,6 +25,7 @@ namespace HocKyDauTien.Game.FinalExam
         FinalExamStage1Minigame stage1Minigame;
         FinalExamStage2Minigame stage2Minigame;
         FinalExamPackingMinigame packingMinigame;
+        FinalExamNightHeistMinigame nightHeistMinigame;
 
         public static FinalExamManager EnsureInstance()
         {
@@ -48,6 +49,7 @@ namespace HocKyDauTien.Game.FinalExam
             stage1Minigame = gameObject.AddComponent<FinalExamStage1Minigame>();
             stage2Minigame = gameObject.AddComponent<FinalExamStage2Minigame>();
             packingMinigame = gameObject.AddComponent<FinalExamPackingMinigame>();
+            nightHeistMinigame = gameObject.AddComponent<FinalExamNightHeistMinigame>();
         }
 
         void OnEnable()
@@ -224,6 +226,91 @@ namespace HocKyDauTien.Game.FinalExam
                 HocKyDauTien.Game.Save.SaveSlotManager.SaveSlot(slot);
                 GameEventManager.RaiseFinalExamStateChanged();
             });
+        }
+
+        /// <summary>
+        /// Launches Night Minigame 1: "Đột nhập lấy trộm đề thi cuối kỳ" (only during Night shift).
+        /// Win -> Knowledge jumps straight to 300 (unlocks Final Exam Week) + permanent +20% exam speed buff.
+        /// Caught -> Knowledge resets to 0 &amp; loses 50% of current coins (applied via ApplyExamHeistCaughtPenalty).
+        /// </summary>
+        public void StartNightExamHeist()
+        {
+            var slot = CurrentSlot;
+            if (slot == null) return;
+
+            if (slot.examHeistCompleted)
+            {
+                GameEventManager.RaiseSystemToast("Bạn đã lấy trộm đề thi cuối kỳ thành công rồi (+20% tốc độ làm bài thi)!", ToastSeverity.Info);
+                return;
+            }
+
+            if (slot.examStageCompleted >= 2)
+            {
+                GameEventManager.RaiseSystemToast("Bạn đã vượt qua 2 môn phòng thi rồi — không cần đột nhập lấy đề nữa!", ToastSeverity.Info);
+                return;
+            }
+
+            var shift = DayCycleManager.Instance != null ? DayCycleManager.Instance.CurrentShift : slot.CurrentShift;
+            if (shift != DayShiftId.Night)
+            {
+                GameEventManager.RaiseSystemToast("Phi vụ đột nhập lấy đề thi chỉ có thể thực hiện vào Canh Đêm!", ToastSeverity.Warning);
+                return;
+            }
+
+            if (slot.lastExamHeistAttemptDay == CurrentDay)
+            {
+                GameEventManager.RaiseSystemToast("Đêm nay bảo vệ Tòa Nhà Điều Hành đã siết chặt an ninh sau vụ vừa rồi — hẹn Canh Đêm ngày mai thử lại!", ToastSeverity.Warning);
+                return;
+            }
+
+            slot.lastExamHeistAttemptDay = CurrentDay;
+            HocKyDauTien.Game.Save.SaveSlotManager.SaveSlot(slot);
+
+            nightHeistMinigame.Launch(won =>
+            {
+                if (!won)
+                {
+                    HocKyDauTien.Game.Save.SaveSlotManager.SaveSlot(slot);
+                    GameEventManager.RaiseFinalExamStateChanged();
+                    return;
+                }
+
+                slot.examHeistCompleted = true;
+                slot.examHeistSpeedBuff = true;
+                slot.examScheduleUnlocked = true;
+
+                var stats = PlayerStatsManager.EnsureInstance();
+                int missingKnow = Mathf.Max(0, SaveSlotData.PassingKnowledgeThreshold - stats.Knowledge);
+                if (missingKnow > 0)
+                    stats.AddKnowledge(missingKnow, "Lấy trộm đề thi cuối kỳ");
+                else
+                    GameEventManager.RaiseSystemToast("LẤY ĐỀ THI THÀNH CÔNG! Nhận buff vĩnh viễn +20% tốc độ làm bài thi cuối kỳ!", ToastSeverity.Positive);
+
+                HocKyDauTien.Game.Save.SaveSlotManager.SaveSlot(slot);
+                GameEventManager.RaiseFinalExamStateChanged();
+            });
+        }
+
+        /// <summary>Applies high-risk caught penalty: loses ALL Knowledge (to 0) and 50% of current Coins.</summary>
+        public static void ApplyExamHeistCaughtPenalty()
+        {
+            var stats = PlayerStatsManager.EnsureInstance();
+            var slot = GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
+            if (slot == null) return;
+
+            int lostKnow = stats.Knowledge;
+            int lostCoins = stats.Coins / 2;
+
+            if (lostKnow > 0)
+                stats.AddKnowledge(-lostKnow, "Bị bảo vệ bắt khi lấy trộm đề thi");
+            if (lostCoins > 0)
+                stats.AddCoins(-lostCoins, "Phạt kỷ luật đột nhập (-1/2 Xu)");
+
+            GameEventManager.RaiseSystemToast(
+                $"BỊ BẢO VỆ BẮT QUẢ TANG! Mất toàn bộ Kiến thức (-{lostKnow}) và 1/2 số Xu (-{lostCoins} Xu)!",
+                ToastSeverity.Warning);
+            HocKyDauTien.Game.Save.SaveSlotManager.SaveSlot(slot);
+            GameEventManager.RaiseFinalExamStateChanged();
         }
     }
 }

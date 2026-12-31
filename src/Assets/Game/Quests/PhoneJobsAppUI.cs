@@ -73,6 +73,8 @@ namespace HocKyDauTien.Game.Quests
 
         static readonly (string id, string title, string location, string desc)[] FinalExamTasks =
         {
+            ("FE_NIGHT_HEIST", "Canh Đêm: Đột nhập lấy đề thi", "Tòa Nhà Điều Hành (chỉ mở Canh Đêm)",
+                "• Khi trời chuyển Canh Đêm, đến Tòa Nhà Điều Hành (khu vực Thẻ SV) có dấu [!] vàng bấm [E].\n• Màn 1: Kết hợp cả 3 bằng chứng để mở đúng 1/5 ổ khóa (25 giây · 2 lần thử).\n• Màn 2 (7 phút): Bấm [E] gần vật cản để trốn vào hẳn (bấm [E] để ra), giữ [E] 1.6s lấy đề bên phải rồi quay lại cửa gỗ bên trái giữ [E] 2 giây để thoát!\n• THẮNG: Knowledge nhảy thẳng lên 300 + Buff +20% tốc độ thi cuối kỳ!\n• BỊ BẮT: Mất toàn bộ Knowledge (về 0) & mất 1/2 số Xu!"),
             ("FE_STUDY", "Ôn thi cuối kỳ (Bắt buộc)", "Bàn học Phòng trọ P.204",
                 "• Về Phòng trọ P.204, đến Bàn học có dấu [!] vàng bấm [E].\n• Bấm [SPACE] ôn bài tới 100%, cân đối [1] Cà phê sữa đá và [2] Bình Trà nóng để giữ tỉnh táo!"),
             ("FE_PHOTO", "Săn Tài liệu Tiệm Photocopy", "Tiệm Photocopy Thời Đại (trái bến xe buýt)",
@@ -355,16 +357,19 @@ namespace HocKyDauTien.Game.Quests
         {
             var slot = GameSession.HasInstance ? GameSession.Instance.CurrentSlot : null;
             bool unlocked = slot != null && slot.IsFinalExamUnlocked;
-            if (finalExamHeaderGo != null) finalExamHeaderGo.SetActive(unlocked);
+            var shift = DayCycleManager.Instance != null ? DayCycleManager.Instance.CurrentShift : (slot != null ? slot.CurrentShift : DayShiftId.Morning);
+            bool showHeistRow = slot != null && (shift == DayShiftId.Night || slot.examHeistCompleted || unlocked);
+            if (finalExamHeaderGo != null) finalExamHeaderGo.SetActive(unlocked || showHeistRow);
             int today = DayCycleManager.Instance != null ? DayCycleManager.Instance.DayIndex : (slot != null ? Mathf.Max(1, slot.dayIndex) : 1);
             bool hasTurn = slot != null && slot.lastExamAttemptDay != today;
 
             for (int i = 0; i < finalExamRows.Count; i++)
             {
                 var row = finalExamRows[i];
-                row.root.SetActive(unlocked);
-                if (!unlocked) continue;
                 var info = FinalExamTasks[i];
+                bool showThis = info.id == "FE_NIGHT_HEIST" ? showHeistRow : unlocked;
+                row.root.SetActive(showThis);
+                if (!showThis) continue;
                 EvaluateFinalExamTask(slot, info.id, hasTurn, out string statusTxt, out Color dotCol);
                 if (row.dot != null) row.dot.color = dotCol;
                 if (row.sub != null) row.sub.text = $"{statusTxt} · {info.location}";
@@ -376,6 +381,17 @@ namespace HocKyDauTien.Game.Quests
             if (slot == null) { statusTxt = "Khóa"; dotCol = LockedColor; return; }
             switch (taskId)
             {
+                case "FE_NIGHT_HEIST":
+                {
+                    int today = DayCycleManager.Instance != null ? DayCycleManager.Instance.DayIndex : Mathf.Max(1, slot.dayIndex);
+                    var shift = DayCycleManager.Instance != null ? DayCycleManager.Instance.CurrentShift : slot.CurrentShift;
+                    if (slot.examHeistCompleted) { statusTxt = "[ĐÃ XONG] (+20% Tốc độ thi)"; dotCol = ReadyColor; }
+                    else if (slot.examStageCompleted >= 2) { statusTxt = "Không còn cần thiết"; dotCol = CooldownColor; }
+                    else if (shift != DayShiftId.Night) { statusTxt = "Chỉ mở vào Canh Đêm"; dotCol = LockedColor; }
+                    else if (slot.lastExamHeistAttemptDay == today) { statusTxt = "Hẹn Canh Đêm ngày mai"; dotCol = CooldownColor; }
+                    else { statusTxt = "Sẵn sàng [!] (Rủi ro cao!)"; dotCol = GuidedColor; }
+                    break;
+                }
                 case "FE_STUDY":
                     if (slot.examStudiedAtDorm) { statusTxt = "[ĐÃ XONG]"; dotCol = ReadyColor; }
                     else { statusTxt = "Sẵn sàng [!]"; dotCol = GuidedColor; }
