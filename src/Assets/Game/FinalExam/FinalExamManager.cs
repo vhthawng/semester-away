@@ -65,7 +65,7 @@ namespace HocKyDauTien.Game.FinalExam
         SaveSlotData CurrentSlot => GameSession.Instance != null ? GameSession.Instance.CurrentSlot : null;
         int CurrentDay => DayCycleManager.Instance != null ? DayCycleManager.Instance.DayIndex : (CurrentSlot != null ? Mathf.Max(1, CurrentSlot.dayIndex) : 1);
 
-        /// <summary>Launches Night Study at Dorm P.204 (mandatory prerequisite for exams).</summary>
+        /// <summary>Launches Night Study cutscene at Dorm P.204 (mandatory prerequisite for exams).</summary>
         public void StartNightStudy()
         {
             var slot = CurrentSlot;
@@ -74,7 +74,10 @@ namespace HocKyDauTien.Game.FinalExam
             {
                 if (!won) return;
                 slot.examStudiedAtDorm = true;
-                HocKyDauTien.Game.Save.SaveSlotManager.SaveSlot(slot);
+                if (DayCycleManager.Instance != null)
+                    DayCycleManager.Instance.SleepUntilMorning();
+                else
+                    HocKyDauTien.Game.Save.SaveSlotManager.SaveSlot(slot);
                 GameEventManager.RaiseFinalExamStateChanged();
             });
         }

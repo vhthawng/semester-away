@@ -331,6 +331,8 @@ namespace HocKyDauTien.Game.DormStreet
 
         void LateUpdate()
         {
+            if (HocKyDauTien.Game.FinalExam.FinalExamStudyNightMinigame.IsCutscenePlaying)
+                return;
             if (XanhSmPickupController.ActiveInstance?.CutscenePlayer != null &&
                 XanhSmPickupController.ActiveInstance.CutscenePlayer.IsPlaying)
                 return;
