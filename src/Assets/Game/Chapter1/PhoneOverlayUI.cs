@@ -1,4 +1,5 @@
 using System;
+using HocKyDauTien.Game.Character;
 using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Core.Survival;
@@ -61,6 +62,7 @@ namespace HocKyDauTien.Game.Chapter1
         bool hasUnreadMessage = true;
         bool hasXanhSmBadge;
         InputContext? contextBeforeOpen;
+        LayeredCharacterVisual activePhoneVisual;
 
         public bool IsOpen => phoneModalRoot != null && phoneModalRoot.activeSelf;
         public bool HasUnreadNotification => hasUnreadMessage && redNotificationDot != null && redNotificationDot.activeSelf;
@@ -138,6 +140,7 @@ namespace HocKyDauTien.Game.Chapter1
 
         void OnDestroy()
         {
+            ReleasePhonePose();
             if (jobsApp != null) jobsApp.OnGuidanceStarted -= Close;
             if (xanhSmApp != null) xanhSmApp.OnClosePhoneRequested -= Close;
         }
@@ -223,6 +226,7 @@ namespace HocKyDauTien.Game.Chapter1
         {
             if (!IsOpen) return;
             if (phoneModalRoot != null) phoneModalRoot.SetActive(false);
+            ReleasePhonePose();
             InputContext restore = contextBeforeOpen ?? InputContext.Exploration;
             contextBeforeOpen = null;
             if (InputContextManager.Current == InputContext.Dialogue)
@@ -264,8 +268,31 @@ namespace HocKyDauTien.Game.Chapter1
             UiModal.BringToFront(phoneModalRoot);
             if (phoneModalRoot != null) phoneModalRoot.SetActive(true);
             InputContextManager.SetContext(InputContext.Dialogue);
+            EngagePhonePose();
             RefreshClock();
             OnPhoneOpened?.Invoke();
+        }
+
+        void EngagePhonePose()
+        {
+            var explorer = FindAnyObjectByType<PlayerExplorer>();
+            if (explorer != null && explorer.Visual != null && explorer.Visual.IsMasterSheetActive
+                && !explorer.Visual.IsRidingMotorbike
+                && explorer.Visual.ActiveAction == CharacterActionState.Locomotion)
+            {
+                activePhoneVisual = explorer.Visual;
+                activePhoneVisual.PlayAction(CharacterActionState.PhoneUse, overrideFacing: 0, overrideFlipX: false, loop: true);
+            }
+        }
+
+        void ReleasePhonePose()
+        {
+            if (activePhoneVisual != null)
+            {
+                if (activePhoneVisual.ActiveAction == CharacterActionState.PhoneUse)
+                    activePhoneVisual.ClearAction();
+                activePhoneVisual = null;
+            }
         }
 
         void ShowScreen(PhoneScreen screen)

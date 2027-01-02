@@ -92,6 +92,7 @@ namespace HocKyDauTien.Game.Character
         {
             body = GetComponent<Rigidbody2D>();
             if (visual == null) visual = GetComponent<LayeredCharacterVisual>();
+            if (visual != null) visual.EnableProtagonistMasterMode(true);
         }
 
         void Start()
@@ -105,8 +106,9 @@ namespace HocKyDauTien.Game.Character
             var profile = GameSession.Instance.CurrentSlot != null
                 ? GameSession.Instance.CurrentSlot.profile
                 : new PlayerProfile { playerName = "Tân sinh viên" };
-            if (visual != null && catalog != null)
+            if (visual != null)
             {
+                visual.EnableProtagonistMasterMode(true);
                 visual.ApplyProfile(profile, catalog);
                 visual.SetPose(facing, flipX, 0);
             }

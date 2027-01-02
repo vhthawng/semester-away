@@ -79,6 +79,9 @@ namespace HocKyDauTien.Game.UI
         readonly List<IconCardBinding> eyeCards = new List<IconCardBinding>();
         readonly List<IconCardBinding> skinCards = new List<IconCardBinding>();
         readonly List<IconCardBinding> outfitCards = new List<IconCardBinding>();
+        readonly List<UnityEngine.UI.Image> actionPreviewBtnBgs = new List<UnityEngine.UI.Image>();
+        readonly List<TextMeshProUGUI> actionPreviewBtnLabels = new List<TextMeshProUGUI>();
+        CharacterActionState selectedPreviewAction = CharacterActionState.Locomotion;
 
         PlayerProfile draft = new PlayerProfile();
         int previewDirStep; // 0=Front, 1=Right, 2=Back, 3=Left
@@ -190,11 +193,117 @@ namespace HocKyDauTien.Game.UI
 
         void Start()
         {
+            if (previewAvatar != null) previewAvatar.EnableProtagonistMasterMode(true);
+            if (previewVisual != null) previewVisual.EnableProtagonistMasterMode(true);
             BuildDynamicVisualCards();
+            SetupCanonicalTwoCharacterMode();
             BindListeners();
             if (nameInput != null) nameInput.text = draft.playerName;
             SetPreviewDirection(0, false);
             RefreshAllUi();
+        }
+
+        void SetupCanonicalTwoCharacterMode()
+        {
+            // Canonical 2-protagonist KHTN Master Spritesheet mode:
+            // Lock to Male Buzzcut KHTN or Female Short Bob KHTN and show live Master Action preview buttons!
+            draft.hairId = MasterCharacterSheetRegistry.ResolveCanonicalHairId(draft.gender);
+            draft.outfitId = GameIds.OUTFIT_KHTN;
+            draft.eyeId = GameIds.EYE_ROUND;
+            draft.skinId = GameIds.SKIN_LIGHT;
+
+            if (eyeCardsContainer != null) eyeCardsContainer.gameObject.SetActive(false);
+            if (skinCardsContainer != null) skinCardsContainer.gameObject.SetActive(false);
+
+            // Replace old hair & outfit icon rows with clean info & live Master Action Preview buttons
+            if (hairCardsContainer != null)
+            {
+                ClearChildren(hairCardsContainer);
+                hairCards.Clear();
+                var labelTf = hairCardsContainer.parent != null ? hairCardsContainer.parent.Find("Label") : null;
+                if (labelTf != null)
+                {
+                    var lbl = labelTf.GetComponent<TextMeshProUGUI>();
+                    if (lbl != null) lbl.text = "Tạo hình";
+                }
+
+                var infoText = UiFactory.CreateText("CanonicalInfo", hairCardsContainer,
+                    "Chuẩn 2 nhân vật KHTN (Nam đầu cua / Nữ tóc ngắn) · Đồng phục Polo KHTN",
+                    bodyFontBold != null ? bodyFontBold : bodyFont,
+                    14.5f, UiTheme.TextLight, TextAlignmentOptions.MidlineLeft, FontStyles.Normal);
+                infoText.textWrappingMode = TextWrappingModes.Normal;
+                var infoLe = infoText.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+                infoLe.flexibleWidth = 1f;
+                infoLe.minHeight = 46f;
+            }
+
+            if (outfitCardsContainer != null)
+            {
+                ClearChildren(outfitCardsContainer);
+                outfitCards.Clear();
+                actionPreviewBtnBgs.Clear();
+                actionPreviewBtnLabels.Clear();
+
+                var labelTf = outfitCardsContainer.parent != null ? outfitCardsContainer.parent.Find("Label") : null;
+                if (labelTf != null)
+                {
+                    var lbl = labelTf.GetComponent<TextMeshProUGUI>();
+                    if (lbl != null) lbl.text = "Thử động tác";
+                }
+
+                var actions = new (CharacterActionState state, string caption)[]
+                {
+                    (CharacterActionState.Locomotion, "Đi bộ"),
+                    (CharacterActionState.PhoneUse, "Điện thoại"),
+                    (CharacterActionState.KneelPack, "Gấp đồ"),
+                    (CharacterActionState.CelebrateCheer, "Ăn mừng"),
+                    (CharacterActionState.Talk, "Trò chuyện")
+                };
+
+                TMP_FontAsset btnFont = bodyFontBold != null ? bodyFontBold : (displayFont != null ? displayFont : TMP_Settings.defaultFontAsset);
+                for (int i = 0; i < actions.Length; i++)
+                {
+                    var captured = actions[i].state;
+                    var btn = UiFactory.CreateCozyButton("ActPreview_" + captured, outfitCardsContainer,
+                        actions[i].caption, btnFont,
+                        captured == selectedPreviewAction ? woodButtonSelectedSprite : woodButtonNormalSprite,
+                        captured == selectedPreviewAction ? UiTheme.WoodBrown : UiTheme.InkOnWood,
+                        out var txt, 13.5f, 1.8f, captured != selectedPreviewAction);
+                    var le = btn.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+                    le.preferredWidth = 96f;
+                    le.minHeight = 42f;
+                    le.preferredHeight = 44f;
+                    btn.onClick.AddListener(() => SelectPreviewAction(captured));
+                    actionPreviewBtnBgs.Add(btn.GetComponent<UnityEngine.UI.Image>());
+                    actionPreviewBtnLabels.Add(txt);
+                }
+            }
+        }
+
+        public void SelectPreviewAction(CharacterActionState action)
+        {
+            selectedPreviewAction = action;
+            if (previewAvatar != null)
+            {
+                if (action == CharacterActionState.Locomotion) previewAvatar.ClearAction();
+                else previewAvatar.PlayAction(action, loop: true);
+            }
+            if (previewVisual != null)
+            {
+                if (action == CharacterActionState.Locomotion) previewVisual.ClearAction();
+                else previewVisual.PlayAction(action, loop: true);
+            }
+
+            var ordered = new[]
+            {
+                CharacterActionState.Locomotion,
+                CharacterActionState.PhoneUse,
+                CharacterActionState.KneelPack,
+                CharacterActionState.CelebrateCheer,
+                CharacterActionState.Talk
+            };
+            for (int i = 0; i < actionPreviewBtnBgs.Count && i < ordered.Length; i++)
+                SetWoodToggle(actionPreviewBtnBgs[i], actionPreviewBtnLabels[i], ordered[i] == selectedPreviewAction);
         }
 
         void Update()
@@ -328,6 +437,9 @@ namespace HocKyDauTien.Game.UI
 
         public bool AllVisualIconsAssigned()
         {
+            if (MasterCharacterSheetRegistry.HasMasterSheet(GenderId.Male) &&
+                MasterCharacterSheetRegistry.HasMasterSheet(GenderId.Female))
+                return true;
             bool Check(List<IconCardBinding> list)
             {
                 if (list.Count == 0) return false;
@@ -356,15 +468,9 @@ namespace HocKyDauTien.Game.UI
 
         public void SelectGender(GenderId gender)
         {
-            bool changed = draft.gender != gender;
             draft.gender = gender;
-            if (catalog != null)
-            {
-                var hairs = catalog.GetHairsForGender(gender);
-                if (hairs.Count > 0 && !hairs.Exists(h => h.id == draft.hairId))
-                    draft.hairId = hairs[0].id;
-            }
-            if (changed) RebuildHairCardsForGender();
+            draft.hairId = MasterCharacterSheetRegistry.ResolveCanonicalHairId(gender);
+            draft.outfitId = GameIds.OUTFIT_KHTN;
             RefreshAllUi();
         }
 
@@ -475,13 +581,15 @@ namespace HocKyDauTien.Game.UI
         void RefreshAllUi()
         {
             if (statusNoticeText != null) statusNoticeText.text = "";
-            if (previewAvatar != null && catalog != null)
+            if (previewAvatar != null)
             {
+                previewAvatar.EnableProtagonistMasterMode(true);
                 previewAvatar.ApplyProfile(draft, catalog);
                 previewAvatar.SetFacing(previewFacing, previewFlipX, previewAvatar.CurrentFrame);
             }
-            if (previewVisual != null && catalog != null)
+            if (previewVisual != null)
             {
+                previewVisual.EnableProtagonistMasterMode(true);
                 previewVisual.ApplyProfile(draft, catalog);
                 previewVisual.SetPose(previewFacing, previewFlipX, previewVisual.CurrentFrame);
             }

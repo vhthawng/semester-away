@@ -1,0 +1,1219 @@
+fileFormatVersion: 2
+guid: ad9d228081054ed4f82f0b211d128a15
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -1456661624044830372
+    second: Student_Female_Bob_KHTN_Master_0
+  - first:
+      213: -6650505962150586710
+    second: Student_Female_Bob_KHTN_Master_1
+  - first:
+      213: 2683407990151096072
+    second: Student_Female_Bob_KHTN_Master_2
+  - first:
+      213: -4568344421736304315
+    second: Student_Female_Bob_KHTN_Master_3
+  - first:
+      213: -2421354598189589419
+    second: Student_Female_Bob_KHTN_Master_4
+  - first:
+      213: -6751613266040675910
+    second: Student_Female_Bob_KHTN_Master_5
+  - first:
+      213: -3897340458686801860
+    second: Student_Female_Bob_KHTN_Master_6
+  - first:
+      213: -7765258766094126309
+    second: Student_Female_Bob_KHTN_Master_7
+  - first:
+      213: -2448589799858743395
+    second: Student_Female_Bob_KHTN_Master_8
+  - first:
+      213: 6349533622863974367
+    second: Student_Female_Bob_KHTN_Master_9
+  - first:
+      213: 5591203959498210025
+    second: Student_Female_Bob_KHTN_Master_10
+  - first:
+      213: -6621137332133902209
+    second: Student_Female_Bob_KHTN_Master_11
+  - first:
+      213: 1296309192880063844
+    second: Student_Female_Bob_KHTN_Master_12
+  - first:
+      213: -2290324936648088811
+    second: Student_Female_Bob_KHTN_Master_13
+  - first:
+      213: -4120185918250000172
+    second: Student_Female_Bob_KHTN_Master_14
+  - first:
+      213: -8287826788196479216
+    second: Student_Female_Bob_KHTN_Master_15
+  - first:
+      213: -8588381436449436193
+    second: Student_Female_Bob_KHTN_Master_16
+  - first:
+      213: -6135062830998595354
+    second: Student_Female_Bob_KHTN_Master_17
+  - first:
+      213: -4159277307484574296
+    second: Student_Female_Bob_KHTN_Master_18
+  - first:
+      213: 5965122836958989630
+    second: Student_Female_Bob_KHTN_Master_19
+  - first:
+      213: -4545418788212570052
+    second: Student_Female_Bob_KHTN_Master_20
+  - first:
+      213: 1624740578576286864
+    second: Student_Female_Bob_KHTN_Master_21
+  - first:
+      213: 3027162116617178212
+    second: Student_Female_Bob_KHTN_Master_22
+  - first:
+      213: -6845584215469624443
+    second: Student_Female_Bob_KHTN_Master_23
+  - first:
+      213: 7192592142916508271
+    second: Student_Female_Bob_KHTN_Master_24
+  - first:
+      213: -6882343444541454838
+    second: Student_Female_Bob_KHTN_Master_25
+  - first:
+      213: -8931342351794710832
+    second: Student_Female_Bob_KHTN_Master_26
+  - first:
+      213: 5484884958612709059
+    second: Student_Female_Bob_KHTN_Master_27
+  - first:
+      213: -2070712748424569099
+    second: Student_Female_Bob_KHTN_Master_28
+  - first:
+      213: 2345063605526977269
+    second: Student_Female_Bob_KHTN_Master_29
+  - first:
+      213: -2650857704945965814
+    second: Student_Female_Bob_KHTN_Master_30
+  - first:
+      213: 4110846777611759833
+    second: Student_Female_Bob_KHTN_Master_31
+  - first:
+      213: 6292532994909457202
+    second: Student_Female_Bob_KHTN_Master_32
+  - first:
+      213: 1446260085511942707
+    second: Student_Female_Bob_KHTN_Master_33
+  - first:
+      213: 9158399580184900922
+    second: Student_Female_Bob_KHTN_Master_34
+  - first:
+      213: 9038472658921751880
+    second: Student_Female_Bob_KHTN_Master_35
+  - first:
+      213: -1740303570285217591
+    second: Student_Female_Bob_KHTN_Master_36
+  - first:
+      213: 4717866915938708508
+    second: Student_Female_Bob_KHTN_Master_37
+  - first:
+      213: 4121833663171767055
+    second: Student_Female_Bob_KHTN_Master_38
+  - first:
+      213: -1076482931153257344
+    second: Student_Female_Bob_KHTN_Master_39
+  - first:
+      213: -1216038313525105095
+    second: Student_Female_Bob_KHTN_Master_40
+  - first:
+      213: 40520266239129509
+    second: Student_Female_Bob_KHTN_Master_41
+  - first:
+      213: 6749139870176255008
+    second: Student_Female_Bob_KHTN_Master_42
+  - first:
+      213: -8296379770347648603
+    second: Student_Female_Bob_KHTN_Master_43
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 96
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 4
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_0
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 1604
+        width: 66
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c514ddc78f5e8cbe0800000000000000
+      internalID: -1456661624044830372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_1
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 1604
+        width: 67
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa695653018a4b3a0800000000000000
+      internalID: -6650505962150586710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_2
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 1604
+        width: 66
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 807a66889516d3520800000000000000
+      internalID: 2683407990151096072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_3
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 1604
+        width: 68
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54135cad3faf990c0800000000000000
+      internalID: -4568344421736304315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_4
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 1445
+        width: 62
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55c96a362de956ed0800000000000000
+      internalID: -2421354598189589419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_5
+      rect:
+        serializedVersion: 2
+        x: 206
+        y: 1444
+        width: 68
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab1a4d091837d42a0800000000000000
+      internalID: -6751613266040675910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_6
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 1445
+        width: 62
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c381737708dd9e9c0800000000000000
+      internalID: -3897340458686801860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_7
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 1444
+        width: 68
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b13b8f95b424c3490800000000000000
+      internalID: -7765258766094126309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_8
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 1284
+        width: 60
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9756cadc8cd40ed0800000000000000
+      internalID: -2448589799858743395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_9
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 1286
+        width: 66
+        height: 146
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdfc43050331e1850800000000000000
+      internalID: 6349533622863974367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_10
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 1284
+        width: 60
+        height: 148
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9eaf5a0b062f79d40800000000000000
+      internalID: 5591203959498210025
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_11
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 1286
+        width: 66
+        height: 146
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f78c41d3daefc14a0800000000000000
+      internalID: -6621137332133902209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_12
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 1126
+        width: 67
+        height: 144
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46580b0c75a6df110800000000000000
+      internalID: 1296309192880063844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 1127
+        width: 66
+        height: 143
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5132fd2da912730e0800000000000000
+      internalID: -2290324936648088811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_14
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 1126
+        width: 67
+        height: 144
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d0642eacb822d6c0800000000000000
+      internalID: -4120185918250000172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_15
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 1127
+        width: 66
+        height: 143
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01f05996279bbfc80800000000000000
+      internalID: -8287826788196479216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_16
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 965
+        width: 65
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdd4fd43690ffc880800000000000000
+      internalID: -8588381436449436193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_17
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 965
+        width: 65
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e850a33cd0ebdaa0800000000000000
+      internalID: -6135062830998595354
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_18
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 965
+        width: 65
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ade90d53574746c0800000000000000
+      internalID: -4159277307484574296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_19
+      rect:
+        serializedVersion: 2
+        x: 527
+        y: 965
+        width: 65
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3dc28a9d9f58c250800000000000000
+      internalID: 5965122836958989630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_20
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 805
+        width: 68
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c38043dd1bd6be0c0800000000000000
+      internalID: -4545418788212570052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_21
+      rect:
+        serializedVersion: 2
+        x: 205
+        y: 805
+        width: 69
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 094c33ea2fc3c8610800000000000000
+      internalID: 1624740578576286864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_22
+      rect:
+        serializedVersion: 2
+        x: 365
+        y: 805
+        width: 69
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46c8c7e08e3a20a20800000000000000
+      internalID: 3027162116617178212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_23
+      rect:
+        serializedVersion: 2
+        x: 526
+        y: 805
+        width: 68
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58379ecec699ff0a0800000000000000
+      internalID: -6845584215469624443
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_24
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 645
+        width: 61
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6addcc227831d360800000000000000
+      internalID: 7192592142916508271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_25
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 645
+        width: 90
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a064ed5f9110d70a0800000000000000
+      internalID: -6882343444541454838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_26
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 645
+        width: 79
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d6dfd9837f7d0480800000000000000
+      internalID: -8931342351794710832
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_27
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 645
+        width: 61
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ce5ef74fc93e1c40800000000000000
+      internalID: 5484884958612709059
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_28
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 485
+        width: 71
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fed746f9b95343e0800000000000000
+      internalID: -2070712748424569099
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_29
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 485
+        width: 86
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fad12face65b8020800000000000000
+      internalID: 2345063605526977269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_30
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 485
+        width: 88
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a05a69256f2463bd0800000000000000
+      internalID: -2650857704945965814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_31
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 485
+        width: 71
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d0bb913d59ac0930800000000000000
+      internalID: 4110846777611759833
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_32
+      rect:
+        serializedVersion: 2
+        x: 43
+        y: 325
+        width: 73
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23bc00b6b61935750800000000000000
+      internalID: 6292532994909457202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_33
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 325
+        width: 62
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 332f3c992e5221410800000000000000
+      internalID: 1446260085511942707
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_34
+      rect:
+        serializedVersion: 2
+        x: 366
+        y: 325
+        width: 67
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a35f10815eb291f70800000000000000
+      internalID: 9158399580184900922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_35
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 325
+        width: 63
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8458c13defa1f6d70800000000000000
+      internalID: 9038472658921751880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_36
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 165
+        width: 65
+        height: 138
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c83ec39f1339d7e0800000000000000
+      internalID: -1740303570285217591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_37
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 170
+        width: 80
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1c2816b6fa397140800000000000000
+      internalID: 4717866915938708508
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_38
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 172
+        width: 104
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0ba994d0e1b33930800000000000000
+      internalID: 4121833663171767055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_39
+      rect:
+        serializedVersion: 2
+        x: 526
+        y: 165
+        width: 68
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08cb6d14a709f01f0800000000000000
+      internalID: -1076482931153257344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_40
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 5
+        width: 84
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93e2211c893cf1fe0800000000000000
+      internalID: -1216038313525105095
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_41
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 5
+        width: 65
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a7336ba7f4ff8000800000000000000
+      internalID: 40520266239129509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_42
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 5
+        width: 62
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02c184514f2c9ad50800000000000000
+      internalID: 6749139870176255008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Female_Bob_KHTN_Master_43
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 5
+        width: 73
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a901b21e865ddc80800000000000000
+      internalID: -8296379770347648603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

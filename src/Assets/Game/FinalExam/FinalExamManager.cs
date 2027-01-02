@@ -294,6 +294,31 @@ namespace HocKyDauTien.Game.FinalExam
             });
         }
 
+        /// <summary>Dev helper: launches Stage 1 (Building B Theory Exam / AI Stealth) directly for fast testing.</summary>
+        public void StartClassroomExamStage1Direct(bool useDocBuff = true)
+        {
+            stage1Minigame.Launch(useDocBuff, won => HandleClassroomExamOutcome(1, won));
+        }
+
+        /// <summary>Dev helper: launches Stage 2 (2-guard stealth hallway) of Night Exam Heist directly.</summary>
+        public void StartNightExamHeistStage2Direct()
+        {
+            var slot = CurrentSlot;
+            nightHeistMinigame.LaunchStage2OnlyInteractive(won =>
+            {
+                if (!won || slot == null) return;
+                slot.examHeistCompleted = true;
+                slot.examHeistSpeedBuff = true;
+                slot.examScheduleUnlocked = true;
+                var stats = PlayerStatsManager.EnsureInstance();
+                int missingKnow = Mathf.Max(0, SaveSlotData.PassingKnowledgeThreshold - stats.Knowledge);
+                if (missingKnow > 0)
+                    stats.AddKnowledge(missingKnow, "Lấy trộm đề thi cuối kỳ");
+                HocKyDauTien.Game.Save.SaveSlotManager.SaveSlot(slot);
+                GameEventManager.RaiseFinalExamStateChanged();
+            });
+        }
+
         /// <summary>Applies high-risk caught penalty: loses ALL Knowledge (to 0) and 50% of current Coins.</summary>
         public static void ApplyExamHeistCaughtPenalty()
         {
