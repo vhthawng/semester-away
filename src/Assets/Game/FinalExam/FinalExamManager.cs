@@ -300,6 +300,12 @@ namespace HocKyDauTien.Game.FinalExam
             stage1Minigame.Launch(useDocBuff, won => HandleClassroomExamOutcome(1, won));
         }
 
+        /// <summary>Dev helper: launches Stage 2 (Building B Cheat-Sheet Passing / Thay Dang Patrol) directly for fast testing.</summary>
+        public void StartClassroomExamStage2Direct(bool useDocBuff = true, int friendlyPoints = 35)
+        {
+            stage2Minigame.Launch(useDocBuff, friendlyPoints, won => HandleClassroomExamOutcome(2, won));
+        }
+
         /// <summary>Dev helper: launches Stage 2 (2-guard stealth hallway) of Night Exam Heist directly.</summary>
         public void StartNightExamHeistStage2Direct()
         {

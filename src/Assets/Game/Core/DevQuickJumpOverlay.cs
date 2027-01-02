@@ -113,9 +113,10 @@ namespace HocKyDauTien.Game.Core
             UiModalKit.CreateActionButton(r2, "PlayM2", "Mở thẳng Màn 2 Gấp Vali", font, false, LaunchM2PackingDirect, 38f, 235f, 13.5f);
 
             var r3 = CreateButtonRow(modal.bodyRoot);
-            UiModalKit.CreateActionButton(r3, "JumpM3", "Màn 3 · Tòa B Chặng 1 (Vào sân)", font, false, JumpToM3ExamStage1, 38f, 0f, 13f);
-            UiModalKit.CreateActionButton(r3, "PlayM3", "Mở thẳng Màn 3 (Thi Lý thuyết)", font, true, LaunchM3ExamStage1Direct, 38f, 235f, 13f);
-            UiModalKit.CreateActionButton(r3, "JumpM4", "Màn 4 · Chặng 2", font, false, JumpToM4ExamStage2, 38f, 145f, 13f);
+            UiModalKit.CreateActionButton(r3, "JumpM3", "Màn 3 · Tòa B (Sân)", font, false, JumpToM3ExamStage1, 38f, 168f, 12.5f);
+            UiModalKit.CreateActionButton(r3, "PlayM3", "Mở thẳng Màn 3 (Tra AI)", font, true, LaunchM3ExamStage1Direct, 38f, 0f, 12.5f);
+            UiModalKit.CreateActionButton(r3, "JumpM4", "Màn 4 · Sân", font, false, JumpToM4ExamStage2, 38f, 118f, 12.5f);
+            UiModalKit.CreateActionButton(r3, "PlayM4", "Mở thẳng Màn 4 (Truyền phao)", font, true, LaunchM4ExamStage2Direct, 38f, 0f, 12.5f);
 
             var r3b = CreateButtonRow(modal.bodyRoot);
             UiModalKit.CreateActionButton(r3b, "JumpNightHeist", "Đột nhập Canh Đêm · Vào Tòa ĐH [E]", font, false, JumpToNightHeistCampus, 38f, 0f, 13f);
@@ -390,6 +391,23 @@ namespace HocKyDauTien.Game.Core
             slot.examDocCount = 2;
             slot.friendlyPoints = 45;
             CommitAndLoad(slot, GameIds.SCENE_CAMPUS);
+        }
+
+        void LaunchM4ExamStage2Direct()
+        {
+            var slot = GameSession.Instance.CurrentSlot ?? CreateBaseDevSlot("Dev · Màn 4 Thi Chặng 2");
+            slot.knowledge = Mathf.Max(300, slot.knowledge);
+            slot.examScheduleUnlocked = true;
+            slot.examStudiedAtDorm = true;
+            slot.examStageCompleted = 1;
+            slot.lastExamAttemptDay = 0;
+            slot.friendlyPoints = Mathf.Max(35, slot.friendlyPoints);
+            SaveSlotManager.SaveSlot(slot);
+            GameSession.Instance.LoadSlot(slot);
+            SetOpen(false);
+            FinalExamManager.EnsureInstance().StartClassroomExamStage2Direct(
+                useDocBuff: slot.examDocCount > 0,
+                friendlyPoints: slot.friendlyPoints);
         }
 
         void JumpToNightHeistCampus()
