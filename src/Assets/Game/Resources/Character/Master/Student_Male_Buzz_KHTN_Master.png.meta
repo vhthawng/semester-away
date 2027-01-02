@@ -1,0 +1,1219 @@
+fileFormatVersion: 2
+guid: dbc50b35f8e345543bd6c70fc53bb212
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5833436036711845345
+    second: Student_Male_Buzz_KHTN_Master_0
+  - first:
+      213: -3187164332800878176
+    second: Student_Male_Buzz_KHTN_Master_1
+  - first:
+      213: 307861968719337329
+    second: Student_Male_Buzz_KHTN_Master_2
+  - first:
+      213: -548845633015848989
+    second: Student_Male_Buzz_KHTN_Master_3
+  - first:
+      213: 1094860752414854257
+    second: Student_Male_Buzz_KHTN_Master_4
+  - first:
+      213: -3037782627894820796
+    second: Student_Male_Buzz_KHTN_Master_5
+  - first:
+      213: 5094267333501101763
+    second: Student_Male_Buzz_KHTN_Master_6
+  - first:
+      213: 1883744465247340352
+    second: Student_Male_Buzz_KHTN_Master_7
+  - first:
+      213: 7479054339425014296
+    second: Student_Male_Buzz_KHTN_Master_8
+  - first:
+      213: -7284601490201447962
+    second: Student_Male_Buzz_KHTN_Master_9
+  - first:
+      213: 8411633284296782518
+    second: Student_Male_Buzz_KHTN_Master_10
+  - first:
+      213: -385509267729567372
+    second: Student_Male_Buzz_KHTN_Master_11
+  - first:
+      213: 8558158797195591063
+    second: Student_Male_Buzz_KHTN_Master_12
+  - first:
+      213: -4050251777497388128
+    second: Student_Male_Buzz_KHTN_Master_13
+  - first:
+      213: 444291381012842403
+    second: Student_Male_Buzz_KHTN_Master_14
+  - first:
+      213: 1901041959704841355
+    second: Student_Male_Buzz_KHTN_Master_15
+  - first:
+      213: 7255423078784100637
+    second: Student_Male_Buzz_KHTN_Master_16
+  - first:
+      213: -493853108466260596
+    second: Student_Male_Buzz_KHTN_Master_17
+  - first:
+      213: 9041917654116725240
+    second: Student_Male_Buzz_KHTN_Master_18
+  - first:
+      213: -268401727033123164
+    second: Student_Male_Buzz_KHTN_Master_19
+  - first:
+      213: -8728479640291700410
+    second: Student_Male_Buzz_KHTN_Master_20
+  - first:
+      213: 4161645330473787300
+    second: Student_Male_Buzz_KHTN_Master_21
+  - first:
+      213: -7311535544603380633
+    second: Student_Male_Buzz_KHTN_Master_22
+  - first:
+      213: -3611344628757406799
+    second: Student_Male_Buzz_KHTN_Master_23
+  - first:
+      213: -1154431144330440180
+    second: Student_Male_Buzz_KHTN_Master_24
+  - first:
+      213: 1293064938363333409
+    second: Student_Male_Buzz_KHTN_Master_25
+  - first:
+      213: 3647633707687651537
+    second: Student_Male_Buzz_KHTN_Master_26
+  - first:
+      213: 6182007453797041502
+    second: Student_Male_Buzz_KHTN_Master_27
+  - first:
+      213: 5196430972774255496
+    second: Student_Male_Buzz_KHTN_Master_28
+  - first:
+      213: -8527492338851944850
+    second: Student_Male_Buzz_KHTN_Master_29
+  - first:
+      213: -4351811801032930062
+    second: Student_Male_Buzz_KHTN_Master_30
+  - first:
+      213: -8818203234178821793
+    second: Student_Male_Buzz_KHTN_Master_31
+  - first:
+      213: -2822231164065740807
+    second: Student_Male_Buzz_KHTN_Master_32
+  - first:
+      213: 4756371570623023702
+    second: Student_Male_Buzz_KHTN_Master_33
+  - first:
+      213: -3686162059881392595
+    second: Student_Male_Buzz_KHTN_Master_34
+  - first:
+      213: -3922187284361173130
+    second: Student_Male_Buzz_KHTN_Master_35
+  - first:
+      213: -5574652972813834903
+    second: Student_Male_Buzz_KHTN_Master_36
+  - first:
+      213: -9031130373191673041
+    second: Student_Male_Buzz_KHTN_Master_37
+  - first:
+      213: -6351283339334266142
+    second: Student_Male_Buzz_KHTN_Master_38
+  - first:
+      213: -6325858721240911878
+    second: Student_Male_Buzz_KHTN_Master_39
+  - first:
+      213: 3238108464799716173
+    second: Student_Male_Buzz_KHTN_Master_40
+  - first:
+      213: 4489272609436371205
+    second: Student_Male_Buzz_KHTN_Master_41
+  - first:
+      213: 6936632784530912315
+    second: Student_Male_Buzz_KHTN_Master_42
+  - first:
+      213: 1462292299950936640
+    second: Student_Male_Buzz_KHTN_Master_43
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 96
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 4
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 1
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_0
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 1604
+        width: 61
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ed0c242b2784f050800000000000000
+      internalID: 5833436036711845345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_1
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 1604
+        width: 64
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a9db96fceae4c3d0800000000000000
+      internalID: -3187164332800878176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_2
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 1604
+        width: 60
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1775e5554deb54400800000000000000
+      internalID: 307861968719337329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_3
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 1604
+        width: 65
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3efd09ffdcb1268f0800000000000000
+      internalID: -548845633015848989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_4
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 1445
+        width: 60
+        height: 146
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17c4432bd0ab13f00800000000000000
+      internalID: 1094860752414854257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_5
+      rect:
+        serializedVersion: 2
+        x: 206
+        y: 1444
+        width: 68
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4400a777bc0a7d5d0800000000000000
+      internalID: -3037782627894820796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_6
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 1445
+        width: 61
+        height: 146
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c6a534362972b640800000000000000
+      internalID: 5094267333501101763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_7
+      rect:
+        serializedVersion: 2
+        x: 525
+        y: 1444
+        width: 68
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0470da25c97642a10800000000000000
+      internalID: 1883744465247340352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_8
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 1284
+        width: 52
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8129545cb40fac760800000000000000
+      internalID: 7479054339425014296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_9
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 1286
+        width: 65
+        height: 145
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e1f2464a85e7ea90800000000000000
+      internalID: -7284601490201447962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_10
+      rect:
+        serializedVersion: 2
+        x: 375
+        y: 1284
+        width: 51
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b2bc53c7ef1cb470800000000000000
+      internalID: 8411633284296782518
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_11
+      rect:
+        serializedVersion: 2
+        x: 529
+        y: 1286
+        width: 65
+        height: 145
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 471bb5f0d5566aaf0800000000000000
+      internalID: -385509267729567372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_12
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 1126
+        width: 67
+        height: 143
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79d3a3e3510b4c670800000000000000
+      internalID: 8558158797195591063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_13
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 1127
+        width: 66
+        height: 142
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0abaf5fa77d9ac7c0800000000000000
+      internalID: -4050251777497388128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_14
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 1126
+        width: 67
+        height: 143
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a7c90638a07a2600800000000000000
+      internalID: 444291381012842403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_15
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 1127
+        width: 66
+        height: 142
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8cc157179bd16a10800000000000000
+      internalID: 1901041959704841355
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_16
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 965
+        width: 58
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d19e81a69d070b460800000000000000
+      internalID: 7255423078784100637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_17
+      rect:
+        serializedVersion: 2
+        x: 211
+        y: 965
+        width: 58
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8565a2e63b7529f0800000000000000
+      internalID: -493853108466260596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_18
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 965
+        width: 58
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f1f5f543385b7d70800000000000000
+      internalID: 9041917654116725240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_19
+      rect:
+        serializedVersion: 2
+        x: 531
+        y: 965
+        width: 58
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4aed6132d02764cf0800000000000000
+      internalID: -268401727033123164
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_20
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 805
+        width: 61
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6411f2b33063ed680800000000000000
+      internalID: -8728479640291700410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_21
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 805
+        width: 65
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4af9d04f06221c930800000000000000
+      internalID: 4161645330473787300
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_22
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 805
+        width: 62
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 764f54d0925388a90800000000000000
+      internalID: -7311535544603380633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_23
+      rect:
+        serializedVersion: 2
+        x: 527
+        y: 805
+        width: 65
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bb5661a13de1edc0800000000000000
+      internalID: -3611344628757406799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_24
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 645
+        width: 54
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c02598c9df2aaffe0800000000000000
+      internalID: -1154431144330440180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_25
+      rect:
+        serializedVersion: 2
+        x: 195
+        y: 645
+        width: 90
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12ba8a2e5b3e1f110800000000000000
+      internalID: 1293064938363333409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_26
+      rect:
+        serializedVersion: 2
+        x: 362
+        y: 645
+        width: 76
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d8a679f78ffe9230800000000000000
+      internalID: 3647633707687651537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_27
+      rect:
+        serializedVersion: 2
+        x: 533
+        y: 645
+        width: 54
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e55c36a8607eac550800000000000000
+      internalID: 6182007453797041502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_28
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 485
+        width: 68
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88b0c08107e6d1840800000000000000
+      internalID: 5196430972774255496
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_29
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 485
+        width: 86
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e666dddf5e248a980800000000000000
+      internalID: -8527492338851944850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_30
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 485
+        width: 87
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fc441e49324b93c0800000000000000
+      internalID: -4351811801032930062
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_31
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 485
+        width: 71
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f51129d11e27f9580800000000000000
+      internalID: -8818203234178821793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_32
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 325
+        width: 68
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f703d785bb65d8d0800000000000000
+      internalID: -2822231164065740807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_33
+      rect:
+        serializedVersion: 2
+        x: 214
+        y: 325
+        width: 51
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65a80ce3eb6020240800000000000000
+      internalID: 4756371570623023702
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_34
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 325
+        width: 59
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d265f3cf22f18dcc0800000000000000
+      internalID: -3686162059881392595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_35
+      rect:
+        serializedVersion: 2
+        x: 532
+        y: 325
+        width: 56
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 677291d02779199c0800000000000000
+      internalID: -3922187284361173130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_36
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 165
+        width: 64
+        height: 138
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9652b5138aad2a2b0800000000000000
+      internalID: -5574652972813834903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_37
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 170
+        width: 80
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2b5ba946cafaa280800000000000000
+      internalID: -9031130373191673041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_38
+      rect:
+        serializedVersion: 2
+        x: 347
+        y: 172
+        width: 105
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e2df131475bbd7a0800000000000000
+      internalID: -6351283339334266142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_39
+      rect:
+        serializedVersion: 2
+        x: 526
+        y: 165
+        width: 68
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: affe02542090638a0800000000000000
+      internalID: -6325858721240911878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_40
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 5
+        width: 78
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4392941e7210fc20800000000000000
+      internalID: 3238108464799716173
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_41
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 4
+        width: 61
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 509885137a91d4e30800000000000000
+      internalID: 4489272609436371205
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_42
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 5
+        width: 66
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b343b4304ced34060800000000000000
+      internalID: 6936632784530912315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Student_Male_Buzz_KHTN_Master_43
+      rect:
+        serializedVersion: 2
+        x: 526
+        y: 5
+        width: 68
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0425d58691b1b4410800000000000000
+      internalID: 1462292299950936640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

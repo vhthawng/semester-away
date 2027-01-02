@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HocKyDauTien.Game.Character;
+using HocKyDauTien.Game.Contracts;
 using HocKyDauTien.Game.Core;
 using HocKyDauTien.Game.Quests;
 using HocKyDauTien.Game.UI;
@@ -138,8 +139,17 @@ namespace HocKyDauTien.Game.FinalExam
 
         void LoadCutsceneSprites()
         {
+            bool isFemale = GameSession.HasInstance
+                && GameSession.Instance.CurrentSlot != null
+                && GameSession.Instance.CurrentSlot.profile != null
+                && GameSession.Instance.CurrentSlot.profile.gender == GenderId.Female;
+            string genderSub = isFemale ? "Female/" : "";
+
             for (int i = 0; i < 4; i++)
-                deskStudySprites[i] = LoadPpu48Sprite($"{CutsceneResPrefix}desk-study-{i}", new Vector2(0.50f, 0.075f));
+            {
+                deskStudySprites[i] = LoadPpu48Sprite($"{CutsceneResPrefix}{genderSub}desk-study-{i}", new Vector2(0.50f, 0.075f))
+                    ?? LoadPpu48Sprite($"{CutsceneResPrefix}desk-study-{i}", new Vector2(0.50f, 0.075f));
+            }
 
             fridgeCoffeeSprites[0] = LoadPpu48Sprite($"{CutsceneResPrefix}fridge-coffee-0", new Vector2(0.745f, 0.02f));
             fridgeCoffeeSprites[1] = LoadPpu48Sprite($"{CutsceneResPrefix}fridge-coffee-1", new Vector2(0.724f, 0.02f));
@@ -147,7 +157,10 @@ namespace HocKyDauTien.Game.FinalExam
             fridgeCoffeeSprites[3] = LoadPpu48Sprite($"{CutsceneResPrefix}fridge-coffee-3", new Vector2(0.50f, 0.03f));
 
             for (int i = 0; i < 4; i++)
-                bedSleepSprites[i] = LoadPpu48Sprite($"{CutsceneResPrefix}bed-sleep-{i}", new Vector2(0.50f, 0.00f));
+            {
+                bedSleepSprites[i] = LoadPpu48Sprite($"{CutsceneResPrefix}{genderSub}bed-sleep-{i}", new Vector2(0.50f, 0.00f))
+                    ?? LoadPpu48Sprite($"{CutsceneResPrefix}bed-sleep-{i}", new Vector2(0.50f, 0.00f));
+            }
 
             emptyChairSprite = LoadPpu48Sprite("FinalExam/dorm-study-chair", new Vector2(0.50f, 0.50f))
                 ?? FinalExamAssets.LoadAssetSprite("Assets/Game/Art/FinalExam/Sprites/dorm-study-chair.png");
@@ -187,6 +200,11 @@ namespace HocKyDauTien.Game.FinalExam
                     livePlayerRb.simulated = false;
                 }
                 livePlayer.enabled = false;
+                if (livePlayer.Visual != null)
+                {
+                    livePlayer.Visual.EnableProtagonistMasterMode(true);
+                    livePlayer.Visual.ClearAction();
+                }
                 livePlayer.GetComponentsInChildren(true, livePlayerRenderers);
 
                 startWalkPos = new Vector3(119.90f, Mathf.Clamp(prevPlayerPos.y, -2.2f, -0.5f), 0f);
@@ -395,8 +413,9 @@ namespace HocKyDauTien.Game.FinalExam
         {
             for (int i = 0; i < livePlayerRenderers.Count; i++)
             {
-                if (livePlayerRenderers[i] != null)
-                    livePlayerRenderers[i].enabled = visible;
+                var sr = livePlayerRenderers[i];
+                if (sr != null)
+                    sr.enabled = visible && sr.sprite != null;
             }
         }
 
@@ -536,6 +555,9 @@ namespace HocKyDauTien.Game.FinalExam
             int facing = 1;
             bool flipX = false;
             bool isWalking = false;
+            float walkFpsOverride = 6.5f;
+            CharacterActionState desiredAction = CharacterActionState.Locomotion;
+            bool useMasterStanding = livePlayer != null && livePlayer.Visual != null && livePlayer.Visual.IsMasterSheetActive;
 
             string bubbleText = "";
             Vector3 bubbleAnchor = DeskPropPos + new Vector3(0f, 2.35f, 0f);
@@ -634,21 +656,41 @@ namespace HocKyDauTien.Game.FinalExam
                 else if (local < 4.7f)
                 {
                     SetClock("00:50 · Khuya");
-                    fridgeFrame = 0; // Physically pulls white fridge door OPEN showing stocked shelves!
                     fridgeAlpha = 0.65f + Mathf.Sin(t * 7f) * 0.04f;
                     camTarget = new Vector3(122.7f, 0.35f, -10f);
                     camOrtho = 4.40f;
                     bubbleText = "Toàn đồ ăn mẹ gửi từ quê lên… thôi để mai hâm ăn, giờ uống ngụm nước vậy.";
                     bubbleAnchor = FridgeWalkPos + new Vector3(-0.30f, 1.75f, 0f);
+                    if (useMasterStanding)
+                    {
+                        showLivePlayer = true;
+                        livePlayerPos = FridgeWalkPos + new Vector3(-0.10f, -0.05f, 0f);
+                        facing = 2; flipX = false;
+                        desiredAction = CharacterActionState.InteractReach;
+                    }
+                    else
+                    {
+                        fridgeFrame = 0;
+                    }
                 }
                 else if (local < 6.1f)
                 {
                     SetClock("00:55 · Khuya");
-                    fridgeFrame = 1; // Closing fridge door + scratching head thoughtfully
                     camTarget = new Vector3(122.7f, 0.35f, -10f);
                     camOrtho = 4.40f;
                     bubbleText = "Hay làm một ly cà phê phin cho tỉnh táo tới sáng nhỉ…?";
                     bubbleAnchor = FridgeWalkPos + new Vector3(-0.30f, 1.75f, 0f);
+                    if (useMasterStanding)
+                    {
+                        showLivePlayer = true;
+                        livePlayerPos = FridgeWalkPos + new Vector3(-0.14f, -0.05f, 0f);
+                        facing = 0; flipX = false;
+                        desiredAction = CharacterActionState.Think;
+                    }
+                    else
+                    {
+                        fridgeFrame = 1;
+                    }
                 }
                 else if (local < 7.2f)
                 {
@@ -664,14 +706,24 @@ namespace HocKyDauTien.Game.FinalExam
                 else
                 {
                     SetClock("01:05 · Khuya");
-                    coffeeFrame = 2; // Tired expression waving hand "NO" at the Vietnamese coffee phin!
                     camTarget = new Vector3(122.7f, -1.25f, -10f);
                     camOrtho = 4.40f;
                     bubbleText = "Thôi khuya rồi, uống cà phê phin giờ này là thức trắng luôn mất!";
                     bubbleAnchor = CoffeeWalkPos + new Vector3(-0.35f, 1.75f, 0f);
+                    if (useMasterStanding)
+                    {
+                        showLivePlayer = true;
+                        livePlayerPos = CoffeeWalkPos + new Vector3(-0.06f, 0f, 0f);
+                        facing = 0; flipX = false;
+                        desiredAction = CharacterActionState.Talk;
+                    }
+                    else
+                    {
+                        coffeeFrame = 2;
+                    }
                 }
             }
-            // ================= ACT 4 (24.0s - 30.8s): Slow Sleepy Eye-Rubbing Walk -> Pull Blanket & Sleep =================
+            // ================= ACT 4 (24.0s - 30.8s): Slow Sleepy Walk -> Pull Blanket & Sleep =================
             else if (t < 30.8f)
             {
                 float local = t - 24.0f; // 0..6.8s
@@ -683,13 +735,24 @@ namespace HocKyDauTien.Game.FinalExam
                 if (local < 3.2f)
                 {
                     float wp = local / 3.2f;
-                    showSleepyWalker = true;
-                    float stepBob = Mathf.Abs(Mathf.Sin(local * 4.8f)) * 0.07f;
-                    sleepyWalkerPos = Vector3.Lerp(CoffeeWalkPos, BedWalkPos, wp) + new Vector3(0f, stepBob, 0f);
+                    float stepBob = Mathf.Abs(Mathf.Sin(local * 4.6f)) * 0.06f;
+                    Vector3 walkTarget = Vector3.Lerp(CoffeeWalkPos, BedWalkPos, wp) + new Vector3(0f, stepBob, 0f);
                     camTarget = Vector3.Lerp(new Vector3(122.7f, -1.25f, -10f), new Vector3(117.3f, 1.35f, -10f), wp);
                     camOrtho = Mathf.Lerp(4.40f, 4.15f, wp);
                     bubbleText = "Ôi díp mắt quá rồi… qua giường chợp mắt đúng 5 phút thôi rồi dậy ôn nốt…";
-                    bubbleAnchor = sleepyWalkerPos + new Vector3(0f, 1.68f, 0f);
+                    if (useMasterStanding)
+                    {
+                        showLivePlayer = true;
+                        livePlayerPos = walkTarget;
+                        facing = 2; flipX = true; isWalking = true; walkFpsOverride = 4.4f;
+                        bubbleAnchor = livePlayerPos + new Vector3(0f, 1.65f, 0f);
+                    }
+                    else
+                    {
+                        showSleepyWalker = true;
+                        sleepyWalkerPos = walkTarget;
+                        bubbleAnchor = sleepyWalkerPos + new Vector3(0f, 1.68f, 0f);
+                    }
                 }
                 else if (local < 4.8f)
                 {
@@ -816,28 +879,42 @@ namespace HocKyDauTien.Game.FinalExam
                 }
             }
 
-            // Apply live Player walk between stations
-            SetLivePlayerVisible(showLivePlayer);
+            // Apply live Player walk & unified Master Spritesheet actions between stations
             if (showLivePlayer && livePlayer != null)
             {
                 livePlayer.transform.position = livePlayerPos;
-                int frame = 0;
-                if (isWalking)
-                {
-                    walkCycleTimer += dt * 6.5f;
-                    frame = Mathf.FloorToInt(walkCycleTimer) % 4;
-                }
-                else
-                {
-                    walkCycleTimer = 0f;
-                }
-
                 if (livePlayer.Visual != null)
                 {
-                    livePlayer.Visual.SetPose(facing, flipX, frame);
-                    livePlayer.Visual.SetBaseSortingOrder(Mathf.RoundToInt(-livePlayerPos.y * 100f));
+                    if (desiredAction != CharacterActionState.Locomotion)
+                    {
+                        if (livePlayer.Visual.ActiveAction != desiredAction)
+                            livePlayer.Visual.PlayAction(desiredAction, overrideFacing: facing, overrideFlipX: flipX, loop: true);
+                        else
+                            livePlayer.Visual.TickActionAnimation(dt);
+                        livePlayer.Visual.SetBaseSortingOrder(Mathf.RoundToInt(-livePlayerPos.y * 100f));
+                    }
+                    else
+                    {
+                        if (livePlayer.Visual.ActiveAction != CharacterActionState.Locomotion)
+                            livePlayer.Visual.ClearAction();
+
+                        int frame = 0;
+                        if (isWalking)
+                        {
+                            walkCycleTimer += dt * walkFpsOverride;
+                            frame = Mathf.FloorToInt(walkCycleTimer) % 4;
+                        }
+                        else
+                        {
+                            walkCycleTimer = 0f;
+                        }
+
+                        livePlayer.Visual.SetPose(facing, flipX, frame);
+                        livePlayer.Visual.SetBaseSortingOrder(Mathf.RoundToInt(-livePlayerPos.y * 100f));
+                    }
                 }
             }
+            SetLivePlayerVisible(showLivePlayer);
 
             // Apply live Camera pan/zoom/shake BEFORE tracking speech bubble in screen space!
             if (liveCamera != null)
@@ -949,15 +1026,16 @@ namespace HocKyDauTien.Game.FinalExam
             if (dormRoomLabelObj != null)
                 dormRoomLabelObj.SetActive(true);
 
-            SetLivePlayerVisible(true);
             if (livePlayer != null)
             {
                 livePlayer.transform.position = leaveBesideBed ? BedWalkPos : prevPlayerPos;
                 if (livePlayer.Visual != null)
                 {
+                    livePlayer.Visual.ClearAction();
                     livePlayer.Visual.SetPose(0, false, 0);
                     livePlayer.Visual.SetBaseSortingOrder(Mathf.RoundToInt(-livePlayer.transform.position.y * 100f));
                 }
+                SetLivePlayerVisible(true);
                 if (livePlayerRb != null)
                 {
                     livePlayerRb.linearVelocity = Vector2.zero;

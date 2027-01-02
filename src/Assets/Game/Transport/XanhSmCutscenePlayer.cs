@@ -291,8 +291,8 @@ namespace HocKyDauTien.Game.Transport
             if (passengerVisual == null) return;
             var slot = GameSession.Instance.CurrentSlot;
             var profile = slot != null && slot.profile != null ? slot.profile : new PlayerProfile();
-            if (catalog != null)
-                passengerVisual.ApplyProfile(profile, catalog);
+            passengerVisual.EnableProtagonistMasterMode(true);
+            passengerVisual.ApplyProfile(profile, catalog);
             passengerVisual.SetPose(2, false, 0);
             passengerVisual.SetRidingMotorbike(true, 0);
             passengerVisual.SetBaseSortingOrder(512);

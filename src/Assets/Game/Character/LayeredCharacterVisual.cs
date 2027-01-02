@@ -40,10 +40,27 @@ namespace HocKyDauTien.Game.Character
         int rideAnimFrame;
         int lastBaseOrder;
 
+        // Unified Master Spritesheet Mode (used for the 2 canonical protagonists: Male Buzz & Female Bob KHTN).
+        // Ambient NPCs keep useMasterSheet = false and continue using legacy multi-layer catalog rendering untouched.
+        [SerializeField] bool useMasterSheet;
+        GenderId masterGender = GenderId.Male;
+        CharacterActionState activeAction = CharacterActionState.Locomotion;
+        float actionAnimTimer;
+        float actionFps = 6f;
+        bool actionLoop = true;
+        int actionFrame;
+        bool actionFinished;
+        bool carryPoseOverride;
+
         public bool IsWearingBackpack => wearingBackpack;
         public bool IsCarryingBox => carryingBox;
         public bool IsSprintingVisual => isSprinting;
         public bool IsRidingMotorbike => isRidingMotorbike;
+        public bool IsMasterSheetActive => useMasterSheet && MasterCharacterSheetRegistry.HasMasterSheet(masterGender);
+        public GenderId MasterGender => masterGender;
+        public CharacterActionState ActiveAction => activeAction;
+        public bool IsPlayingAction => activeAction != CharacterActionState.Locomotion;
+        public bool IsActionFinished => actionFinished;
 
         public SpriteRenderer OutfitRenderer => outfitRenderer;
         public SpriteRenderer HairRenderer => hairRenderer;
@@ -90,17 +107,114 @@ namespace HocKyDauTien.Game.Character
             activeEye = catalog.FindEye(activeProfile.eyeId);
         }
 
+        public void EnableProtagonistMasterMode(bool enabled)
+        {
+            if (useMasterSheet == enabled) return;
+            useMasterSheet = enabled;
+            RefreshSprites();
+        }
+
+        public void SetCarryPoseOverride(bool carrying)
+        {
+            if (carryPoseOverride == carrying) return;
+            carryPoseOverride = carrying;
+            RefreshSprites();
+        }
+
+        /// <summary>
+        /// Triggers a standardized multi-frame animation from the protagonist Master Spritesheet
+        /// (KneelPack, InteractReach, PhoneUse, CelebrateCheer, Talk, Think, CarryWalk, RideMotorbike).
+        /// </summary>
+        public void PlayAction(
+            CharacterActionState action,
+            int overrideFacing = -1,
+            bool overrideFlipX = false,
+            bool loop = true,
+            float customFps = -1f)
+        {
+            activeAction = action;
+            actionLoop = loop;
+            actionFps = customFps > 0f ? customFps : MasterCharacterSheetRegistry.GetDefaultActionFps(action);
+            actionAnimTimer = 0f;
+            actionFrame = 0;
+            actionFinished = false;
+
+            if (overrideFacing >= 0)
+            {
+                facing = Mathf.Clamp(overrideFacing, 0, 2);
+                flipX = overrideFlipX;
+            }
+            else if (overrideFlipX)
+            {
+                flipX = true;
+            }
+
+            if (layersRoot != null && homeCaptured)
+            {
+                layersRoot.localPosition = layersHome;
+                layersRoot.localRotation = Quaternion.identity;
+                layersRoot.localScale = layersBaseScale;
+            }
+            RefreshSprites();
+        }
+
+        public void ClearAction()
+        {
+            if (activeAction == CharacterActionState.Locomotion) return;
+            activeAction = CharacterActionState.Locomotion;
+            actionAnimTimer = 0f;
+            actionFrame = 0;
+            actionFinished = false;
+            RefreshSprites();
+        }
+
+        public void TickActionAnimation(float deltaTime)
+        {
+            if (activeAction == CharacterActionState.Locomotion) return;
+            int totalFrames = MasterCharacterSheetRegistry.GetActionFrameCount(activeAction);
+            actionAnimTimer += deltaTime * actionFps;
+            int rawIdx = Mathf.FloorToInt(actionAnimTimer);
+
+            int nextFrame;
+            if (actionLoop)
+            {
+                nextFrame = ((rawIdx % totalFrames) + totalFrames) % totalFrames;
+            }
+            else
+            {
+                if (rawIdx >= totalFrames - 1)
+                {
+                    nextFrame = totalFrames - 1;
+                    actionFinished = true;
+                }
+                else
+                {
+                    nextFrame = Mathf.Max(0, rawIdx);
+                }
+            }
+
+            if (nextFrame != actionFrame)
+            {
+                actionFrame = nextFrame;
+                RefreshSprites();
+            }
+        }
+
         public void ApplyProfile(PlayerProfile profile, CharacterAppearanceCatalog appearanceCatalog)
         {
             catalog = appearanceCatalog;
             activeProfile = profile != null ? profile.Clone() : new PlayerProfile();
-            if (catalog == null) return;
+            masterGender = activeProfile.gender;
+            if (catalog == null && !IsMasterSheetActive) return;
 
-            var skin = catalog.FindSkin(activeProfile.skinId);
-            isTanSkin = skin != null && skin.isTan;
-            activeHair = catalog.FindHair(activeProfile.hairId, activeProfile.gender);
-            activeOutfit = catalog.FindOutfit(activeProfile.outfitId);
-            activeEye = catalog.FindEye(activeProfile.eyeId);
+            if (catalog != null)
+            {
+                var skin = catalog.FindSkin(activeProfile.skinId);
+                isTanSkin = skin != null && skin.isTan;
+                activeHair = catalog.FindHair(activeProfile.hairId, activeProfile.gender);
+                activeOutfit = catalog.FindOutfit(activeProfile.outfitId);
+                activeEye = catalog.FindEye(activeProfile.eyeId);
+            }
             RefreshSprites();
         }
 
@@ -168,6 +282,7 @@ namespace HocKyDauTien.Game.Character
             if (!carryingBox)
             {
                 if (carriedBoxRenderer != null) carriedBoxRenderer.gameObject.SetActive(false);
+                RefreshSprites();
                 return;
             }
             if (carriedBoxRenderer == null)
@@ -177,7 +292,7 @@ namespace HocKyDauTien.Game.Character
                 carriedBoxRenderer = go.AddComponent<SpriteRenderer>();
             }
             carriedBoxRenderer.gameObject.SetActive(true);
-            UpdateBackpackAndBoxPoses();
+            RefreshSprites();
         }
 
         void UpdateBackpackAndBoxPoses()
@@ -209,6 +324,13 @@ namespace HocKyDauTien.Game.Character
                     backpackRenderer.sortingOrder = bpDownSprite != null ? lastBaseOrder + 1 : lastBaseOrder - 1;
                     backpackRenderer.flipX = false;
                 }
+            }
+
+            if (carriedBoxRenderer != null)
+            {
+                bool showBox = carryingBox && (activeAction == CharacterActionState.Locomotion || activeAction == CharacterActionState.CarryWalk);
+                if (carriedBoxRenderer.gameObject.activeSelf != showBox)
+                    carriedBoxRenderer.gameObject.SetActive(showBox);
             }
 
             if (carriedBoxRenderer != null && carriedBoxRenderer.gameObject.activeSelf)
@@ -292,6 +414,13 @@ namespace HocKyDauTien.Game.Character
                 homeCaptured = true;
             }
 
+            if (activeAction != CharacterActionState.Locomotion)
+            {
+                TickActionAnimation(deltaTime);
+                UpdateBackpackAndBoxPoses();
+                return;
+            }
+
             if (moving)
             {
                 animTimer += deltaTime * walkFps;
@@ -349,8 +478,47 @@ namespace HocKyDauTien.Game.Character
         void RefreshSprites()
         {
             EnsureProfileBound();
+
+            if (IsMasterSheetActive)
+            {
+                if (outfitRenderer != null)
+                {
+                    Sprite masterSprite;
+                    if (activeAction != CharacterActionState.Locomotion)
+                    {
+                        masterSprite = MasterCharacterSheetRegistry.GetActionFrame(masterGender, activeAction, facing, actionFrame);
+                    }
+                    else
+                    {
+                        bool carrying = carryingBox || carryPoseOverride;
+                        int frame = isRidingMotorbike ? rideAnimFrame : currentFrame;
+                        masterSprite = MasterCharacterSheetRegistry.GetLocomotionFrame(masterGender, facing, frame, carrying, isRidingMotorbike);
+                    }
+
+                    outfitRenderer.sprite = masterSprite;
+                    outfitRenderer.enabled = masterSprite != null;
+                    outfitRenderer.flipX = flipX;
+                }
+
+                if (hairRenderer != null)
+                {
+                    hairRenderer.sprite = null;
+                    hairRenderer.enabled = false;
+                }
+                if (eyesRenderer != null)
+                {
+                    eyesRenderer.sprite = null;
+                    eyesRenderer.enabled = false;
+                }
+
+                UpdateHeldItemPose();
+                UpdateBackpackAndBoxPoses();
+                return;
+            }
+
             if (outfitRenderer != null && activeOutfit != null)
             {
+                outfitRenderer.enabled = true;
                 outfitRenderer.sprite = isRidingMotorbike
                     ? activeOutfit.GetRidingForSkin(isTanSkin).GetFrame(facing, rideAnimFrame)
                     : activeOutfit.GetForSkin(isTanSkin).GetFrame(facing, currentFrame);
@@ -358,6 +526,7 @@ namespace HocKyDauTien.Game.Character
             }
             if (hairRenderer != null && activeHair != null)
             {
+                hairRenderer.enabled = true;
                 hairRenderer.sprite = activeHair.GetForSkin(isTanSkin).GetFrame(facing, isRidingMotorbike ? 0 : currentFrame);
                 hairRenderer.flipX = flipX;
             }

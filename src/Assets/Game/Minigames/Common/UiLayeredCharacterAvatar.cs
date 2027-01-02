@@ -54,6 +54,15 @@ namespace HocKyDauTien.Game.Minigames.Common
         float walkTimer;
         bool isSeated;
 
+        // Unified Master Spritesheet Mode for Protagonist UI Avatars (NPCs keep legacy layered mode)
+        bool useMasterSheet;
+        GenderId masterGender = GenderId.Male;
+        CharacterActionState activeAction = CharacterActionState.Locomotion;
+        float actionTimer;
+        float actionFps = 6f;
+        bool actionLoop = true;
+        int actionFrame;
+
         public bool HasValidSprites => outfitImg != null && outfitImg.sprite != null;
         public Image OutfitImage => outfitImg;
         public Image HairImage => hairImg;
@@ -62,6 +71,8 @@ namespace HocKyDauTien.Game.Minigames.Common
         public bool CurrentFlipX => flipX;
         public int CurrentFrame => currentFrame;
         public bool IsSeated => isSeated;
+        public bool IsMasterSheetActive => useMasterSheet && MasterCharacterSheetRegistry.HasMasterSheet(masterGender);
+        public CharacterActionState ActiveAction => activeAction;
 
         public static UiLayeredCharacterAvatar Create(
             Transform parent,
@@ -217,8 +228,37 @@ namespace HocKyDauTien.Game.Minigames.Common
             }
         }
 
+        public void EnableProtagonistMasterMode(bool enabled)
+        {
+            if (useMasterSheet == enabled) return;
+            useMasterSheet = enabled;
+            RefreshSprites();
+        }
+
+        public void PlayAction(CharacterActionState action, bool loop = true, float customFps = -1f)
+        {
+            activeAction = action;
+            actionLoop = loop;
+            actionFps = customFps > 0f ? customFps : MasterCharacterSheetRegistry.GetDefaultActionFps(action);
+            actionTimer = 0f;
+            actionFrame = 0;
+            RefreshSprites();
+            ApplyTransformState(0f);
+        }
+
+        public void ClearAction()
+        {
+            if (activeAction == CharacterActionState.Locomotion) return;
+            activeAction = CharacterActionState.Locomotion;
+            actionTimer = 0f;
+            actionFrame = 0;
+            RefreshSprites();
+            ApplyTransformState(0f);
+        }
+
         public void ApplyPlayerOrDefaultProfile(CharacterAppearanceCatalog appearanceCatalog)
         {
+            useMasterSheet = true;
             var slot = GameSession.HasInstance ? GameSession.Instance.CurrentSlot : null;
             ApplyProfile(slot != null ? slot.profile : null, appearanceCatalog);
         }
@@ -228,7 +268,8 @@ namespace HocKyDauTien.Game.Minigames.Common
             EnsureHierarchyBound();
             catalog = appearanceCatalog != null ? appearanceCatalog : ResolveFallbackCatalog();
             activeProfile = profile != null ? profile.Clone() : CreateDefaultProfile();
-            if (catalog == null)
+            masterGender = activeProfile.gender;
+            if (catalog == null && !IsMasterSheetActive)
             {
                 if (outfitImg != null) outfitImg.enabled = false;
                 if (hairImg != null) hairImg.enabled = false;
@@ -236,11 +277,14 @@ namespace HocKyDauTien.Game.Minigames.Common
                 return;
             }
 
-            var skin = catalog.FindSkin(activeProfile.skinId);
-            isTanSkin = skin != null && skin.isTan;
-            activeHair = catalog.FindHair(activeProfile.hairId, activeProfile.gender);
-            activeOutfit = catalog.FindOutfit(activeProfile.outfitId);
-            activeEye = catalog.FindEye(activeProfile.eyeId);
+            if (catalog != null)
+            {
+                var skin = catalog.FindSkin(activeProfile.skinId);
+                isTanSkin = skin != null && skin.isTan;
+                activeHair = catalog.FindHair(activeProfile.hairId, activeProfile.gender);
+                activeOutfit = catalog.FindOutfit(activeProfile.outfitId);
+                activeEye = catalog.FindEye(activeProfile.eyeId);
+            }
             RefreshSprites();
             ApplyTransformState(0f);
         }
@@ -257,6 +301,9 @@ namespace HocKyDauTien.Game.Minigames.Common
 
         public void TickWalk(float dt, float fps = 8f)
         {
+            if (activeAction != CharacterActionState.Locomotion)
+                return;
+
             walkTimer += dt * fps;
             int step = Mathf.FloorToInt(walkTimer) % WalkSequence.Length;
             int nextFrame = WalkSequence[step];
@@ -362,6 +409,19 @@ namespace HocKyDauTien.Game.Minigames.Common
 
         void Update()
         {
+            if (activeAction != CharacterActionState.Locomotion && IsMasterSheetActive)
+            {
+                int total = MasterCharacterSheetRegistry.GetActionFrameCount(activeAction);
+                actionTimer += Time.unscaledDeltaTime * actionFps;
+                int raw = Mathf.FloorToInt(actionTimer);
+                int next = actionLoop ? ((raw % total) + total) % total : Mathf.Clamp(raw, 0, total - 1);
+                if (next != actionFrame)
+                {
+                    actionFrame = next;
+                    RefreshSprites();
+                }
+            }
+
             if (speechRoot != null && speechRoot.activeSelf)
             {
                 if (speechPopTimer > 0f && speechRect != null)
@@ -386,8 +446,8 @@ namespace HocKyDauTien.Game.Minigames.Common
         }
 
         bool HasNativeSeatedSprite()
-            => isSeated && activeOutfit != null
-                && activeOutfit.GetRidingForSkin(isTanSkin)?.GetFrame(facing, 0) != null;
+            => isSeated && (IsMasterSheetActive || (activeOutfit != null
+                && activeOutfit.GetRidingForSkin(isTanSkin)?.GetFrame(facing, 0) != null));
 
         void ApplyTransformState(float walkBob)
         {
@@ -421,6 +481,22 @@ namespace HocKyDauTien.Game.Minigames.Common
         void RefreshSprites()
         {
             EnsureHierarchyBound();
+
+            if (IsMasterSheetActive)
+            {
+                if (outfitImg != null)
+                {
+                    Sprite sp = activeAction != CharacterActionState.Locomotion
+                        ? MasterCharacterSheetRegistry.GetActionFrame(masterGender, activeAction, facing, actionFrame)
+                        : MasterCharacterSheetRegistry.GetLocomotionFrame(masterGender, facing, isSeated ? 0 : currentFrame, false, isSeated);
+                    outfitImg.sprite = sp;
+                    outfitImg.enabled = sp != null;
+                }
+                if (hairImg != null) { hairImg.sprite = null; hairImg.enabled = false; }
+                if (eyesImg != null) { eyesImg.sprite = null; eyesImg.enabled = false; }
+                return;
+            }
+
             if (catalog == null) return;
             bool nativeSeated = HasNativeSeatedSprite();
             int effectiveFrame = isSeated ? 0 : currentFrame;

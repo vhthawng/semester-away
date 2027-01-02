@@ -306,6 +306,8 @@ namespace HocKyDauTien.Game.BusTerminal
             {
                 player.SurvivalModeEnabled = false;
                 player.gameObject.SetActive(true);
+                player.Visual?.EnableProtagonistMasterMode(true);
+                player.Visual?.ClearAction();
                 player.Visual?.ApplyProfile(slot.profile, player.Catalog);
                 if (departure)
                 {
@@ -764,6 +766,8 @@ namespace HocKyDauTien.Game.BusTerminal
             activeLineIdx = 0;
             dialogueOpenedFrame = Time.frameCount;
             InputContextManager.SetContext(InputContext.Dialogue);
+            if (player != null && player.Visual != null && player.Visual.IsMasterSheetActive)
+                player.Visual.PlayAction(CharacterActionState.Talk, overrideFacing: 0, overrideFlipX: false, loop: true);
             if (dialogueSpeakerText != null) dialogueSpeakerText.text = speaker;
             if (dialoguePortraitImg != null)
             {
@@ -786,6 +790,8 @@ namespace HocKyDauTien.Game.BusTerminal
             {
                 isDialogueOpen = false;
                 if (dialogueModalRoot != null) dialogueModalRoot.SetActive(false);
+                if (player != null && player.Visual != null && player.Visual.ActiveAction == CharacterActionState.Talk)
+                    player.Visual.ClearAction();
                 InputContextManager.ResetToExploration();
                 return;
             }
@@ -884,7 +890,7 @@ namespace HocKyDauTien.Game.BusTerminal
             {
                 playerName = "Nguyễn Văn An",
                 gender = GenderId.Male,
-                hairId = GameIds.HAIR_MALE_SOFT,
+                hairId = GameIds.HAIR_MALE_BUZZ,
                 eyeId = GameIds.EYE_ROUND,
                 skinId = GameIds.SKIN_LIGHT,
                 outfitId = GameIds.OUTFIT_KHTN,

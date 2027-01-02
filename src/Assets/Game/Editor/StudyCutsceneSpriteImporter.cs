@@ -18,7 +18,7 @@ namespace HocKyDauTien.Game.Editor
             var imp = (TextureImporter)assetImporter;
             imp.textureType = TextureImporterType.Sprite;
             imp.spriteImportMode = SpriteImportMode.Single;
-            imp.spritePixelsPerUnit = 48f;
+            imp.spritePixelsPerUnit = norm.Contains("/PackingM2/") ? 96f : 48f;
             imp.filterMode = FilterMode.Point;
             imp.mipmapEnabled = false;
             imp.npotScale = TextureImporterNPOTScale.None;
